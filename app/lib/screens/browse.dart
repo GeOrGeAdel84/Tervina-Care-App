@@ -3,6 +3,28 @@ import '../config/brand.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
 
+/// One scrim for every photo surface, so white text always has the same contrast.
+const _scrim = DecoratedBox(
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: [0.25, 1.0],
+      colors: [Colors.transparent, Color(0xD9061A3A)],
+    ),
+  ),
+);
+
+Widget _step(String n, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(children: [
+        CircleAvatar(radius: 12, backgroundColor: Brand.softBlue,
+            child: Text(n, style: const TextStyle(fontSize: 12, color: Brand.primary, fontWeight: FontWeight.w800))),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.4))),
+      ]),
+    );
+
 class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
   @override
@@ -32,7 +54,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
       const BrandHeader(),
       const SizedBox(height: 16),
       TextField(
@@ -104,24 +126,23 @@ class HomeScreen extends StatelessWidget {
                         errorBuilder: (_, __, ___) => Container(
                             color: Brand.softBlue,
                             child: Icon(c.icon, color: Brand.primary, size: 40))),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: [0.35, 1.0],
-                          colors: [Colors.transparent, Color(0xCC061A3A)],
+                    _scrim,
+                    Positioned(
+                      bottom: 10, right: 12, left: 12,
+                      child: SizedBox(
+                        height: 38,
+                        child: Align(
+                          alignment: AlignmentDirectional.bottomStart,
+                          child: Text(c.name(ar),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                  height: 1.25)),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      bottom: 12, right: 12, left: 12,
-                      child: Text(c.name(ar),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
-                              height: 1.3)),
                     ),
                   ]),
                 ),
@@ -168,7 +189,7 @@ class CategoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(title: Text(category.name(ar))),
+      appBar: AppBar(),
       body: FutureBuilder<List<ServiceItem>>(
         future: repo.servicesFor(category.id),
         builder: (context, snap) {
@@ -182,16 +203,7 @@ class CategoryScreen extends StatelessWidget {
                         decoration: const BoxDecoration(
                             gradient: LinearGradient(colors: [Brand.primary, Brand.medicalBlue])),
                         child: Icon(category.icon, color: Colors.white, size: 56))),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0.2, 1.0],
-                      colors: [Colors.transparent, Color(0xD9061A3A)],
-                    ),
-                  ),
-                ),
+                _scrim,
                 Positioned(
                   bottom: 14, right: 16, left: 16,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -244,7 +256,7 @@ class ServiceDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(title: Text(service.name(ar))),
+      appBar: AppBar(),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
@@ -256,16 +268,7 @@ class ServiceDetailScreen extends StatelessWidget {
                     decoration: const BoxDecoration(
                         gradient: LinearGradient(colors: [Brand.primary, Brand.medicalBlue])),
                     child: Icon(category.icon, color: Colors.white, size: 56))),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.3, 1.0],
-                  colors: [Colors.transparent, Color(0xD9061A3A)],
-                ),
-              ),
-            ),
+            _scrim,
             Positioned(
               bottom: 14, right: 16, left: 16,
               child: Text(service.name(ar),
@@ -289,6 +292,20 @@ class ServiceDetailScreen extends StatelessWidget {
               onPressed: () {},
               icon: const Icon(Icons.send),
               label: Text(i18n.t('order_now')),
+            ),
+            const SizedBox(height: 20),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(ar ? 'إزاي بتتم؟' : 'How it works',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  _step('١', ar ? 'ابعت طلبك بالعنوان والحالة' : 'Send your request with address and condition'),
+                  _step('٢', ar ? 'نراجعه ونبعتلك السعر والميعاد' : 'We review it and send the price and appointment'),
+                  _step('٣', ar ? 'وافق، وادفع كاش عند الزيارة أو أونلاين' : 'Approve, then pay cash at the visit or online'),
+                ]),
+              ),
             ),
           ]),
         ),
