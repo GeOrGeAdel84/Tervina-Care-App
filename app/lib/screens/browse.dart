@@ -30,17 +30,34 @@ class BrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.asset(Brand.logoAsset, width: 46, height: 46, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 46, color: Brand.primary)),
+      Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 2)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.asset(Brand.logoAsset, fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 40, color: Brand.primary)),
+        ),
       ),
-      const SizedBox(width: 10),
+      const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(i18n.isAr ? Brand.nameAr : Brand.nameEn,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Brand.primary)),
-          Text(i18n.t('app_tagline'), style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Brand.primary)),
+          const SizedBox(height: 2),
+          Text(i18n.t('app_tagline'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
         ]),
       ),
     ]);
@@ -189,7 +206,7 @@ class CategoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(leading: const BackButton()),
       body: FutureBuilder<List<ServiceItem>>(
         future: repo.servicesFor(category.id),
         builder: (context, snap) {
@@ -256,7 +273,7 @@ class ServiceDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(leading: const BackButton()),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(18),

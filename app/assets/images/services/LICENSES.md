@@ -3,10 +3,10 @@
 All images are free-license (CC BY / CC BY-SA / public domain) via Openverse.
 
 ## nursing.jpg — تمريض منزلي خاص
-- Title: Pretty Nurse
-- Creator: mynameisharsha
-- License: BY-SA — https://creativecommons.org/licenses/by-sa/2.0/
-- Source page: https://www.flickr.com/photos/27526538@N07/2897141031
+- Title: caring adult daughter accompanying senior mother visiting doctor
+- Creator: agilemktg1
+- License: PDM — https://creativecommons.org/publicdomain/mark/1.0/
+- Source page: https://www.flickr.com/photos/68716695@N06/29720272855
 
 ## elderly.jpg — رعاية كبار السن
 - Title: Nurse Advising Senior Woman On Medication At Home
