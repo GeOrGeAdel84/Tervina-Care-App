@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 class ServiceCategory {
   final String id, nameAr, nameEn, descAr, descEn;
   final IconData icon;
-  const ServiceCategory(this.id, this.nameAr, this.nameEn, this.descAr, this.descEn, this.icon);
+  final String imagePath;
+  const ServiceCategory(this.id, this.nameAr, this.nameEn, this.descAr, this.descEn, this.icon,
+      {this.imagePath = ''});
   String name(bool ar) => ar ? nameAr : nameEn;
   String desc(bool ar) => ar ? descAr : descEn;
 }
@@ -72,11 +74,11 @@ class ApiCareRepository implements CareRepository {
 
 class MockCareRepository implements CareRepository {
   static const categoriesSeed = <ServiceCategory>[
-    ServiceCategory('nursing', 'تمريض منزلي خاص', 'Private home nursing', 'تمريض محترف في البيت، زيارة أو إقامة', 'Professional nursing at home, visits or stays', Icons.medical_services),
-    ServiceCategory('elderly', 'رعاية كبار السن', 'Elderly care', 'مرافقة ورعاية يومية لكبار السن', 'Daily companionship and care for seniors', Icons.elderly),
-    ServiceCategory('followup', 'متابعة الحالات المرضية', 'Case follow-up', 'متابعة دورية للحالات المزمنة وبعد العمليات', 'Regular follow-up for chronic and post-op cases', Icons.monitor_heart),
-    ServiceCategory('wounds', 'العناية بالجروح والقرح', 'Wound & ulcer care', 'تغيير على الجروح وقرح الفراش بأيدي متخصصة', 'Specialised wound and bedsore dressing', Icons.healing),
-    ServiceCategory('vitals', 'قياس العلامات الحيوية', 'Vital signs & care', 'قياس الضغط والسكر والعلامات وتقديم الرعاية اللازمة', 'Vitals measurement and the needed care', Icons.favorite),
+    ServiceCategory('nursing', 'تمريض منزلي خاص', 'Private home nursing', 'تمريض محترف في البيت، زيارة أو إقامة', 'Professional nursing at home, visits or stays', Icons.medical_services, imagePath: 'assets/images/services/nursing.jpg'),
+    ServiceCategory('elderly', 'رعاية كبار السن', 'Elderly care', 'مرافقة ورعاية يومية لكبار السن', 'Daily companionship and care for seniors', Icons.elderly, imagePath: 'assets/images/services/elderly.jpg'),
+    ServiceCategory('followup', 'متابعة الحالات المرضية', 'Case follow-up', 'متابعة دورية للحالات المزمنة وبعد العمليات', 'Regular follow-up for chronic and post-op cases', Icons.monitor_heart, imagePath: 'assets/images/services/followup.jpg'),
+    ServiceCategory('wounds', 'العناية بالجروح والقرح', 'Wound & ulcer care', 'تغيير على الجروح وقرح الفراش بأيدي متخصصة', 'Specialised wound and bedsore dressing', Icons.healing, imagePath: 'assets/images/services/wounds.jpg'),
+    ServiceCategory('vitals', 'قياس العلامات الحيوية', 'Vital signs & care', 'قياس الضغط والسكر والعلامات وتقديم الرعاية اللازمة', 'Vitals measurement and the needed care', Icons.favorite, imagePath: 'assets/images/services/vitals.jpg'),
   ];
 
   static const servicesSeed = <ServiceItem>[
