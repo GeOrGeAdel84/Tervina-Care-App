@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
+import 'admin.dart';
 
 class RequestFormScreen extends StatelessWidget {
   final String serviceName;
@@ -247,6 +248,9 @@ class MoreScreen extends StatelessWidget {
         tile(Icons.help, i18n.t('faq')),
         const SizedBox(height: 8),
         tile(Icons.privacy_tip, i18n.t('privacy')),
+        const SizedBox(height: 8),
+        tile(Icons.admin_panel_settings, ar ? 'دخول الأدمن' : 'Admin sign-in',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminLoginScreen()))),
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(14),

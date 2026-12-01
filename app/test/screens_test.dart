@@ -9,6 +9,7 @@ import 'package:tervena_care/main.dart';
 import 'package:tervena_care/screens/browse.dart';
 import 'package:tervena_care/screens/flow.dart';
 import 'package:tervena_care/preview.dart';
+import 'package:tervena_care/screens/admin.dart';
 import 'package:tervena_care/theme.dart';
 
 Future<void> loadFonts() async {
@@ -67,6 +68,11 @@ void main() {
     await loadFonts();
   });
 
+  testWidgets('admin login', (t) async => shot(t, 'admin_login', const AdminLoginScreen()));
+  testWidgets('admin dash', (t) async => shot(t, 'admin_dashboard', const AdminDashboardScreen()));
+  testWidgets('admin dash dark', (t) async => shot(t, 'admin_dashboard_dark', const AdminDashboardScreen(), dark: true));
+  testWidgets('admin order', (t) async => shot(t, 'admin_order', AdminOrderScreen(order: mockOrders.first), h: 1700));
+  testWidgets('more admin', (t) async => shot(t, 'more_admin', const Scaffold(body: SafeArea(child: MoreScreen()))));
   testWidgets('expired', (t) async => shot(t, 'expired', const ExpiredScreen()));
   testWidgets('home tall light', (t) async => shot(t, 'home_tall_light', MainShell(repo: repo), h: 1500));
   testWidgets('home tall dark', (t) async => shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500));
