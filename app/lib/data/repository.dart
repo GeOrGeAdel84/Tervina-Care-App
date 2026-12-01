@@ -12,7 +12,8 @@ class ServiceCategory {
 
 class ServiceItem {
   final String id, categoryId, nameAr, nameEn, descAr, descEn;
-  const ServiceItem(this.id, this.categoryId, this.nameAr, this.nameEn, this.descAr, this.descEn);
+  const ServiceItem(this.id, this.categoryId, this.nameAr, this.nameEn, this.descAr, this.descEn, [this.imagePath]);
+  final String? imagePath;
   String name(bool ar) => ar ? nameAr : nameEn;
   String desc(bool ar) => ar ? descAr : descEn;
 }
@@ -82,9 +83,11 @@ class MockCareRepository implements CareRepository {
   ];
 
   static const servicesSeed = <ServiceItem>[
-    ServiceItem('n1', 'nursing', 'زيارة تمريض', 'Nursing visit', 'زيارة واحدة لإعطاء العلاج أو المتابعة', 'One visit for medication or follow-up'),
-    ServiceItem('n2', 'nursing', 'تمريض إقامة ١٢ ساعة', '12-hour nursing stay', 'ممرض أو ممرضة مع المريض ١٢ ساعة', 'A nurse with the patient for 12 hours'),
-    ServiceItem('n3', 'nursing', 'تمريض إقامة ٢٤ ساعة', '24-hour nursing stay', 'تغطية كاملة على مدار اليوم', 'Full around-the-clock coverage'),
+    ServiceItem('n1', 'nursing', 'الحقن والمحاليل', 'Injections and IV fluids', 'تركيب كانيولا، محلول وريدي، حقن عضلي ووريدي، اختبار حساسية', 'Cannula placement, IV fluids, intramuscular and intravenous injections, allergy tests', 'assets/images/services/vitals.jpg'),
+    ServiceItem('n2', 'nursing', 'الجروح والغرز', 'Wounds and stitches', 'غيار، فك غرز، غيارات القدم السكري، تنظيف بجهاز الفاكيوم', 'Dressings, stitch removal, diabetic foot dressings, vacuum-device cleaning', 'assets/images/services/wounds.jpg'),
+    ServiceItem('n3', 'nursing', 'تمريض الأطفال', 'Pediatric nursing', 'تشفيط البلغم، تنظيف الأنف', 'Phlegm suction, nasal cleaning', 'assets/images/services/nursing.jpg'),
+    ServiceItem('n4', 'nursing', 'تركيب القسطرة البولية', 'Urinary catheter placement', 'تحت إشراف طبيب متخصص', 'Under the supervision of a specialist doctor', 'assets/images/services/followup.jpg'),
+    ServiceItem('n5', 'nursing', 'خدمات تمريضية أخرى', 'Other nursing services', 'تشفيط، تغيير أنبوبة التغذية، جلسة نيبوليزر، جلسة أكسجين، مساج ليمفاوي', 'Suction, feeding tube change, nebulizer session, oxygen session, lymphatic massage', 'assets/images/services/elderly.jpg'),
     ServiceItem('e1', 'elderly', 'رعاية يومية لمسن', 'Daily elderly care', 'مساعدة في النظافة والأكل والحركة', 'Help with hygiene, meals and movement'),
     ServiceItem('e2', 'elderly', 'مرافقة مسن خارج البيت', 'Elderly escort', 'مرافقة للكشف أو المشاوير', 'Escort to appointments and errands'),
     ServiceItem('f1', 'followup', 'متابعة أسبوعية', 'Weekly follow-up', 'زيارة متابعة وتسجيل تطور الحالة', 'A follow-up visit with progress notes'),

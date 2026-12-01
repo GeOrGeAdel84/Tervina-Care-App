@@ -268,19 +268,36 @@ class CategoryScreen extends StatelessWidget {
               child: Column(children: [
                 for (final s in items)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Card(
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(14),
-                        leading: CircleAvatar(
-                          backgroundColor: Brand.softBlue,
-                          child: Icon(category.icon, color: Brand.primary),
-                        ),
-                        title: Text(s.name(ar), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text(s.desc(ar)),
-                        trailing: const Icon(Icons.arrow_back_ios, size: 16),
-                        onTap: () => Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => ServiceDetailScreen(repo: repo, service: s, category: category))),
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => ServiceDetailScreen(repo: repo, service: s, category: category))),
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          AspectRatio(
+                            aspectRatio: 2.1,
+                            child: Stack(fit: StackFit.expand, children: [
+                              Image.asset(s.imagePath ?? category.imagePath, fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(color: Brand.softBlue,
+                                      child: Icon(category.icon, color: Brand.primary, size: 40))),
+                              _scrim,
+                              Positioned(
+                                bottom: 10, right: 14, left: 14,
+                                child: Text(s.name(ar),
+                                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                              ),
+                            ]),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Text(s.desc(ar),
+                                style: TextStyle(color: Brand.subtext(context), height: 1.5, fontSize: 13.5)),
+                          ),
+                        ]),
                       ),
                     ),
                   ),
@@ -310,7 +327,7 @@ class ServiceDetailScreen extends StatelessWidget {
           child: SizedBox(
           height: 180,
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset(category.imagePath, fit: BoxFit.cover,
+            Image.asset(service.imagePath ?? category.imagePath, fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
                     decoration: const BoxDecoration(
                         gradient: LinearGradient(colors: [Brand.primary, Brand.medicalBlue])),
@@ -328,12 +345,6 @@ class ServiceDetailScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(service.desc(ar), style: TextStyle(color: Colors.grey.shade700, height: 1.6, fontSize: 14.5)),
-            const SizedBox(height: 12),
-            Row(children: [
-              const Icon(Icons.payments, color: Brand.primary, size: 20),
-              const SizedBox(width: 6),
-              Text(i18n.t('starting_from'), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ]),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {},
