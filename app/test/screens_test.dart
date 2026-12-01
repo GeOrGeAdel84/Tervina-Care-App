@@ -71,10 +71,11 @@ void main() {
   });
 
   testWidgets('signin', (t) async => shot(t, 'signin', const SignInScreen()));
-  testWidgets('otp', (t) async => shot(t, 'otp', const OtpScreen(phone: '01012345678')));
+  testWidgets('otp', (t) async => shot(t, 'otp', OtpScreen(phone: 'admin', onDone: () {})));
   testWidgets('register order', (t) async => shot(t, 'register_order', const RegisterToOrderScreen(serviceName: 'الحقن والمحاليل')));
   testWidgets('more guest', (t) async { session.logout(); await shot(t, 'more_guest', const Scaffold(body: MoreScreen()), h: 1000); });
   testWidgets('more logged in', (t) async { session.loginPatient(phoneNumber: '01012345678', fullName: 'محمد أحمد'); await shot(t, 'more_in', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
+  testWidgets('more admin2', (t) async { session.loginAdmin('admin'); await shot(t, 'more_admin2', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
   testWidgets('admin dash', (t) async => shot(t, 'admin_dashboard', const AdminDashboardScreen()));
   testWidgets('admin dash dark', (t) async => shot(t, 'admin_dashboard_dark', const AdminDashboardScreen(), dark: true));
   testWidgets('admin order', (t) async => shot(t, 'admin_order', AdminOrderScreen(order: mockOrders.first), h: 1700));

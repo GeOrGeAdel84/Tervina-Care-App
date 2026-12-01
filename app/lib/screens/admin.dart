@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../i18n.dart';
+import '../session.dart';
+import 'avatar.dart';
 
 /// Admin / dispatcher designs. Design preview only: mock data, no backend,
 /// nothing is saved, sign-in accepts anything.
@@ -568,6 +570,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
       appBar: AppBar(
         leading: const BackButton(),
         title: Text(ar ? 'إحصائيات $rangeLabel' : 'Stats: $rangeLabel'),
+        actions: const [Padding(padding: EdgeInsetsDirectional.only(end: 12), child: UserAvatar(role: Role.admin, radius: 17))],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         SegmentedButton<Range>(

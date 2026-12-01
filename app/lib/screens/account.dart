@@ -3,6 +3,7 @@ import '../config/brand.dart';
 import '../i18n.dart';
 import '../session.dart';
 import 'admin.dart';
+import 'avatar.dart';
 import 'flow.dart';
 
 /// Order entry point: guests register (mock) first, members go straight to the form.
@@ -93,12 +94,7 @@ class MoreScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: Brand.primary.withValues(alpha: dark ? .3 : .12),
-                child: Icon(session.isAdmin ? Icons.admin_panel_settings : Icons.person,
-                    size: 32, color: dark ? Brand.medicalBlue : Brand.primary),
-              ),
+              UserAvatar(role: session.role, radius: 30),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -252,7 +248,7 @@ class _SignInScreenState extends State<SignInScreen> {
           Center(child: Text(ar ? 'تسجيل الدخول' : 'Sign in',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
           const SizedBox(height: 6),
-          Center(child: Text(ar ? 'ادخل رقم موبايلك، أو اسم المستخدم لو من فريق التشغيل' : 'Enter your mobile number, or your username if you are on the operations team',
+          Center(child: Text(ar ? 'رقم الموبايل وكلمة المرور، أو اسم المستخدم لو من فريق التشغيل' : 'Mobile number and password, or your username if you are on the operations team',
               textAlign: TextAlign.center, style: TextStyle(color: Brand.subtext(context), height: 1.5))),
           const SizedBox(height: 26),
           TextField(
@@ -261,35 +257,55 @@ class _SignInScreenState extends State<SignInScreen> {
             decoration: InputDecoration(
                 labelText: ar ? 'رقم الموبايل أو اسم المستخدم' : 'Mobile number or username', prefixIcon: const Icon(Icons.person)),
           ),
-          if (isStaff) ...[
-            const SizedBox(height: 12),
-            TextField(
-              controller: pass,
-              obscureText: hide,
-              decoration: InputDecoration(
-                labelText: ar ? 'كلمة المرور' : 'Password',
-                prefixIcon: const Icon(Icons.lock),
-                suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => hide = !hide)),
-              ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: pass,
+            obscureText: hide,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: ar ? 'كلمة المرور' : 'Password',
+              prefixIcon: const Icon(Icons.lock),
+              suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => hide = !hide)),
             ),
-          ],
+          ),
           const SizedBox(height: 20),
           ElevatedButton(
-            onPressed: id.text.trim().isEmpty
+            onPressed: id.text.trim().isEmpty || pass.text.isEmpty
                 ? null
                 : () {
                     if (isStaff) {
-                      session.loginAdmin(id.text.trim());
-                      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen()));
+                      final user = id.text.trim();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => OtpScreen(
+                            subtitle: ar ? 'بعتنا كود التحقق لجهاز الإدارة' : 'We sent the code to the admin device',
+                            phone: user,
+                            onDone: () {
+                              session.loginAdmin(user);
+                              Navigator.popUntil(context, (r) => r.isFirst);
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen()));
+                            },
+                          ),
+                        ),
+                      );
                     } else {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => OtpScreen(phone: id.text.trim())));
+                      session.loginPatient(phoneNumber: id.text.trim());
+                      Navigator.popUntil(context, (r) => r.isFirst);
                     }
                   },
-            child: Text(isStaff ? (ar ? 'دخول' : 'Sign in') : (ar ? 'ابعت الكود' : 'Send code')),
+            child: Text(ar ? 'دخول' : 'Sign in'),
           ),
-          const SizedBox(height: 16),
-          _previewNote(context, 'نسخة معاينة للتصميم: أي بيانات تدخلها بتفتح الحساب، ومفيش حاجة بتتسجل. رقم الموبايل بيروح لكود تحقق، واسم المستخدم لكلمة مرور وبيفتح لوحة الإدارة.',
-              'Design preview: any input works and nothing is stored. A number goes to a code screen, a username goes to the operations dashboard.'),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterToOrderScreen())),
+              child: Text(ar ? 'عميل جديد؟ سجّل حساب' : 'New customer? Create an account'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          _previewNote(context, 'نسخة معاينة للتصميم: أي بيانات بتتقبل ومفيش حاجة بتتسجل. العميل رقم موبايل وكلمة مرور بس. اسم المستخدم (فريق التشغيل) بعد كلمة المرور بيطلب كود تحقق ثم يفتح لوحة الإدارة.',
+              'Design preview: any input works and nothing is stored. Customers use mobile number and password only. A username (operations team) asks for a verification code after the password, then opens the dashboard.'),
         ]),
       ),
     );
@@ -298,9 +314,9 @@ class _SignInScreenState extends State<SignInScreen> {
 
 class OtpScreen extends StatefulWidget {
   final String phone;
-  final String? fullName;
-  final VoidCallback? onDone;
-  const OtpScreen({super.key, required this.phone, this.fullName, this.onDone});
+  final String? subtitle;
+  final VoidCallback onDone;
+  const OtpScreen({super.key, required this.phone, required this.onDone, this.subtitle});
   @override
   State<OtpScreen> createState() => _OtpScreenState();
 }
@@ -319,7 +335,7 @@ class _OtpScreenState extends State<OtpScreen> {
           Center(child: Text(ar ? 'كود التحقق' : 'Verification code',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
           const SizedBox(height: 6),
-          Center(child: Text(ar ? 'بعتنا كود على الرقم' : 'We sent a code to',
+          Center(child: Text(widget.subtitle ?? (ar ? 'بعتنا كود على الرقم' : 'We sent a code to'),
               style: TextStyle(color: Brand.subtext(context)))),
           const SizedBox(height: 4),
           Center(child: Directionality(textDirection: TextDirection.ltr,
@@ -337,17 +353,7 @@ class _OtpScreenState extends State<OtpScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: () {
-              session.loginPatient(phoneNumber: widget.phone, fullName: widget.fullName);
-              if (widget.onDone != null) {
-                widget.onDone!();
-              } else {
-                Navigator.popUntil(context, (r) => r.isFirst);
-              }
-            },
-            child: Text(ar ? 'تأكيد' : 'Confirm'),
-          ),
+          ElevatedButton(onPressed: widget.onDone, child: Text(ar ? 'تأكيد' : 'Confirm')),
           Center(child: TextButton(onPressed: () {}, child: Text(ar ? 'إعادة إرسال الكود' : 'Resend code'))),
           const SizedBox(height: 8),
           _previewNote(context, 'نسخة معاينة: أي كود بيتقبل.', 'Design preview: any code is accepted.'),
@@ -369,22 +375,25 @@ class RegisterToOrderScreen extends StatefulWidget {
 class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
   final name = TextEditingController();
   final phone = TextEditingController();
+  final pass = TextEditingController();
+  bool hide = true;
 
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
-    final ok = name.text.trim().isNotEmpty && phone.text.trim().isNotEmpty;
+    final ordering = widget.serviceName.isNotEmpty;
+    final ok = name.text.trim().isNotEmpty && phone.text.trim().isNotEmpty && pass.text.isNotEmpty;
     return Scaffold(
       appBar: AppBar(leading: const BackButton()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           _logo(context),
           const SizedBox(height: 16),
-          Center(child: Text(ar ? 'سجّل بياناتك لإرسال الطلب' : 'Register to send your request',
+          Center(child: Text(ordering ? (ar ? 'سجّل بياناتك لإرسال الطلب' : 'Register to send your request') : (ar ? 'حساب جديد' : 'Create an account'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
           const SizedBox(height: 6),
-          if (widget.serviceName.isNotEmpty)
+          if (ordering)
             Center(child: Text(widget.serviceName, style: TextStyle(color: Brand.subtext(context), fontWeight: FontWeight.w700))),
           const SizedBox(height: 4),
           Center(child: Text(ar ? 'تقدر تتصفح التطبيق من غير حساب، والتسجيل بس وقت الطلب' : 'You can browse without an account. Registration is only needed to place a request.',
@@ -402,25 +411,35 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: ar ? 'رقم الموبايل' : 'Mobile number', prefixIcon: const Icon(Icons.phone)),
           ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: pass,
+            obscureText: hide,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: ar ? 'كلمة المرور' : 'Password',
+              helperText: ar ? 'أي كلمة مرور، ممكن تكون رقم موبايلك' : 'Any password, it can be your mobile number',
+              prefixIcon: const Icon(Icons.lock),
+              suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => hide = !hide)),
+            ),
+          ),
           const SizedBox(height: 20),
           ElevatedButton(
             onPressed: !ok
                 ? null
-                : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => OtpScreen(
-                          phone: phone.text.trim(),
-                          fullName: name.text.trim(),
-                          onDone: () => Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(builder: (_) => RequestFormScreen(serviceName: widget.serviceName)),
-                            (r) => r.isFirst,
-                          ),
-                        ),
-                      ),
-                    ),
-            child: Text(ar ? 'تسجيل ومتابعة الطلب' : 'Register and continue'),
+                : () {
+                    session.loginPatient(phoneNumber: phone.text.trim(), fullName: name.text.trim());
+                    if (ordering) {
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => RequestFormScreen(serviceName: widget.serviceName)),
+                        (r) => r.isFirst,
+                      );
+                    } else {
+                      Navigator.popUntil(context, (r) => r.isFirst);
+                    }
+                  },
+            child: Text(ordering ? (ar ? 'تسجيل ومتابعة الطلب' : 'Register and continue') : (ar ? 'تسجيل' : 'Register')),
           ),
           const SizedBox(height: 16),
           _previewNote(context, 'نسخة معاينة للتصميم: مفيش حاجة بتتسجل.', 'Design preview: nothing is stored.'),
