@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
+import 'account.dart';
 
 /// One scrim for every photo surface, so white text always has the same contrast.
 const _scrim = DecoratedBox(
@@ -364,7 +365,7 @@ class ServiceDetailScreen extends StatelessWidget {
             Text(service.desc(ar), style: TextStyle(color: Colors.grey.shade700, height: 1.6, fontSize: 14.5)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () => startOrder(context, service.name(ar)),
               icon: const Icon(Icons.send),
               label: Text(i18n.t('order_now')),
             ),

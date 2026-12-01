@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/repository.dart';
 import 'i18n.dart';
 import 'screens/browse.dart';
+import 'screens/account.dart';
 import 'screens/flow.dart';
 import 'preview.dart';
 import 'theme.dart';

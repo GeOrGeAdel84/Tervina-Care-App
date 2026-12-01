@@ -85,43 +85,6 @@ Widget _chip(String text, Color c) => Container(
 
 InputDecoration _dec(String label, IconData icon) => InputDecoration(labelText: label, prefixIcon: Icon(icon));
 
-class AdminLoginScreen extends StatelessWidget {
-  const AdminLoginScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final ar = i18n.isAr;
-    return Scaffold(
-      appBar: AppBar(leading: const BackButton()),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
-        Center(child: Image.asset(Brand.logoAsset, height: 90)),
-        const SizedBox(height: 16),
-        Center(child: Text(ar ? 'دخول فريق التشغيل' : 'Operations sign-in',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
-        const SizedBox(height: 6),
-        Center(child: Text(ar ? 'لوحة استقبال ومتابعة الطلبات' : 'Request intake and tracking board',
-            style: TextStyle(color: Brand.subtext(context)))),
-        const SizedBox(height: 28),
-        TextField(decoration: _dec(ar ? 'اسم المستخدم' : 'Username', Icons.person)),
-        const SizedBox(height: 12),
-        TextField(obscureText: true, decoration: _dec(ar ? 'كلمة المرور' : 'Password', Icons.lock)),
-        const SizedBox(height: 20),
-        ElevatedButton(
-          onPressed: () => Navigator.pushReplacement(
-              context, MaterialPageRoute(builder: (_) => const AdminStatsScreen())),
-          child: Text(ar ? 'دخول' : 'Sign in'),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(12)),
-          child: Text(ar ? 'نسخة معاينة للتصميم: أي بيانات تدخل بتفتح اللوحة، ومفيش حاجة بتتسجل.' : 'Design preview: any input opens the board, nothing is saved.',
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Brand.navy, height: 1.6)),
-        ),
-      ]),
-    );
-  }
-}
-
 Widget adminOrderCard(BuildContext context, AdminOrder o, bool ar, String chipText, Color chipColor, VoidCallback refresh) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),

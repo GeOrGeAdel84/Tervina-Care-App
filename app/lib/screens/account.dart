@@ -1,0 +1,431 @@
+import 'package:flutter/material.dart';
+import '../config/brand.dart';
+import '../i18n.dart';
+import '../session.dart';
+import 'admin.dart';
+import 'flow.dart';
+
+/// Order entry point: guests register (mock) first, members go straight to the form.
+void startOrder(BuildContext context, String serviceName) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => session.isGuest
+          ? RegisterToOrderScreen(serviceName: serviceName)
+          : RequestFormScreen(serviceName: serviceName),
+    ),
+  );
+}
+
+Widget _logo(BuildContext context, {double size = 84}) => Center(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * .22),
+        child: Image.asset(
+            Theme.of(context).brightness == Brightness.dark ? Brand.logoAssetGold : Brand.logoAsset,
+            width: size, height: size, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Icon(Icons.home_filled, size: size, color: Brand.primary)),
+      ),
+    );
+
+Widget _previewNote(BuildContext context, String ar, String en) => Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(12)),
+      child: Text(i18n.isAr ? ar : en,
+          textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Brand.navy, height: 1.6)),
+    );
+
+// ---------------------------------------------------------------- More tab
+
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(listenable: session, builder: (context, _) => _body(context));
+  }
+
+  Widget _body(BuildContext context) {
+    final ar = i18n.isAr;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final line = Theme.of(context).dividerColor.withValues(alpha: .5);
+
+    Widget row(IconData icon, String title, {Widget? trailing, VoidCallback? onTap}) => InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Container(
+                width: 38, height: 38,
+                decoration: BoxDecoration(
+                    color: Brand.primary.withValues(alpha: dark ? .22 : .10), borderRadius: BorderRadius.circular(11)),
+                child: Icon(icon, size: 20, color: dark ? Brand.medicalBlue : Brand.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+              trailing ?? Icon(Icons.arrow_back_ios_new, size: 14, color: Brand.subtext(context)),
+            ]),
+          ),
+        );
+    Widget group(List<Widget> kids) => Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Column(children: [
+            for (int i = 0; i < kids.length; i++) ...[
+              if (i > 0) Divider(height: 1, indent: 14, endIndent: 14, color: line),
+              kids[i],
+            ],
+          ]),
+        );
+    void info(String title, String body) => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => InfoScreen(title: title, body: body)));
+
+    final who = session.isGuest ? (ar ? 'زائر' : 'Guest') : session.name;
+    final sub = session.isGuest
+        ? (ar ? 'سجّل الدخول لمتابعة طلباتك' : 'Sign in to follow your requests')
+        : session.isAdmin
+            ? (ar ? 'فريق التشغيل' : 'Operations team')
+            : session.phone.isEmpty ? '' : session.phone;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              CircleAvatar(
+                radius: 30,
+                backgroundColor: Brand.primary.withValues(alpha: dark ? .3 : .12),
+                child: Icon(session.isAdmin ? Icons.admin_panel_settings : Icons.person,
+                    size: 32, color: dark ? Brand.medicalBlue : Brand.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(who, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Brand.heading(context))),
+                  if (sub.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(sub, textDirection: TextDirection.ltr == Directionality.of(context) ? null : null,
+                        style: TextStyle(fontSize: 12.5, color: Brand.subtext(context))),
+                  ],
+                ]),
+              ),
+              if (session.isAdmin)
+                IconButton(
+                  tooltip: ar ? 'لوحة الإدارة' : 'Dashboard',
+                  icon: const Icon(Icons.dashboard_customize),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen())),
+                ),
+            ]),
+          ),
+        ),
+        group([
+          row(Icons.language, i18n.t('language'),
+              trailing: Text(ar ? 'العربية' : 'English',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Brand.subtext(context))),
+              onTap: () => i18n.setLocale(ar ? 'en' : 'ar')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 38, height: 38,
+                  decoration: BoxDecoration(
+                      color: Brand.primary.withValues(alpha: dark ? .22 : .10), borderRadius: BorderRadius.circular(11)),
+                  child: Icon(Icons.dark_mode, size: 20, color: dark ? Brand.medicalBlue : Brand.primary),
+                ),
+                const SizedBox(width: 14),
+                Text(i18n.t('dark_mode'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              ]),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: ThemeMode.system, label: Text(ar ? 'النظام' : 'System')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text(ar ? 'داكن' : 'Dark')),
+                    ButtonSegment(value: ThemeMode.light, label: Text(ar ? 'فاتح' : 'Light')),
+                  ],
+                  selected: {i18n.themeMode},
+                  onSelectionChanged: (v) => i18n.setThemeMode(v.first),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+        group([
+          row(Icons.star_rounded, ar ? 'تقييم التطبيق' : 'Rate the app', onTap: () => _toast(context, ar ? 'هيفتح صفحة التقييم في المتجر' : 'Opens the store rating page')),
+          row(Icons.share, ar ? 'مشاركة التطبيق' : 'Share the app', onTap: () => _toast(context, ar ? 'هيفتح قائمة المشاركة' : 'Opens the share sheet')),
+        ]),
+        group([
+          row(Icons.info, i18n.t('about_us'), onTap: () => info(i18n.t('about_us'), i18n.t('about_body'))),
+          row(Icons.phone, i18n.t('contact_us'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactScreen()))),
+          row(Icons.help, i18n.t('faq'), onTap: () => info(i18n.t('faq'), _faq(ar))),
+        ]),
+        group([
+          row(Icons.privacy_tip, i18n.t('privacy'), onTap: () => info(i18n.t('privacy'), _privacy(ar))),
+          row(Icons.description, ar ? 'الشروط والأحكام' : 'Terms and conditions', onTap: () => info(ar ? 'الشروط والأحكام' : 'Terms and conditions', _terms(ar))),
+        ]),
+        const SizedBox(height: 4),
+        if (session.isGuest)
+          ElevatedButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SignInScreen())),
+            child: Text(ar ? 'تسجيل الدخول' : 'Sign in'),
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: session.logout,
+            icon: const Icon(Icons.logout),
+            label: Text(ar ? 'تسجيل الخروج' : 'Sign out'),
+            style: OutlinedButton.styleFrom(
+                foregroundColor: Brand.heartRed, side: const BorderSide(color: Brand.heartRed), minimumSize: const Size.fromHeight(52)),
+          ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(14)),
+          child: Text(i18n.t('safety_line'),
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Brand.navy, height: 1.6)),
+        ),
+        const SizedBox(height: 12),
+        Center(child: Text('${ar ? Brand.addressAr : Brand.addressEn} · ${Brand.phonePrimary}',
+            style: TextStyle(fontSize: 11, color: Brand.subtext(context)))),
+      ],
+    );
+  }
+}
+
+void _toast(BuildContext c, String m) =>
+    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+
+String _faq(bool ar) => ar
+    ? 'إزاي أطلب خدمة؟\nاختار الخدمة واضغط اطلب الخدمة، وسجل اسمك ورقمك، وابعت الطلب.\n\nإمتى أعرف السعر؟\nبعد ما نراجع طلبك بنبعتلك السعر والميعاد، وانت اللي بتوافق.\n\nإزاي أدفع؟\nكاش عند الزيارة أو أونلاين.\n\nلو الحالة طارئة؟\nاتصل بالإسعاف على ١٢٣ فورًا.'
+    : 'How do I request a service?\nPick a service, tap Request, enter your name and number, and send.\n\nWhen do I see the price?\nAfter we review your request we send the price and appointment, and you approve.\n\nHow do I pay?\nCash at the visit or online.\n\nIs it an emergency?\nCall 123 right away.';
+
+String _privacy(bool ar) => ar
+    ? 'نص تجريبي للتصميم. هنكتب سياسة الخصوصية النهائية قبل الإطلاق.\n\nبنستخدم اسمك ورقم موبايلك وعنوانك لتنفيذ طلبك بس.'
+    : 'Placeholder text for the design. The final privacy policy is written before launch.\n\nWe use your name, number and address only to carry out your request.';
+
+String _terms(bool ar) => ar
+    ? 'نص تجريبي للتصميم. هنكتب الشروط والأحكام النهائية قبل الإطلاق.\n\nالتطبيق بينظم طلبات الخدمات الطبية ولا يقدم تشخيصًا آليًا.'
+    : 'Placeholder text for the design. The final terms are written before launch.\n\nThe app organises medical service requests and gives no automated diagnosis.';
+
+class InfoScreen extends StatelessWidget {
+  final String title, body;
+  const InfoScreen({super.key, required this.title, required this.body});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(leading: const BackButton(), title: Text(title)),
+        body: ListView(padding: const EdgeInsets.all(20), children: [
+          Text(body, style: const TextStyle(height: 1.9, fontSize: 15)),
+        ]),
+      );
+}
+
+// ---------------------------------------------------------------- sign in
+
+class SignInScreen extends StatefulWidget {
+  const SignInScreen({super.key});
+  @override
+  State<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends State<SignInScreen> {
+  final id = TextEditingController();
+  final pass = TextEditingController();
+  bool hide = true;
+
+  bool get isPhone => RegExp(r'^[0-9٠-٩+\s]+$').hasMatch(id.text.trim());
+  bool get isStaff => id.text.trim().isNotEmpty && !isPhone;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    return Scaffold(
+      appBar: AppBar(leading: const BackButton()),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          _logo(context),
+          const SizedBox(height: 16),
+          Center(child: Text(ar ? 'تسجيل الدخول' : 'Sign in',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
+          const SizedBox(height: 6),
+          Center(child: Text(ar ? 'ادخل رقم موبايلك، أو اسم المستخدم لو من فريق التشغيل' : 'Enter your mobile number, or your username if you are on the operations team',
+              textAlign: TextAlign.center, style: TextStyle(color: Brand.subtext(context), height: 1.5))),
+          const SizedBox(height: 26),
+          TextField(
+            controller: id,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+                labelText: ar ? 'رقم الموبايل أو اسم المستخدم' : 'Mobile number or username', prefixIcon: const Icon(Icons.person)),
+          ),
+          if (isStaff) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: pass,
+              obscureText: hide,
+              decoration: InputDecoration(
+                labelText: ar ? 'كلمة المرور' : 'Password',
+                prefixIcon: const Icon(Icons.lock),
+                suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => hide = !hide)),
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: id.text.trim().isEmpty
+                ? null
+                : () {
+                    if (isStaff) {
+                      session.loginAdmin(id.text.trim());
+                      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen()));
+                    } else {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => OtpScreen(phone: id.text.trim())));
+                    }
+                  },
+            child: Text(isStaff ? (ar ? 'دخول' : 'Sign in') : (ar ? 'ابعت الكود' : 'Send code')),
+          ),
+          const SizedBox(height: 16),
+          _previewNote(context, 'نسخة معاينة للتصميم: أي بيانات تدخلها بتفتح الحساب، ومفيش حاجة بتتسجل. رقم الموبايل بيروح لكود تحقق، واسم المستخدم لكلمة مرور وبيفتح لوحة الإدارة.',
+              'Design preview: any input works and nothing is stored. A number goes to a code screen, a username goes to the operations dashboard.'),
+        ]),
+      ),
+    );
+  }
+}
+
+class OtpScreen extends StatefulWidget {
+  final String phone;
+  final String? fullName;
+  final VoidCallback? onDone;
+  const OtpScreen({super.key, required this.phone, this.fullName, this.onDone});
+  @override
+  State<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends State<OtpScreen> {
+  final code = TextEditingController();
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    return Scaffold(
+      appBar: AppBar(leading: const BackButton()),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          _logo(context),
+          const SizedBox(height: 16),
+          Center(child: Text(ar ? 'كود التحقق' : 'Verification code',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
+          const SizedBox(height: 6),
+          Center(child: Text(ar ? 'بعتنا كود على الرقم' : 'We sent a code to',
+              style: TextStyle(color: Brand.subtext(context)))),
+          const SizedBox(height: 4),
+          Center(child: Directionality(textDirection: TextDirection.ltr,
+              child: Text(widget.phone, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)))),
+          const SizedBox(height: 24),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TextField(
+              controller: code,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              maxLength: 4,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 18),
+              decoration: const InputDecoration(counterText: '', hintText: '• • • •'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            onPressed: () {
+              session.loginPatient(phoneNumber: widget.phone, fullName: widget.fullName);
+              if (widget.onDone != null) {
+                widget.onDone!();
+              } else {
+                Navigator.popUntil(context, (r) => r.isFirst);
+              }
+            },
+            child: Text(ar ? 'تأكيد' : 'Confirm'),
+          ),
+          Center(child: TextButton(onPressed: () {}, child: Text(ar ? 'إعادة إرسال الكود' : 'Resend code'))),
+          const SizedBox(height: 8),
+          _previewNote(context, 'نسخة معاينة: أي كود بيتقبل.', 'Design preview: any code is accepted.'),
+        ]),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------- register when ordering
+
+class RegisterToOrderScreen extends StatefulWidget {
+  final String serviceName;
+  const RegisterToOrderScreen({super.key, this.serviceName = ''});
+  @override
+  State<RegisterToOrderScreen> createState() => _RegisterToOrderScreenState();
+}
+
+class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
+  final name = TextEditingController();
+  final phone = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    final ok = name.text.trim().isNotEmpty && phone.text.trim().isNotEmpty;
+    return Scaffold(
+      appBar: AppBar(leading: const BackButton()),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          _logo(context),
+          const SizedBox(height: 16),
+          Center(child: Text(ar ? 'سجّل بياناتك لإرسال الطلب' : 'Register to send your request',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
+          const SizedBox(height: 6),
+          if (widget.serviceName.isNotEmpty)
+            Center(child: Text(widget.serviceName, style: TextStyle(color: Brand.subtext(context), fontWeight: FontWeight.w700))),
+          const SizedBox(height: 4),
+          Center(child: Text(ar ? 'تقدر تتصفح التطبيق من غير حساب، والتسجيل بس وقت الطلب' : 'You can browse without an account. Registration is only needed to place a request.',
+              textAlign: TextAlign.center, style: TextStyle(color: Brand.subtext(context), fontSize: 13, height: 1.5))),
+          const SizedBox(height: 24),
+          TextField(
+            controller: name,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: ar ? 'الاسم' : 'Name', prefixIcon: const Icon(Icons.badge)),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: phone,
+            keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: ar ? 'رقم الموبايل' : 'Mobile number', prefixIcon: const Icon(Icons.phone)),
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: !ok
+                ? null
+                : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => OtpScreen(
+                          phone: phone.text.trim(),
+                          fullName: name.text.trim(),
+                          onDone: () => Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (_) => RequestFormScreen(serviceName: widget.serviceName)),
+                            (r) => r.isFirst,
+                          ),
+                        ),
+                      ),
+                    ),
+            child: Text(ar ? 'تسجيل ومتابعة الطلب' : 'Register and continue'),
+          ),
+          const SizedBox(height: 16),
+          _previewNote(context, 'نسخة معاينة للتصميم: مفيش حاجة بتتسجل.', 'Design preview: nothing is stored.'),
+        ]),
+      ),
+    );
+  }
+}

@@ -2,17 +2,27 @@ import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
-import 'admin.dart';
+import '../session.dart';
 
-class RequestFormScreen extends StatelessWidget {
+class RequestFormScreen extends StatefulWidget {
   final String serviceName;
   const RequestFormScreen({super.key, this.serviceName = ''});
+  @override
+  State<RequestFormScreen> createState() => _RequestFormScreenState();
+}
+
+class _RequestFormScreenState extends State<RequestFormScreen> {
+  late final name = TextEditingController(text: session.name);
+  late final phone = TextEditingController(text: session.phone);
 
   @override
   Widget build(BuildContext context) {
-    Widget field(String key, IconData icon, {int lines = 1}) => Padding(
+    final ar = i18n.isAr;
+    Widget field(String key, IconData icon, {int lines = 1, TextEditingController? c, TextInputType? kt}) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: TextField(
+            controller: c,
+            keyboardType: kt,
             maxLines: lines,
             decoration: InputDecoration(labelText: i18n.t(key), prefixIcon: Icon(icon)),
           ),
@@ -20,8 +30,14 @@ class RequestFormScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(i18n.t('request_service'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        field('patient_name', Icons.person),
-        field('phone_number', Icons.phone),
+        if (widget.serviceName.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(widget.serviceName,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Brand.heading(context))),
+          ),
+        field('patient_name', Icons.person, c: name),
+        field('phone_number', Icons.phone, c: phone, kt: TextInputType.phone),
         field('address', Icons.home),
         Container(
           height: 110,
@@ -47,55 +63,21 @@ class RequestFormScreen extends StatelessWidget {
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
         ),
         const SizedBox(height: 16),
-        ElevatedButton(onPressed: () {}, child: Text(i18n.t('send_request'))),
+        ElevatedButton(
+          onPressed: () async {
+            await showDialog<void>(
+              context: context,
+              builder: (c) => AlertDialog(
+                icon: const Icon(Icons.check_circle, color: Colors.green, size: 40),
+                content: Text(i18n.t('request_sent'), textAlign: TextAlign.center),
+                actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(ar ? 'تمام' : 'OK'))],
+              ),
+            );
+            if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+          },
+          child: Text(i18n.t('send_request')),
+        ),
       ]),
-    );
-  }
-}
-
-class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(24), children: [
-          const SizedBox(height: 24),
-          Center(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Image.asset(
-                  Theme.of(context).brightness == Brightness.dark ? Brand.logoAssetGold : Brand.logoAsset,
-                  width: 90, height: 90, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 90, color: Brand.primary)),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Center(child: Text(i18n.isAr ? Brand.nameAr : Brand.nameEn,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
-          const SizedBox(height: 6),
-          Center(child: Text(i18n.t('login_subtitle'), textAlign: TextAlign.center,
-              style: TextStyle(color: Brand.subtext(context)))),
-          const SizedBox(height: 24),
-          TextField(
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: i18n.t('phone_number'), prefixIcon: const Icon(Icons.phone)),
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton(onPressed: () {}, child: Text(i18n.t('send_code'))),
-          const SizedBox(height: 12),
-          TextField(
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: i18n.t('enter_code'), prefixIcon: const Icon(Icons.lock)),
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton(onPressed: () {}, child: Text(i18n.t('sign_in'))),
-          const SizedBox(height: 8),
-          TextButton(onPressed: () {}, child: Text(i18n.t('continue_guest'))),
-          Center(child: Text(i18n.t('guest_note'), style: TextStyle(fontSize: 12, color: Brand.subtext(context)))),
-        ]),
-      ),
     );
   }
 }
@@ -212,80 +194,6 @@ class RequestDetailScreen extends StatelessWidget {
           ]),
         ],
       ]),
-    );
-  }
-}
-
-class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final ar = i18n.isAr;
-    Widget tile(IconData icon, String title, {Widget? trailing, VoidCallback? onTap}) => Card(
-          child: ListTile(
-            leading: Icon(icon, color: Brand.primary),
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            trailing: trailing ?? const Icon(Icons.arrow_back_ios, size: 16),
-            onTap: onTap,
-          ),
-        );
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        tile(Icons.language, i18n.t('language'),
-            trailing: Text(ar ? 'العربية' : 'English',
-                style: TextStyle(fontWeight: FontWeight.w700, color: Brand.heading(context))),
-            onTap: () => i18n.setLocale(ar ? 'en' : 'ar')),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const Icon(Icons.dark_mode, color: Brand.primary), const SizedBox(width: 14),
-                Text(i18n.t('dark_mode'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              ]),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<ThemeMode>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: ThemeMode.system, label: Text(ar ? 'النظام' : 'System')),
-                    ButtonSegment(value: ThemeMode.dark, label: Text(ar ? 'داكن' : 'Dark')),
-                    ButtonSegment(value: ThemeMode.light, label: Text(ar ? 'فاتح' : 'Light')),
-                  ],
-                  selected: {i18n.themeMode},
-                  onSelectionChanged: (v) => i18n.setThemeMode(v.first),
-                ),
-              ),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 8),
-        tile(Icons.info, i18n.t('about_us')),
-        const SizedBox(height: 8),
-        tile(Icons.phone, i18n.t('contact_us')),
-        const SizedBox(height: 8),
-        tile(Icons.help, i18n.t('faq')),
-        const SizedBox(height: 8),
-        tile(Icons.privacy_tip, i18n.t('privacy')),
-        const SizedBox(height: 8),
-        tile(Icons.admin_panel_settings, ar ? 'دخول الأدمن' : 'Admin sign-in',
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminLoginScreen()))),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(14)),
-          child: Text(i18n.t('safety_line'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Brand.navy, height: 1.6)),
-        ),
-        const SizedBox(height: 12),
-        Center(child: Text('${ar ? Brand.addressAr : Brand.addressEn} · ${Brand.phonePrimary}',
-            style: TextStyle(fontSize: 11, color: Brand.subtext(context)))),
-      ],
     );
   }
 }

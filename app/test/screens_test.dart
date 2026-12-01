@@ -8,6 +8,8 @@ import 'package:tervena_care/i18n.dart';
 import 'package:tervena_care/main.dart';
 import 'package:tervena_care/screens/browse.dart';
 import 'package:tervena_care/screens/flow.dart';
+import 'package:tervena_care/screens/account.dart';
+import 'package:tervena_care/session.dart';
 import 'package:tervena_care/preview.dart';
 import 'package:tervena_care/screens/admin.dart';
 import 'package:tervena_care/theme.dart';
@@ -68,7 +70,11 @@ void main() {
     await loadFonts();
   });
 
-  testWidgets('admin login', (t) async => shot(t, 'admin_login', const AdminLoginScreen()));
+  testWidgets('signin', (t) async => shot(t, 'signin', const SignInScreen()));
+  testWidgets('otp', (t) async => shot(t, 'otp', const OtpScreen(phone: '01012345678')));
+  testWidgets('register order', (t) async => shot(t, 'register_order', const RegisterToOrderScreen(serviceName: 'الحقن والمحاليل')));
+  testWidgets('more guest', (t) async { session.logout(); await shot(t, 'more_guest', const Scaffold(body: MoreScreen()), h: 1000); });
+  testWidgets('more logged in', (t) async { session.loginPatient(phoneNumber: '01012345678', fullName: 'محمد أحمد'); await shot(t, 'more_in', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
   testWidgets('admin dash', (t) async => shot(t, 'admin_dashboard', const AdminDashboardScreen()));
   testWidgets('admin dash dark', (t) async => shot(t, 'admin_dashboard_dark', const AdminDashboardScreen(), dark: true));
   testWidgets('admin order', (t) async => shot(t, 'admin_order', AdminOrderScreen(order: mockOrders.first), h: 1700));
@@ -110,8 +116,7 @@ void main() {
   testWidgets('service detail', (t) async => shot(t, 'service_detail',
       ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.first, category: MockCareRepository.categoriesSeed.first)));
   testWidgets('request form', (t) async => shot(t, 'request_form', const RequestFormScreen()));
-  testWidgets('login', (t) async => shot(t, 'login', const LoginScreen()));
-  testWidgets('my requests', (t) async {
+    testWidgets('my requests', (t) async {
     i18n.setLocale('ar');
     await shot(t, 'my_requests', Scaffold(appBar: AppBar(title: Text(i18n.t('my_requests'))), body: MyRequestsScreen(repo: repo)));
   });
