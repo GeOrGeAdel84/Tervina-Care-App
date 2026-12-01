@@ -85,42 +85,6 @@ class HomeScreen extends StatelessWidget {
           prefixIcon: const Icon(Icons.search),
         ),
       ),
-      const SizedBox(height: 16),
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Brand.navy, Brand.primary, Brand.medicalBlue]),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(i18n.t('mock_banner'),
-                  style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              Text(ar ? Brand.coverageAr : Brand.coverageEn,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
-            ]),
-          ),
-          const Icon(Icons.home_work, color: Colors.white, size: 44),
-        ]),
-      ),
-      const SizedBox(height: 16),
-      Row(children: [
-        Expanded(
-          child: _ActionTile(
-            color: Brand.heartRed, icon: Icons.emergency, label: i18n.t('emergency'),
-            onTap: () {},
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _ActionTile(
-            color: Brand.medicalBlue, icon: Icons.video_call, label: i18n.t('online_doctor'),
-            onTap: () {},
-          ),
-        ),
-      ]),
       const SizedBox(height: 20),
       Text(i18n.t('our_services'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 12),
@@ -172,6 +136,43 @@ class HomeScreen extends StatelessWidget {
           );
         },
       ),
+      const SizedBox(height: 16),
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Brand.navy, Brand.primary, Brand.medicalBlue]),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(i18n.t('mock_banner'),
+                  style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(ar ? Brand.coverageAr : Brand.coverageEn,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            ]),
+          ),
+          const Icon(Icons.home_work, color: Colors.white, size: 44),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      const SizedBox(height: 16),
+      Row(children: [
+        Expanded(
+          child: _ActionTile(
+            color: Brand.heartRed, icon: Icons.emergency, label: i18n.t('emergency'),
+            onTap: () {},
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _ActionTile(
+            color: Brand.medicalBlue, icon: Icons.video_call, label: i18n.t('online_doctor'),
+            onTap: () {},
+          ),
+        ),
+      ]),
     ]);
   }
 }
