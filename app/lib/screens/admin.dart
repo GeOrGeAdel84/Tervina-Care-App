@@ -597,6 +597,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
 
     Widget rankList(String title, IconData icon, Map<String, int> data, bool Function(AdminOrder, String) match) {
       final entries = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+      if (entries.isEmpty) return const SizedBox.shrink();
       final top = entries.first.value;
       return Card(
         margin: EdgeInsets.zero,
