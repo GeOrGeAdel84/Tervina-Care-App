@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 /// Swap for a full l10n package in a later phase; keys stay the same.
 class I18n extends ChangeNotifier {
   Locale locale = const Locale('ar');
-  ThemeMode themeMode = ThemeMode.light;
+  ThemeMode themeMode = ThemeMode.system;
 
   bool get isAr => locale.languageCode == 'ar';
   TextDirection get dir => isAr ? TextDirection.rtl : TextDirection.ltr;
@@ -16,6 +16,11 @@ class I18n extends ChangeNotifier {
 
   void setDark(bool dark) {
     themeMode = dark ? ThemeMode.dark : ThemeMode.light;
+    notifyListeners();
+  }
+
+  void setThemeMode(ThemeMode m) {
+    themeMode = m;
     notifyListeners();
   }
 

@@ -238,8 +238,31 @@ class MoreScreen extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w700, color: Brand.heading(context))),
             onTap: () => i18n.setLocale(ar ? 'en' : 'ar')),
         const SizedBox(height: 8),
-        tile(Icons.dark_mode, i18n.t('dark_mode'),
-            trailing: Switch(value: i18n.isDark, onChanged: (v) => i18n.setDark(v))),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.dark_mode, color: Brand.primary), const SizedBox(width: 14),
+                Text(i18n.t('dark_mode'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              ]),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: ThemeMode.system, label: Text(ar ? 'النظام' : 'System')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text(ar ? 'داكن' : 'Dark')),
+                    ButtonSegment(value: ThemeMode.light, label: Text(ar ? 'فاتح' : 'Light')),
+                  ],
+                  selected: {i18n.themeMode},
+                  onSelectionChanged: (v) => i18n.setThemeMode(v.first),
+                ),
+              ),
+            ]),
+          ),
+        ),
         const SizedBox(height: 8),
         tile(Icons.info, i18n.t('about_us')),
         const SizedBox(height: 8),
