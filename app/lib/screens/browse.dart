@@ -137,6 +137,12 @@ class HomeScreen extends StatelessWidget {
               if (i > 0) rows.add(const SizedBox(height: 12));
               rows.add(seq[i]);
             }
+          } else if (l.length == 9) {
+            final seq = <Widget>[pair(0), wide(2), pair(3), pair(5), pair(7)];
+            for (var i = 0; i < seq.length; i++) {
+              if (i > 0) rows.add(const SizedBox(height: 12));
+              rows.add(seq[i]);
+            }
           } else {
             for (var i = 0; i < l.length; i += 2) {
               if (i > 0) rows.add(const SizedBox(height: 12));

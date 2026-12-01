@@ -69,6 +69,7 @@ void main() {
   testWidgets('home tall dark', (t) async => shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500));
   testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: cat('specialists')), h: 1500));
   testWidgets('radiology', (t) async => shot(t, 'cat_radiology', CategoryScreen(repo: repo, category: cat('radiology'))));
+  testWidgets('homeexams', (t) async => shot(t, 'cat_homeexams', CategoryScreen(repo: repo, category: cat('homeexams'))));
   testWidgets('equipment', (t) async => shot(t, 'cat_equipment', CategoryScreen(repo: repo, category: cat('equipment'))));
   testWidgets('lab detail', (t) async => shot(t, 'detail_lab',
       ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.firstWhere((x) => x.id == 'l1'), category: cat('lab'))));
