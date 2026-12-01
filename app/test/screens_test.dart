@@ -39,8 +39,8 @@ Widget wrap(Widget child, {bool dark = false}) {
   );
 }
 
-Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = false}) async {
-  tester.view.physicalSize = const Size(390, 844);
+Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = false, double h = 844}) async {
+  tester.view.physicalSize = Size(390, h);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.runAsync(() async {
@@ -58,12 +58,20 @@ Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = f
 
 void main() {
   final repo = MockCareRepository();
+  ServiceCategory cat(String id) => MockCareRepository.categoriesSeed.firstWhere((c) => c.id == id);
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await loadFonts();
   });
 
+  testWidgets('home tall light', (t) async => shot(t, 'home_tall_light', MainShell(repo: repo), h: 1500));
+  testWidgets('home tall dark', (t) async => shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500));
+  testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: cat('specialists')), h: 1500));
+  testWidgets('radiology', (t) async => shot(t, 'cat_radiology', CategoryScreen(repo: repo, category: cat('radiology'))));
+  testWidgets('equipment', (t) async => shot(t, 'cat_equipment', CategoryScreen(repo: repo, category: cat('equipment'))));
+  testWidgets('lab detail', (t) async => shot(t, 'detail_lab',
+      ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.firstWhere((x) => x.id == 'l1'), category: cat('lab'))));
   testWidgets('home light', (t) async => shot(t, 'home_light', MainShell(repo: repo)));
   testWidgets('home dark', (t) async => shot(t, 'home_dark', MainShell(repo: repo), dark: true));
   testWidgets('category', (t) async => shot(t, 'category',

@@ -118,11 +118,7 @@ class HomeScreen extends StatelessWidget {
       FutureBuilder<List<ServiceCategory>>(
         future: repo.categories(),
         builder: (context, snap) {
-          final cats = snap.data ?? const <ServiceCategory>[];
-          // Layout: two cards, one wide card, then two cards. The wide slot
-          // (3rd) shows the second catalogue entry (best wide photo).
-          final order = cats.length >= 5 ? [0, 2, 1, 3, 4] : List<int>.generate(cats.length, (i) => i);
-          final l = [for (final i in order) cats[i]];
+          final l = snap.data ?? const <ServiceCategory>[];
           Widget pair(int i) => Row(children: [
                 Expanded(child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i]))),
                 const SizedBox(width: 12),
@@ -131,11 +127,16 @@ class HomeScreen extends StatelessWidget {
                 else
                   const Expanded(child: SizedBox()),
               ]);
+          Widget wide(int i) => AspectRatio(aspectRatio: 2.1, child: _serviceCard(context, l[i]));
+          // Rhythm: two cards, a wide card, two, two, a wide card.
           final rows = <Widget>[];
-          if (l.length >= 5) {
-            rows..add(pair(0))..add(const SizedBox(height: 12))
-              ..add(AspectRatio(aspectRatio: 2.1, child: _serviceCard(context, l[2])))
-              ..add(const SizedBox(height: 12))..add(pair(3));
+          if (l.length == 8) {
+            final seq = <Widget>[pair(0), wide(2), pair(3), pair(5), wide(7)];
+            // card 1 (index 1) is in pair(0); index 2 wide; 3,4 pair; 5,6 pair; 7 wide
+            for (var i = 0; i < seq.length; i++) {
+              if (i > 0) rows.add(const SizedBox(height: 12));
+              rows.add(seq[i]);
+            }
           } else {
             for (var i = 0; i < l.length; i += 2) {
               if (i > 0) rows.add(const SizedBox(height: 12));
@@ -169,8 +170,13 @@ class HomeScreen extends StatelessWidget {
     final ar = i18n.isAr;
     return InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => CategoryScreen(repo: repo, category: c))),
+      onTap: () async {
+        final items = await repo.servicesFor(c.id);
+        if (!context.mounted) return;
+        Navigator.push(context, MaterialPageRoute(builder: (_) => items.length == 1
+            ? ServiceDetailScreen(repo: repo, service: items.first, category: c)
+            : CategoryScreen(repo: repo, category: c)));
+      },
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: Stack(fit: StackFit.expand, children: [

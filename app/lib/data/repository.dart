@@ -75,11 +75,14 @@ class ApiCareRepository implements CareRepository {
 
 class MockCareRepository implements CareRepository {
   static const categoriesSeed = <ServiceCategory>[
+    ServiceCategory('gp', 'طبيب ممارس عام', 'General practitioner', 'كشف منزلي بطبيب ممارس عام', 'Home visit by a general practitioner', Icons.medical_information, imagePath: 'assets/images/services/vitals.jpg'),
+    ServiceCategory('specialists', 'طبيب أخصائي أو استشاري', 'Specialist or consultant', 'كشف منزلي بطبيب أخصائي أو استشاري', 'Home visit by a specialist or consultant', Icons.local_hospital, imagePath: 'assets/images/services/followup.jpg'),
     ServiceCategory('nursing', 'تمريض منزلي خاص', 'Private home nursing', 'تمريض محترف في البيت، زيارة أو إقامة', 'Professional nursing at home, visits or stays', Icons.medical_services, imagePath: 'assets/images/services/nursing.jpg'),
-    ServiceCategory('elderly', 'رعاية كبار السن', 'Elderly care', 'مرافقة ورعاية يومية لكبار السن', 'Daily companionship and care for seniors', Icons.elderly, imagePath: 'assets/images/services/elderly.jpg'),
-    ServiceCategory('followup', 'متابعة الحالات المرضية', 'Case follow-up', 'متابعة دورية للحالات المزمنة وبعد العمليات', 'Regular follow-up for chronic and post-op cases', Icons.monitor_heart, imagePath: 'assets/images/services/followup.jpg'),
-    ServiceCategory('wounds', 'العناية بالجروح والقرح', 'Wound & ulcer care', 'تغيير على الجروح وقرح الفراش بأيدي متخصصة', 'Specialised wound and bedsore dressing', Icons.healing, imagePath: 'assets/images/services/wounds.jpg'),
-    ServiceCategory('vitals', 'قياس العلامات الحيوية', 'Vital signs & care', 'قياس الضغط والسكر والعلامات وتقديم الرعاية اللازمة', 'Vitals measurement and the needed care', Icons.favorite, imagePath: 'assets/images/services/vitals.jpg'),
+    ServiceCategory('elderly', 'رعاية المرضى وكبار السن', 'Patient and elderly care', 'خدمات الرعاية التمريضية للمرضى وكبار السن', 'Nursing care for patients and seniors', Icons.elderly, imagePath: 'assets/images/services/elderly.jpg'),
+    ServiceCategory('radiology', 'الأشعة', 'Radiology', 'X-ray، سونار، دوبلر، إيكو، رسم قلب', 'X-ray, ultrasound, Doppler, echo, ECG', Icons.radar, imagePath: 'assets/images/services/followup.jpg'),
+    ServiceCategory('lab', 'المعمل والتحاليل', 'Lab and tests', 'سحب تحاليل وعينات من المنزل', 'Lab tests and samples collected at home', Icons.science, imagePath: 'assets/images/services/wounds.jpg'),
+    ServiceCategory('physio', 'العلاج الطبيعي', 'Physiotherapy', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and mobility rehabilitation sessions', Icons.accessibility_new, imagePath: 'assets/images/services/vitals.jpg'),
+    ServiceCategory('equipment', 'الأجهزة الطبية', 'Medical equipment', 'شراء أو تأجير الأجهزة الطبية', 'Buy or rent medical equipment', Icons.monitor_heart, imagePath: 'assets/images/services/elderly.jpg'),
   ];
 
   static const servicesSeed = <ServiceItem>[
@@ -88,12 +91,28 @@ class MockCareRepository implements CareRepository {
     ServiceItem('n3', 'nursing', 'تمريض الأطفال', 'Pediatric nursing', 'تشفيط البلغم، تنظيف الأنف', 'Phlegm suction, nasal cleaning', 'assets/images/services/nursing.jpg'),
     ServiceItem('n4', 'nursing', 'تركيب القسطرة البولية', 'Urinary catheter placement', 'تحت إشراف طبيب متخصص', 'Under the supervision of a specialist doctor', 'assets/images/services/followup.jpg'),
     ServiceItem('n5', 'nursing', 'خدمات تمريضية أخرى', 'Other nursing services', 'تشفيط، تغيير أنبوبة التغذية، جلسة نيبوليزر، جلسة أكسجين، مساج ليمفاوي', 'Suction, feeding tube change, nebulizer session, oxygen session, lymphatic massage', 'assets/images/services/elderly.jpg'),
-    ServiceItem('e1', 'elderly', 'رعاية يومية لمسن', 'Daily elderly care', 'مساعدة في النظافة والأكل والحركة', 'Help with hygiene, meals and movement'),
-    ServiceItem('e2', 'elderly', 'مرافقة مسن خارج البيت', 'Elderly escort', 'مرافقة للكشف أو المشاوير', 'Escort to appointments and errands'),
-    ServiceItem('f1', 'followup', 'متابعة أسبوعية', 'Weekly follow-up', 'زيارة متابعة وتسجيل تطور الحالة', 'A follow-up visit with progress notes'),
-    ServiceItem('w1', 'wounds', 'تغيير على جرح', 'Wound dressing', 'تعقيم وتغيير بخامات معقمة', 'Sterile dressing change'),
-    ServiceItem('w2', 'wounds', 'عناية بقرح الفراش', 'Bedsore care', 'خطة عناية ومتابعة لقرح الفراش', 'A care plan and follow-up for bedsores'),
-    ServiceItem('v1', 'vitals', 'قياس علامات حيوية', 'Vital signs check', 'ضغط، سكر، حرارة، نبض وتشبع أكسجين', 'Pressure, sugar, temperature, pulse, SpO2'),
+    ServiceItem('g1', 'gp', 'كشف منزلي', 'Home visit', 'طلب كشف منزلي بطبيب ممارس عام', 'Request a home visit by a general practitioner', 'assets/images/services/vitals.jpg'),
+    ServiceItem('el1', 'elderly', 'الرعاية التمريضية للمرضى وكبار السن', 'Nursing care for patients and seniors', 'رعاية تمريضية للمرضى وكبار السن في البيت', 'Nursing care for patients and seniors at home', 'assets/images/services/elderly.jpg'),
+    ServiceItem('l1', 'lab', 'سحب تحاليل وعينات من المنزل', 'Home lab sampling', 'سحب التحاليل والعينات من المنزل', 'Lab tests and samples collected at home', 'assets/images/services/wounds.jpg'),
+    ServiceItem('p1', 'physio', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and rehab sessions', 'جلسات علاج طبيعي وتأهيل حركي في البيت', 'Physiotherapy and mobility rehab sessions at home', 'assets/images/services/vitals.jpg'),
+    ServiceItem('s1', 'specialists', 'باطنة عامة', 'General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/nursing.jpg'),
+    ServiceItem('s2', 'specialists', 'جراحة عامة', 'General surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/elderly.jpg'),
+    ServiceItem('s3', 'specialists', 'نساء وتوليد', 'Obstetrics and gynecology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/vitals.jpg'),
+    ServiceItem('s4', 'specialists', 'أطفال', 'Pediatrics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/wounds.jpg'),
+    ServiceItem('s5', 'specialists', 'عظام', 'Orthopedics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/followup.jpg'),
+    ServiceItem('s6', 'specialists', 'القلب والأوعية الدموية', 'Cardiology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/nursing.jpg'),
+    ServiceItem('s7', 'specialists', 'صدر', 'Chest', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/elderly.jpg'),
+    ServiceItem('s8', 'specialists', 'جراحة مخ وأعصاب', 'Neurosurgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/vitals.jpg'),
+    ServiceItem('s9', 'specialists', 'جراحة المسالك البولية', 'Urology surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/wounds.jpg'),
+    ServiceItem('s10', 'specialists', 'جلدية', 'Dermatology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/followup.jpg'),
+    ServiceItem('s11', 'specialists', 'أنف وأذن وحنجرة', 'Ear, nose and throat', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/services/nursing.jpg'),
+    ServiceItem('r1', 'radiology', 'X-ray', 'X-ray', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/services/nursing.jpg'),
+    ServiceItem('r2', 'radiology', 'سونار', 'Ultrasound', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/services/elderly.jpg'),
+    ServiceItem('r3', 'radiology', 'دوبلر', 'Doppler', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/services/vitals.jpg'),
+    ServiceItem('r4', 'radiology', 'إيكو', 'Echo', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/services/wounds.jpg'),
+    ServiceItem('r5', 'radiology', 'رسم قلب', 'ECG', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/services/followup.jpg'),
+    ServiceItem('q1', 'equipment', 'شراء', 'Buy', 'الأصناف والأسعار تُضاف قريبًا', 'Items and prices coming soon', 'assets/images/services/elderly.jpg'),
+    ServiceItem('q2', 'equipment', 'تأجير', 'Rent', 'الأصناف والأسعار تُضاف قريبًا', 'Items and prices coming soon', 'assets/images/services/followup.jpg'),
   ];
 
   static final requestsSeed = <ServiceRequest>[
