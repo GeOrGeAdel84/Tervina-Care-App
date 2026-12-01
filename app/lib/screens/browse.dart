@@ -43,8 +43,8 @@ class BrandHeader extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: Transform.scale(
-            scale: dark ? 1.15 : 1.0,
+          child: Padding(
+            padding: EdgeInsets.all(dark ? 5 : 3),
             child: Image.asset(dark ? Brand.logoAssetGold : Brand.logoAsset, fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 40, color: Brand.primary)),
           ),
