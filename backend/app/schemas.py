@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .models import PERMISSIONS
 from .security import normalize_phone
 
-Perm = Literal["change_status", "cancel", "returns", "delete"]
+Perm = Literal["change_status", "cancel", "returns", "delete", "customers"]
 
 
 class _Phone(BaseModel):
@@ -45,6 +45,30 @@ class CustomerOut(BaseModel):
     id: int
     name: str
     phone: str
+    address: Optional[str] = None
+    landmark: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+
+
+class CustomerRow(BaseModel):
+    id: int
+    name: str
+    phone: str
+    active: bool
+    address: Optional[str]
+    landmark: Optional[str]
+    created_at: datetime
+    last_order_at: Optional[datetime]
+    orders: int  # real orders: not cancelled, not declined, not deleted
+    done: int
+    total_spent: float  # completed orders, minus money returned
+
+
+class CustomerDetail(CustomerRow):
+    lat: Optional[float]
+    lng: Optional[float]
+    orders_list: List["AdminRequestOut"] = []
 
 
 class TokenOut(BaseModel):
@@ -221,4 +245,7 @@ class PasswordChangeIn(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
-assert set(PERMISSIONS) == {"change_status", "cancel", "returns", "delete"}
+assert set(PERMISSIONS) == set(Perm.__args__)
+
+
+CustomerDetail.model_rebuild()

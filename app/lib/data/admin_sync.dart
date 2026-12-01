@@ -41,6 +41,7 @@ AdminOrder orderFromJson(Map j) {
     (j['refund_amount'] as num?)?.toDouble(),
     j['refund_reason'] as String?,
   );
+  o.created = ((j['created_at'] ?? '') as String).split('T').first;
   o.cancelReason = (j['cancel_reason'] as String?) ?? (status == 'declined' ? 'العميل رفض السعر' : null);
   return o;
 }

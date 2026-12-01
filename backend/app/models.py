@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
 
-PERMISSIONS = ("change_status", "cancel", "returns", "delete")
+PERMISSIONS = ("change_status", "cancel", "returns", "delete", "customers")
 REQUEST_STATUSES = ("new", "quoted", "confirmed", "on_way", "done", "declined", "cancelled")
 REFUND_STATES = ("none", "requested", "refunded")
 
@@ -24,6 +24,11 @@ class Customer(Base):
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # Saved from the latest order, used to prefill the next one and shown to staff.
+    address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    landmark: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    lat: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
+    lng: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
 
 
 class StaffUser(Base):

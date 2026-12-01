@@ -54,7 +54,9 @@ def login(body: schemas.LoginIn, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=schemas.CustomerOut)
 def me(c: Customer = Depends(current_customer)):
-    return c
+    return schemas.CustomerOut(id=c.id, name=c.name, phone=c.phone, address=c.address, landmark=c.landmark,
+                               lat=None if c.lat is None else float(c.lat),
+                               lng=None if c.lng is None else float(c.lng))
 
 
 def _own_request(db: Session, c: Customer, ref: str) -> ServiceRequest:
@@ -79,6 +81,13 @@ def create_request(body: schemas.RequestIn, c: Customer = Depends(current_custom
     db.add(r)
     db.flush()
     r.ref = f"A-{1000 + r.id}"
+    # Remember the details from this order on the customer profile (prefill + admin view).
+    c.address = body.address.strip()
+    c.landmark = body.landmark.strip() or None
+    if body.lat is not None and body.lng is not None:
+        c.lat, c.lng = body.lat, body.lng
+    if not c.name.strip():
+        c.name = body.patient_name.strip()
     log_event(db, r, "customer", c.id, "created")
     db.commit()
     db.refresh(r)

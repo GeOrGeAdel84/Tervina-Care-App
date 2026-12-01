@@ -5,6 +5,8 @@ import '../session.dart';
 import 'avatar.dart';
 import '../config/api_config.dart';
 import '../data/admin_sync.dart';
+import '../data/api_client.dart';
+import 'admin_customers.dart';
 import '../data/staff.dart';
 import 'admin_users.dart';
 
@@ -47,6 +49,7 @@ class AdminOrder {
       [this.price, this.paidOnline = false, this.cancelled = false, this.refund = RefundState.none,
       this.refundAmount, this.refundReason]);
   String? cancelReason;
+  String created = ''; // date placed (real data only)
   bool get refundable => stage == Stage.done && !cancelled;
 }
 
@@ -534,10 +537,28 @@ class AdminStatsScreen extends StatefulWidget {
 
 class _AdminStatsScreenState extends State<AdminStatsScreen> {
   Range range = Range.day;
+  Map? ov; // real figures from the backend (real mode only)
+  String? ovError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOv();
+  }
+
+  Future<void> _loadOv() async {
+    if (!useRealApi) return;
+    try {
+      final r = await api.get('/api/admin/stats/overview', {'range': range.name}) as Map;
+      if (mounted) setState(() { ov = r; ovError = null; });
+    } catch (e) {
+      if (mounted) setState(() => ovError = e.toString());
+    }
+  }
 
   // The day figures are computed from the mock orders so drill-down matches.
   // Week and month are scaled mock figures (the list opened is the same sample).
-  double get k => switch (range) { Range.day => 1, Range.week => 6.2, Range.month => 26.5 };
+  double get k => useRealApi ? 1 : switch (range) { Range.day => 1, Range.week => 6.2, Range.month => 26.5 };
   int n(num v) => (v * k).round();
 
   @override
@@ -545,11 +566,18 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
     final ar = i18n.isAr;
     final live = mockOrders.where((o) => !o.cancelled).toList();
     final done = live.where((o) => o.stage == Stage.done).toList();
-    final fresh = live.where((o) => o.stage == Stage.fresh).length;
-    final inProg = live.where((o) => o.stage == Stage.confirmed || o.stage == Stage.onWay).length;
-    final cancelled = mockOrders.where((o) => o.cancelled).length;
-    final refunds = mockOrders.where((o) => o.refund != RefundState.none).length;
-    final revenue = done.fold<double>(0, (a, o) => a + (o.price ?? 0));
+    final real = useRealApi && ov != null;
+    int pick(String key, int fallback) => real ? ((ov![key] as num?) ?? 0).toInt() : fallback;
+    final doneN = pick('done', done.length);
+    final fresh = pick('new', live.where((o) => o.stage == Stage.fresh).length);
+    final inProg = pick('in_progress', live.where((o) => o.stage == Stage.confirmed || o.stage == Stage.onWay).length);
+    final cancelled = pick('cancelled', mockOrders.where((o) => o.cancelled).length);
+    final refunds = pick('refunds', mockOrders.where((o) => o.refund != RefundState.none).length);
+    final revenue = real ? ((ov!['revenue'] as num?) ?? 0).toDouble() : done.fold<double>(0, (a, o) => a + (o.price ?? 0));
+    final avgResp = real
+        ? (ov!['avg_response_minutes'] == null ? '—' : (ar ? '${(ov!['avg_response_minutes'] as num).round()} دقيقة' : '${(ov!['avg_response_minutes'] as num).round()} min'))
+        : (ar ? '١٤ دقيقة' : '14 min');
+    final cancelRate = real ? pick('cancel_rate_pct', 0) : (mockOrders.isEmpty ? 0 : (cancelled * 100 / mockOrders.length).round());
     final rangeLabel = switch (range) { Range.day => ar ? 'اليوم' : 'Today', Range.week => ar ? 'هذا الأسبوع' : 'This week', Range.month => ar ? 'هذا الشهر' : 'This month' };
 
     void open(String title, bool Function(AdminOrder) t) =>
@@ -578,17 +606,34 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
           ),
         );
 
-    final bars = switch (range) {
-      Range.day => [2, 3, 5, 4, 6, 4, 7, 5],
-      Range.week => [32, 41, 38, 45, 50, 36, 28],
-      Range.month => [160, 182, 171, 205],
-    };
-    final barLabels = switch (range) {
+    final List<int> bars = real
+        ? [for (final b in (ov!['bars'] as List)) ((b as Map)['count'] as num).toInt()]
+        : switch (range) {
+            Range.day => [2, 3, 5, 4, 6, 4, 7, 5],
+            Range.week => [32, 41, 38, 45, 50, 36, 28],
+            Range.month => [160, 182, 171, 205],
+          };
+    final List<String> realLabels = real
+        ? [
+            for (var i = 0; i < (ov!['bars'] as List).length; i++)
+              () {
+                final d = DateTime.tryParse(((ov!['bars'] as List)[i] as Map)['start'] as String) ?? DateTime.now();
+                const wk = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                const wkAr = ['', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت', 'أحد'];
+                return switch (range) {
+                  Range.day => '${d.hour}:00',
+                  Range.week => ar ? wkAr[d.weekday] : wk[d.weekday],
+                  Range.month => ar ? 'أسبوع ${i + 1}' : 'W${i + 1}',
+                };
+              }()
+          ]
+        : const [];
+    final barLabels = real ? realLabels : switch (range) {
       Range.day => ['٩', '١٠', '١١', '١٢', '١', '٢', '٣', '٤'],
       Range.week => ar ? ['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'] : ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
       Range.month => ar ? ['أسبوع ١', 'أسبوع ٢', 'أسبوع ٣', 'أسبوع ٤'] : ['W1', 'W2', 'W3', 'W4'],
     };
-    final maxBar = bars.reduce((a, b) => a > b ? a : b);
+    final maxBar = bars.fold<int>(1, (a, b) => a > b ? a : b);
 
     final services = <String, int>{};
     for (final o in mockOrders.where((o) => !o.cancelled)) { services[o.serviceAr] = (services[o.serviceAr] ?? 0) + 1; }
@@ -646,9 +691,13 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
             ButtonSegment(value: Range.month, label: Text(ar ? 'شهر' : 'Month')),
           ],
           selected: {range},
-          onSelectionChanged: (v) => setState(() => range = v.first),
+          onSelectionChanged: (v) {
+            setState(() { range = v.first; ov = null; });
+            _loadOv();
+          },
         ),
-        if (range != Range.day)
+        if (ovError != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(ovError!, style: const TextStyle(color: Brand.heartRed, fontSize: 12))),
+        if (!useRealApi && range != Range.day)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(ar ? 'أرقام تجريبية مجمّعة. القوائم تفتح بيانات اليوم التجريبية.' : 'Sample aggregated figures. Lists open the sample day data.',
@@ -659,7 +708,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
           crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
           children: [
-            kpi(ar ? 'طلبات مكتملة' : 'Completed', '${n(done.length)}', Icons.check_circle, Colors.green,
+            kpi(ar ? 'طلبات مكتملة' : 'Completed', '${n(doneN)}', Icons.check_circle, Colors.green,
                 onTap: () => open(ar ? 'طلبات مكتملة' : 'Completed', (o) => !o.cancelled && o.stage == Stage.done)),
             kpi(ar ? 'طلبات جديدة' : 'New', '${n(fresh)}', Icons.fiber_new, Colors.orange,
                 onTap: () => open(ar ? 'طلبات جديدة' : 'New', (o) => !o.cancelled && o.stage == Stage.fresh)),
@@ -671,8 +720,8 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
                 onTap: () => open(ar ? 'مرتجع' : 'Returns', (o) => o.refund != RefundState.none)),
             kpi(ar ? 'إيراد ${range == Range.day ? 'اليوم' : ''}'.trim() : 'Revenue', '${n(revenue)} ${ar ? 'ج.م' : 'EGP'}', Icons.payments, Brand.primary,
                 onTap: () => open(ar ? 'طلبات مكتملة' : 'Completed', (o) => !o.cancelled && o.stage == Stage.done)),
-            kpi(ar ? 'متوسط زمن الرد' : 'Avg response time', ar ? '١٤ دقيقة' : '14 min', Icons.timer, Brand.medicalBlue),
-            kpi(ar ? 'نسبة الإلغاء' : 'Cancel rate', '${mockOrders.isEmpty ? 0 : (cancelled * 100 / mockOrders.length).round()}%', Icons.percent, Colors.grey),
+            kpi(ar ? 'متوسط زمن الرد' : 'Avg response time', avgResp, Icons.timer, Brand.medicalBlue),
+            kpi(ar ? 'نسبة الإلغاء' : 'Cancel rate', '$cancelRate%', Icons.percent, Colors.grey),
           ],
         ),
         const SizedBox(height: 14),
@@ -719,6 +768,15 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
           icon: const Icon(Icons.list_alt),
           label: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
         ),
+        if (session.can(Perm.customers)) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomersDashboardScreen())),
+            icon: const Icon(Icons.groups),
+            label: Text(ar ? 'العملاء' : 'Customers'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          ),
+        ],
         if (session.isSuper) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(

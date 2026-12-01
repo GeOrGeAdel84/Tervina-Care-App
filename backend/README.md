@@ -9,7 +9,7 @@ username + password + OTP. The super admin manages staff and per-user permission
 |---|---|
 | Guest | Browse categories and services |
 | Customer | Register / sign in (phone + password), place a request, follow it, accept or decline a quote |
-| Staff | See all requests. With permission: **change_status** (quote, confirm, on the way, done), **cancel**, **returns** (refund), **delete** (soft delete) |
+| Staff | See all requests. With permission: **change_status** (quote, confirm, on the way, done), **cancel**, **returns** (refund), **delete** (soft delete), **customers** (customer list, detail, order history, spend) |
 | Super admin | Everything, plus create/edit/disable/delete staff and set each user's permissions |
 
 Request flow: `new -> quoted -> confirmed -> on_way -> done`; side exits `declined` (customer) and `cancelled` (staff).
@@ -61,10 +61,18 @@ in `.env` and run `docker compose up -d --build api --no-deps`.
   `python -m app.seed` prints the super admin's URI once.
 - No SMS provider is wired yet. If you want codes by SMS/WhatsApp later, that plugs into `routers/admin.py` login.
 
+## Customers
+
+A customer is a phone number + name. After an order the name, address, landmark and location are saved on the profile
+(shown in customer detail, used to prefill the next order). Endpoints (need the `customers` permission):
+`GET /api/admin/customers?q=&sort=recent|orders|spend`, `GET /api/admin/customers/{id}`.
+`GET /api/admin/stats/overview?range=day|week|month` gives real stats (any staff).
+Spend = completed orders minus refunds. Upgrading: run `python -m app.migrate` (applies 003), then the super admin grants `customers` to staff.
+
 ## Database files
 
 - `sql/schema.sql`: the one script to run (generated; schema + catalog seed).
-- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`: same content, numbered. Future changes go in new numbered files;
+- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`, `003_customers.sql`: same content, numbered. Future changes go in new numbered files;
   `python -m app.migrate` applies the ones not yet recorded in `schema_migrations`. After editing migrations run `python scripts/build_schema.py`.
 
 ## Tests

@@ -24,6 +24,23 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   bool sending = false;
 
   @override
+  void initState() {
+    super.initState();
+    _prefill();
+  }
+
+  /// Real mode: reuse the address saved from the customer's previous order.
+  Future<void> _prefill() async {
+    if (!useRealApi || api.token == null) return;
+    try {
+      final me = await api.get('/api/me') as Map;
+      if (!mounted) return;
+      if (address.text.isEmpty) address.text = (me['address'] as String?) ?? '';
+      if (landmark.text.isEmpty) landmark.text = (me['landmark'] as String?) ?? '';
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     Widget field(String key, IconData icon, {int lines = 1, TextEditingController? c, TextInputType? kt}) => Padding(

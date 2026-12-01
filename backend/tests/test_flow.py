@@ -117,3 +117,31 @@ def test_direct_confirm_with_price(client):
     ref = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Direct", "phone": "01500000004", "address": "Ain Shams"}).json()["id"]
     r = client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "confirmed", "price": 220, "visit_time": "Today 9 AM", "paid_online": True})
     assert r.json()["status"] == "confirmed" and r.json()["price"] == 220 and r.json()["paid_online"] is True
+
+
+def test_customers_and_overview(client):
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Vip Client", "phone": "01011112222", "password": "secret5"}).json()["token"]}
+    for i in range(2):
+        ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Vip", "phone": "01011112222",
+                          "address": "Zeitoun 5", "landmark": "near metro", "lat": 30.1, "lng": 31.3}).json()["id"]
+        client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "confirmed", "price": 300})
+        client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "on_way"})
+        client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "done"})
+    me = client.get("/api/me", headers=c).json()
+    assert me["address"] == "Zeitoun 5" and me["landmark"] == "near metro" and me["lat"] == 30.1
+    rows = client.get("/api/admin/customers?q=0101111&sort=spend", headers=sa).json()
+    assert rows[0]["phone"] == "01011112222" and rows[0]["orders"] == 2 and rows[0]["total_spent"] == 600
+    d = client.get(f"/api/admin/customers/{rows[0]['id']}", headers=sa).json()
+    assert len(d["orders_list"]) == 2 and d["address"] == "Zeitoun 5"
+    # a refund lowers spend
+    client.post(f"/api/admin/requests/{d['orders_list'][0]['id']}/refund", headers=sa, json={"action": "refund", "amount": 100, "reason": "partial"})
+    assert client.get("/api/admin/customers?q=0101111", headers=sa).json()[0]["total_spent"] == 500
+    # permission gate
+    client.post("/api/admin/staff", headers=sa, json={"username": "nocust", "name": "No Cust", "password": "nocust123", "permissions": ["change_status"]})
+    nc = staff_login(client, "nocust", "nocust123")
+    assert client.get("/api/admin/customers", headers=nc).status_code == 403
+    assert client.get("/api/admin/customers", headers={"Authorization": c["Authorization"]}).status_code == 401
+    ov = client.get("/api/admin/stats/overview?range=week", headers=nc).json()
+    assert len(ov["bars"]) == 7 and ov["done"] >= 2 and ov["avg_response_minutes"] is not None and ov["revenue"] > 0
+    assert len(client.get("/api/admin/stats/overview?range=day", headers=sa).json()["bars"]) == 8

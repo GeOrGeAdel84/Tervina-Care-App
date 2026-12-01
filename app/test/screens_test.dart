@@ -14,6 +14,8 @@ import 'package:tervena_care/data/staff.dart';
 import 'package:tervena_care/screens/admin_users.dart';
 import 'package:tervena_care/preview.dart';
 import 'package:tervena_care/screens/admin.dart';
+import 'package:tervena_care/screens/admin_customers.dart';
+import 'package:tervena_care/data/customers.dart';
 import 'package:tervena_care/theme.dart';
 
 Future<void> loadFonts() async {
@@ -86,6 +88,12 @@ void main() {
   testWidgets('admin dash', (t) async => shot(t, 'admin_dashboard', const AdminDashboardScreen()));
   testWidgets('admin dash dark', (t) async => shot(t, 'admin_dashboard_dark', const AdminDashboardScreen(), dark: true));
   testWidgets('admin order', (t) async => shot(t, 'admin_order', AdminOrderScreen(order: mockOrders.first), h: 1700));
+  testWidgets('customers dashboard', (t) async => shot(t, 'customers_dashboard', const CustomersDashboardScreen(), h: 1500));
+  testWidgets('customers list', (t) async => shot(t, 'customers_list', CustomersListScreen(title: 'كل العملاء', test: (_) => true), h: 1000));
+  testWidgets('customer detail', (t) async {
+    final c = (await t.runAsync(loadCustomers))!.firstWhere((c) => c.done > 0);
+    await shot(t, 'customer_detail', CustomerDetailScreen(customer: c), h: 1700);
+  });
   testWidgets('stats day', (t) async => shot(t, 'admin_stats', const AdminStatsScreen(), h: 1750));
   testWidgets('stats day dark', (t) async => shot(t, 'admin_stats_dark', const AdminStatsScreen(), dark: true, h: 1750));
   testWidgets('stats list', (t) async => shot(t, 'admin_stats_list', AdminOrdersListScreen(title: 'طلبات مكتملة', test: (o) => !o.cancelled && o.stage == Stage.done)));
