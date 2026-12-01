@@ -72,6 +72,9 @@ void main() {
   testWidgets('admin dash', (t) async => shot(t, 'admin_dashboard', const AdminDashboardScreen()));
   testWidgets('admin dash dark', (t) async => shot(t, 'admin_dashboard_dark', const AdminDashboardScreen(), dark: true));
   testWidgets('admin order', (t) async => shot(t, 'admin_order', AdminOrderScreen(order: mockOrders.first), h: 1700));
+  testWidgets('stats day', (t) async => shot(t, 'admin_stats', const AdminStatsScreen(), h: 1750));
+  testWidgets('stats day dark', (t) async => shot(t, 'admin_stats_dark', const AdminStatsScreen(), dark: true, h: 1750));
+  testWidgets('stats list', (t) async => shot(t, 'admin_stats_list', AdminOrdersListScreen(title: 'طلبات مكتملة', test: (o) => !o.cancelled && o.stage == Stage.done)));
   testWidgets('admin cancelled tab', (t) async => shot(t, 'admin_cancelled_tab', const AdminDashboardScreen(initialTab: 4)));
   testWidgets('admin refunds tab', (t) async => shot(t, 'admin_refund_tab', const AdminDashboardScreen(initialTab: 5)));
   testWidgets('admin cancel dialog open', (t) async {

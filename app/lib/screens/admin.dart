@@ -61,6 +61,20 @@ final List<AdminOrder> mockOrders = [
   AdminOrder('A-1036', 'الحقن والمحاليل', 'Injections and IV fluids', 'عادل فتحي', '01000000007', 'المطرية', 'El-Matareya',
       'من ٣ أيام', '3 days ago', 'الخدمة لم تتم', 'Service did not take place', Stage.confirmed, 250, true, true,
       RefundState.refunded, 250, 'الخدمة لم تتم')..cancelReason = 'لا يوجد ممرض متاح',
+  AdminOrder('A-1043', 'تمريض الأطفال', 'Pediatric nursing', 'مريم أحمد', '01000000008', 'الزيتون', 'El-Zeitoun',
+      'اليوم ١١ صباحًا', 'Today 11 AM', 'تنظيف أنف وتشفيط بلغم', 'Nasal cleaning and phlegm suction', Stage.done, 300),
+  AdminOrder('A-1044', 'العلاج الطبيعي', 'Physiotherapy', 'الحاج إبراهيم', '01000000009', 'مدينة نصر', 'Nasr City',
+      'اليوم ١٢ ظهرًا', 'Today 12 PM', 'جلسة تأهيل حركي', 'Mobility rehab session', Stage.done, 500, true),
+  AdminOrder('A-1045', 'المعمل والتحاليل', 'Lab and tests', 'هدى سعيد', '01000000010', 'المطرية', 'El-Matareya',
+      'اليوم ٩ صباحًا', 'Today 9 AM', 'سحب عينة تحاليل صائم', 'Fasting blood sample', Stage.done, 220),
+  AdminOrder('A-1046', 'الجروح والغرز', 'Wounds and stitches', 'علي حسن', '01000000011', 'الزيتون', 'El-Zeitoun',
+      'اليوم ٥ مساءً', 'Today 5 PM', 'فك غرز', 'Stitch removal', Stage.onWay, 250),
+  AdminOrder('A-1047', 'رعاية المرضى وكبار السن', 'Patient and elderly care', 'الحاجة زينب', '01000000012', 'عين شمس', 'Ain Shams',
+      'اليوم ٧ مساءً', 'Today 7 PM', 'مرافقة ليلية', 'Overnight companion', Stage.confirmed, 900, true),
+  AdminOrder('A-1048', 'الحقن والمحاليل', 'Injections and IV fluids', 'سعاد عمر', '01000000013', 'الزيتون', 'El-Zeitoun',
+      'اليوم ٨ مساءً', 'Today 8 PM', 'تركيب كانيولا ومحلول', 'Cannula and IV fluid', Stage.fresh),
+  AdminOrder('A-1049', 'طبيب أخصائي أو استشاري', 'Specialist or consultant', 'ياسر منصور', '01000000014', 'مدينة نصر', 'Nasr City',
+      'بكرة ٢ ظهرًا', 'Tomorrow 2 PM', 'باطنة عامة', 'General internal medicine', Stage.fresh),
 ];
 
 Color _refundColor(RefundState r) => r == RefundState.refunded ? Colors.green : Colors.deepOrange;
@@ -95,7 +109,7 @@ class AdminLoginScreen extends StatelessWidget {
         const SizedBox(height: 20),
         ElevatedButton(
           onPressed: () => Navigator.pushReplacement(
-              context, MaterialPageRoute(builder: (_) => const AdminDashboardScreen())),
+              context, MaterialPageRoute(builder: (_) => const AdminStatsScreen())),
           child: Text(ar ? 'دخول' : 'Sign in'),
         ),
         const SizedBox(height: 16),
@@ -106,6 +120,77 @@ class AdminLoginScreen extends StatelessWidget {
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Brand.navy, height: 1.6)),
         ),
       ]),
+    );
+  }
+}
+
+Widget adminOrderCard(BuildContext context, AdminOrder o, bool ar, String chipText, Color chipColor, VoidCallback refresh) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: InkWell(
+        onTap: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => AdminOrderScreen(order: o)));
+          refresh();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(ar ? o.serviceAr : o.serviceEn,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+              _chip(chipText, chipColor),
+            ]),
+            const SizedBox(height: 8),
+            Row(children: [
+              const Icon(Icons.person, size: 16, color: Brand.primary), const SizedBox(width: 6),
+              Text(o.patient), const Spacer(),
+              Text(o.id, style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+            ]),
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.location_on, size: 16, color: Brand.heartRed), const SizedBox(width: 6),
+              Text(ar ? o.areaAr : o.areaEn), const SizedBox(width: 14),
+              const Icon(Icons.schedule, size: 16, color: Brand.medicalBlue), const SizedBox(width: 6),
+              Text(ar ? o.whenAr : o.whenEn),
+              const Spacer(),
+              if (o.price != null)
+                Text('${o.price!.toStringAsFixed(0)} ${ar ? 'ج.م' : 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ]),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Filtered orders list opened from a statistic.
+class AdminOrdersListScreen extends StatefulWidget {
+  final String title;
+  final bool Function(AdminOrder) test;
+  const AdminOrdersListScreen({super.key, required this.title, required this.test});
+  @override
+  State<AdminOrdersListScreen> createState() => _AdminOrdersListScreenState();
+}
+
+class _AdminOrdersListScreenState extends State<AdminOrdersListScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    final items = mockOrders.where(widget.test).toList();
+    return Scaffold(
+      appBar: AppBar(leading: const BackButton(), title: Text('${widget.title} (${items.length})')),
+      body: items.isEmpty
+          ? Center(child: Text(ar ? 'لا توجد طلبات' : 'No orders', style: TextStyle(color: Brand.subtext(context))))
+          : ListView(padding: const EdgeInsets.all(16), children: [
+              for (final o in items)
+                adminOrderCard(context, o, ar,
+                    o.cancelled ? (ar ? 'ملغي' : 'Cancelled') : stageLabel(o.stage, ar),
+                    o.cancelled ? Colors.red : stageColor(o.stage), () => setState(() {})),
+            ]),
     );
   }
 }
@@ -159,47 +244,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
     return ListView(padding: const EdgeInsets.all(16), children: [
       for (final o in items)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Card(
-            margin: EdgeInsets.zero,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            child: InkWell(
-              onTap: () async {
-                await Navigator.push(context, MaterialPageRoute(builder: (_) => AdminOrderScreen(order: o)));
-                setState(() {});
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Text(ar ? o.serviceAr : o.serviceEn,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-                    _chip(cancelledTab ? (ar ? 'ملغي' : 'Cancelled') : s == null ? refundLabel(o.refund, ar) : stageLabel(o.stage, ar),
-                        cancelledTab ? Colors.red : s == null ? _refundColor(o.refund) : stageColor(o.stage)),
-                  ]),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    const Icon(Icons.person, size: 16, color: Brand.primary), const SizedBox(width: 6),
-                    Text(o.patient), const Spacer(),
-                    Text(o.id, style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
-                  ]),
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    const Icon(Icons.location_on, size: 16, color: Brand.heartRed), const SizedBox(width: 6),
-                    Text(ar ? o.areaAr : o.areaEn), const SizedBox(width: 14),
-                    const Icon(Icons.schedule, size: 16, color: Brand.medicalBlue), const SizedBox(width: 6),
-                    Text(ar ? o.whenAr : o.whenEn),
-                    const Spacer(),
-                    if (o.price != null)
-                      Text('${o.price!.toStringAsFixed(0)} ${ar ? 'ج.م' : 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  ]),
-                ]),
-              ),
-            ),
-          ),
-        ),
+        adminOrderCard(context, o, ar,
+            cancelledTab ? (ar ? 'ملغي' : 'Cancelled') : s == null ? refundLabel(o.refund, ar) : stageLabel(o.stage, ar),
+            cancelledTab ? Colors.red : s == null ? _refundColor(o.refund) : stageColor(o.stage),
+            () => setState(() {})),
     ]);
   }
 }
@@ -441,4 +489,208 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
       ]),
     );
   }
+}
+
+
+enum Range { day, week, month }
+
+class AdminStatsScreen extends StatefulWidget {
+  const AdminStatsScreen({super.key});
+  @override
+  State<AdminStatsScreen> createState() => _AdminStatsScreenState();
+}
+
+class _AdminStatsScreenState extends State<AdminStatsScreen> {
+  Range range = Range.day;
+
+  // The day figures are computed from the mock orders so drill-down matches.
+  // Week and month are scaled mock figures (the list opened is the same sample).
+  double get k => switch (range) { Range.day => 1, Range.week => 6.2, Range.month => 26.5 };
+  int n(num v) => (v * k).round();
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    final live = mockOrders.where((o) => !o.cancelled).toList();
+    final done = live.where((o) => o.stage == Stage.done).toList();
+    final fresh = live.where((o) => o.stage == Stage.fresh).length;
+    final inProg = live.where((o) => o.stage == Stage.confirmed || o.stage == Stage.onWay).length;
+    final cancelled = mockOrders.where((o) => o.cancelled).length;
+    final refunds = mockOrders.where((o) => o.refund != RefundState.none).length;
+    final revenue = done.fold<double>(0, (a, o) => a + (o.price ?? 0));
+    final rangeLabel = switch (range) { Range.day => ar ? 'اليوم' : 'Today', Range.week => ar ? 'هذا الأسبوع' : 'This week', Range.month => ar ? 'هذا الشهر' : 'This month' };
+
+    void open(String title, bool Function(AdminOrder) t) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => AdminOrdersListScreen(title: title, test: t)));
+
+    Widget kpi(String label, String value, IconData icon, Color c, {VoidCallback? onTap}) => Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  CircleAvatar(radius: 16, backgroundColor: c.withValues(alpha: .15), child: Icon(icon, size: 18, color: c)),
+                  const Spacer(),
+                  if (onTap != null) Icon(Icons.arrow_back_ios, size: 12, color: Brand.subtext(context)),
+                ]),
+                const SizedBox(height: 10),
+                Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Brand.heading(context))),
+                const SizedBox(height: 2),
+                Text(label, style: TextStyle(fontSize: 12.5, color: Brand.subtext(context))),
+              ]),
+            ),
+          ),
+        );
+
+    final bars = switch (range) {
+      Range.day => [2, 3, 5, 4, 6, 4, 7, 5],
+      Range.week => [32, 41, 38, 45, 50, 36, 28],
+      Range.month => [160, 182, 171, 205],
+    };
+    final barLabels = switch (range) {
+      Range.day => ['٩', '١٠', '١١', '١٢', '١', '٢', '٣', '٤'],
+      Range.week => ar ? ['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'] : ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      Range.month => ar ? ['أسبوع ١', 'أسبوع ٢', 'أسبوع ٣', 'أسبوع ٤'] : ['W1', 'W2', 'W3', 'W4'],
+    };
+    final maxBar = bars.reduce((a, b) => a > b ? a : b);
+
+    final services = <String, int>{};
+    for (final o in mockOrders.where((o) => !o.cancelled)) { services[o.serviceAr] = (services[o.serviceAr] ?? 0) + 1; }
+    final areas = <String, int>{};
+    for (final o in mockOrders.where((o) => !o.cancelled)) { areas[o.areaAr] = (areas[o.areaAr] ?? 0) + 1; }
+
+    Widget rankList(String title, IconData icon, Map<String, int> data, bool Function(AdminOrder, String) match) {
+      final entries = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+      final top = entries.first.value;
+      return Card(
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Icon(icon, color: Brand.primary, size: 20), const SizedBox(width: 8),
+              Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))]),
+            const SizedBox(height: 10),
+            for (final e in entries)
+              InkWell(
+                onTap: () => open(e.key, (o) => !o.cancelled && match(o, e.key)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text(ar ? e.key : mockOrders.firstWhere((o) => o.serviceAr == e.key || o.areaAr == e.key).labelEn(e.key), style: const TextStyle(fontSize: 13))),
+                      Text('${n(e.value)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ]),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(value: e.value / top, minHeight: 8,
+                          backgroundColor: Brand.medicalBlue.withValues(alpha: .18), color: Brand.medicalBlue),
+                    ),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: Text(ar ? 'إحصائيات $rangeLabel' : 'Stats: $rangeLabel'),
+      ),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        SegmentedButton<Range>(
+          segments: [
+            ButtonSegment(value: Range.day, label: Text(ar ? 'يوم' : 'Day')),
+            ButtonSegment(value: Range.week, label: Text(ar ? 'أسبوع' : 'Week')),
+            ButtonSegment(value: Range.month, label: Text(ar ? 'شهر' : 'Month')),
+          ],
+          selected: {range},
+          onSelectionChanged: (v) => setState(() => range = v.first),
+        ),
+        if (range != Range.day)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(ar ? 'أرقام تجريبية مجمّعة. القوائم تفتح بيانات اليوم التجريبية.' : 'Sample aggregated figures. Lists open the sample day data.',
+                style: TextStyle(fontSize: 11.5, color: Brand.subtext(context))),
+          ),
+        const SizedBox(height: 14),
+        GridView.count(
+          crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
+          children: [
+            kpi(ar ? 'طلبات مكتملة' : 'Completed', '${n(done.length)}', Icons.check_circle, Colors.green,
+                onTap: () => open(ar ? 'طلبات مكتملة' : 'Completed', (o) => !o.cancelled && o.stage == Stage.done)),
+            kpi(ar ? 'طلبات جديدة' : 'New', '${n(fresh)}', Icons.fiber_new, Colors.orange,
+                onTap: () => open(ar ? 'طلبات جديدة' : 'New', (o) => !o.cancelled && o.stage == Stage.fresh)),
+            kpi(ar ? 'قيد التنفيذ' : 'In progress', '${n(inProg)}', Icons.directions_walk, Brand.medicalBlue,
+                onTap: () => open(ar ? 'قيد التنفيذ' : 'In progress', (o) => !o.cancelled && (o.stage == Stage.confirmed || o.stage == Stage.onWay))),
+            kpi(ar ? 'ملغاة' : 'Cancelled', '${n(cancelled)}', Icons.cancel, Colors.red,
+                onTap: () => open(ar ? 'ملغاة' : 'Cancelled', (o) => o.cancelled)),
+            kpi(ar ? 'استردادات' : 'Refunds', '${n(refunds)}', Icons.currency_exchange, Colors.deepOrange,
+                onTap: () => open(ar ? 'استردادات' : 'Refunds', (o) => o.refund != RefundState.none)),
+            kpi(ar ? 'إيراد ${range == Range.day ? 'اليوم' : ''}'.trim() : 'Revenue', '${n(revenue)} ${ar ? 'ج.م' : 'EGP'}', Icons.payments, Brand.primary,
+                onTap: () => open(ar ? 'طلبات مكتملة' : 'Completed', (o) => !o.cancelled && o.stage == Stage.done)),
+            kpi(ar ? 'متوسط زمن الرد' : 'Avg response time', ar ? '١٤ دقيقة' : '14 min', Icons.timer, Brand.medicalBlue),
+            kpi(ar ? 'نسبة الإلغاء' : 'Cancel rate', '${(cancelled * 100 / mockOrders.length).round()}%', Icons.percent, Colors.grey),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Card(
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [const Icon(Icons.bar_chart, color: Brand.primary, size: 20), const SizedBox(width: 8),
+                Text(ar ? 'الطلبات' : 'Orders', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))]),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 140,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  for (var i = 0; i < bars.length; i++)
+                    Expanded(
+                      child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        Text('${bars[i]}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Container(
+                          height: 90 * bars[i] / maxBar, margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Brand.medicalBlue, Brand.primary]),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(barLabels[i], style: TextStyle(fontSize: 10, color: Brand.subtext(context))),
+                      ]),
+                    ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 14),
+        rankList(ar ? 'حسب الخدمة' : 'By service', Icons.medical_services, services, (o, key) => o.serviceAr == key),
+        const SizedBox(height: 14),
+        rankList(ar ? 'حسب المنطقة' : 'By area', Icons.map, areas, (o, key) => o.areaAr == key),
+        const SizedBox(height: 16),
+        ElevatedButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboardScreen())),
+          icon: const Icon(Icons.list_alt),
+          label: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
+        ),
+        const SizedBox(height: 12),
+      ]),
+    );
+  }
+}
+
+extension on AdminOrder {
+  String labelEn(String key) => serviceAr == key ? serviceEn : areaEn;
 }
