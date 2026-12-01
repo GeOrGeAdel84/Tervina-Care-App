@@ -72,10 +72,10 @@ class LoginScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Center(child: Text(i18n.isAr ? Brand.nameAr : Brand.nameEn,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.primary))),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
           const SizedBox(height: 6),
           Center(child: Text(i18n.t('login_subtitle'), textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600))),
+              style: TextStyle(color: Brand.subtext(context)))),
           const SizedBox(height: 24),
           TextField(
             keyboardType: TextInputType.phone,
@@ -92,7 +92,7 @@ class LoginScreen extends StatelessWidget {
           ElevatedButton(onPressed: () {}, child: Text(i18n.t('sign_in'))),
           const SizedBox(height: 8),
           TextButton(onPressed: () {}, child: Text(i18n.t('continue_guest'))),
-          Center(child: Text(i18n.t('guest_note'), style: TextStyle(fontSize: 12, color: Colors.grey.shade600))),
+          Center(child: Text(i18n.t('guest_note'), style: TextStyle(fontSize: 12, color: Brand.subtext(context)))),
         ]),
       ),
     );
@@ -176,7 +176,7 @@ class RequestDetailScreen extends StatelessWidget {
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Text(i18n.t('your_price'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 Text(request.price == null ? '—' : '${request.price!.toStringAsFixed(0)} ${ar ? 'جنيه' : 'EGP'}',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Brand.primary)),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Brand.heading(context))),
               ]),
               const Divider(height: 24),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -186,7 +186,7 @@ class RequestDetailScreen extends StatelessWidget {
                     : '—'),
               ]),
               const SizedBox(height: 8),
-              Text(i18n.t('pay_note'), style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+              Text(i18n.t('pay_note'), style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
             ]),
           ),
         ),
@@ -234,7 +234,7 @@ class MoreScreen extends StatelessWidget {
       children: [
         tile(Icons.language, i18n.t('language'),
             trailing: Text(ar ? 'العربية' : 'English',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
+                style: TextStyle(fontWeight: FontWeight.w700, color: Brand.heading(context))),
             onTap: () => i18n.setLocale(ar ? 'en' : 'ar')),
         const SizedBox(height: 8),
         tile(Icons.dark_mode, i18n.t('dark_mode'),
@@ -257,7 +257,7 @@ class MoreScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Center(child: Text('${ar ? Brand.addressAr : Brand.addressEn} · ${Brand.phonePrimary}',
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600))),
+            style: TextStyle(fontSize: 11, color: Brand.subtext(context)))),
       ],
     );
   }

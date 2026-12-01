@@ -27,4 +27,12 @@ class Brand {
   static const Color medicalBlue = Color(0xFF2D9CDB);
   static const Color heartRed = Color(0xFFE63946);
   static const Color softBlue = Color(0xFFEAF4FF);
+
+  /// Heading text colour: brand blue in light mode, white in dark mode.
+  static Color heading(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? Colors.white : primary;
+
+  /// Secondary text colour: readable in both modes.
+  static Color subtext(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade400 : Colors.grey.shade600;
 }

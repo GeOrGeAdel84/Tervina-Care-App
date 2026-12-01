@@ -43,8 +43,11 @@ class BrandHeader extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: Image.asset(dark ? Brand.logoAssetGold : Brand.logoAsset, fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 40, color: Brand.primary)),
+          child: Transform.scale(
+            scale: dark ? 1.15 : 1.0,
+            child: Image.asset(dark ? Brand.logoAssetGold : Brand.logoAsset, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 40, color: Brand.primary)),
+          ),
         ),
       ),
       const SizedBox(width: 12),
@@ -53,12 +56,12 @@ class BrandHeader extends StatelessWidget {
           Text(i18n.isAr ? Brand.nameAr : Brand.nameEn,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Brand.primary)),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Brand.heading(context))),
           const SizedBox(height: 2),
           Text(i18n.t('app_tagline'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+              style: TextStyle(fontSize: 11, color: Brand.subtext(context))),
         ]),
       ),
     ]);
