@@ -119,20 +119,30 @@ class HomeScreen extends StatelessWidget {
         future: repo.categories(),
         builder: (context, snap) {
           final cats = snap.data ?? const <ServiceCategory>[];
-          final even = cats.length.isOdd ? cats.sublist(0, cats.length - 1) : cats;
-          return Column(children: [
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.05),
-              itemCount: even.length,
-              itemBuilder: (context, i) => _serviceCard(context, even[i])),
-            if (even.length != cats.length) ...[
-              const SizedBox(height: 12),
-              SizedBox(height: 150, width: double.infinity, child: _serviceCard(context, cats.last)),
-            ],
-          ]);
+          // Layout: two cards, one wide card, then two cards. The wide slot
+          // (3rd) shows the second catalogue entry (best wide photo).
+          final order = cats.length >= 5 ? [0, 2, 1, 3, 4] : List<int>.generate(cats.length, (i) => i);
+          final l = [for (final i in order) cats[i]];
+          Widget pair(int i) => Row(children: [
+                Expanded(child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i]))),
+                const SizedBox(width: 12),
+                if (i + 1 < l.length)
+                  Expanded(child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i + 1])))
+                else
+                  const Expanded(child: SizedBox()),
+              ]);
+          final rows = <Widget>[];
+          if (l.length >= 5) {
+            rows..add(pair(0))..add(const SizedBox(height: 12))
+              ..add(AspectRatio(aspectRatio: 2.1, child: _serviceCard(context, l[2])))
+              ..add(const SizedBox(height: 12))..add(pair(3));
+          } else {
+            for (var i = 0; i < l.length; i += 2) {
+              if (i > 0) rows.add(const SizedBox(height: 12));
+              rows.add(pair(i));
+            }
+          }
+          return Column(children: rows);
         },
       ),
       const SizedBox(height: 16),
