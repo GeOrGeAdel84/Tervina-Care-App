@@ -85,57 +85,6 @@ class HomeScreen extends StatelessWidget {
           prefixIcon: const Icon(Icons.search),
         ),
       ),
-      const SizedBox(height: 20),
-      Text(i18n.t('our_services'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 12),
-      FutureBuilder<List<ServiceCategory>>(
-        future: repo.categories(),
-        builder: (context, snap) {
-          final cats = snap.data ?? const <ServiceCategory>[];
-          return GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.05),
-            itemCount: cats.length,
-            itemBuilder: (context, i) {
-              final c = cats[i];
-              return InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => CategoryScreen(repo: repo, category: c))),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Stack(fit: StackFit.expand, children: [
-                    Image.asset(c.imagePath, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                            color: Brand.softBlue,
-                            child: Icon(c.icon, color: Brand.primary, size: 40))),
-                    _scrim,
-                    Positioned(
-                      bottom: 10, right: 12, left: 12,
-                      child: SizedBox(
-                        height: 38,
-                        child: Align(
-                          alignment: AlignmentDirectional.bottomStart,
-                          child: Text(c.name(ar),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14.5,
-                                  height: 1.25)),
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              );
-            },
-          );
-        },
-      ),
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.all(18),
@@ -153,8 +102,38 @@ class HomeScreen extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70, fontSize: 12)),
             ]),
           ),
-          const Icon(Icons.home_work, color: Colors.white, size: 44),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            padding: const EdgeInsets.all(7),
+            child: Image.asset(Brand.bannerIconAsset, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(Icons.home_work, color: Brand.primary, size: 44)),
+          ),
         ]),
+      ),
+      const SizedBox(height: 20),
+      Text(i18n.t('our_services'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      FutureBuilder<List<ServiceCategory>>(
+        future: repo.categories(),
+        builder: (context, snap) {
+          final cats = snap.data ?? const <ServiceCategory>[];
+          final even = cats.length.isOdd ? cats.sublist(0, cats.length - 1) : cats;
+          return Column(children: [
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.05),
+              itemCount: even.length,
+              itemBuilder: (context, i) => _serviceCard(context, even[i])),
+            if (even.length != cats.length) ...[
+              const SizedBox(height: 12),
+              SizedBox(height: 150, width: double.infinity, child: _serviceCard(context, cats.last)),
+            ],
+          ]);
+        },
       ),
       const SizedBox(height: 16),
       const SizedBox(height: 16),
@@ -174,6 +153,42 @@ class HomeScreen extends StatelessWidget {
         ),
       ]),
     ]);
+  }
+
+  Widget _serviceCard(BuildContext context, ServiceCategory c) {
+    final ar = i18n.isAr;
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => CategoryScreen(repo: repo, category: c))),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset(c.imagePath, fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                  color: Brand.softBlue,
+                  child: Icon(c.icon, color: Brand.primary, size: 40))),
+          _scrim,
+          Positioned(
+            bottom: 10, right: 12, left: 12,
+            child: SizedBox(
+              height: 38,
+              child: Align(
+                alignment: AlignmentDirectional.bottomStart,
+                child: Text(c.name(ar),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                        height: 1.25)),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 }
 
