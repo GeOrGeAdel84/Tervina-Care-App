@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -48,8 +49,8 @@ Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = f
     await Future.delayed(const Duration(milliseconds: 100));
     final ctx = tester.element(find.byType(Scaffold).first);
     await precacheImage(const AssetImage('assets/images/logo_mark.png'), ctx);
-    for (final s in ['nursing', 'elderly', 'followup', 'wounds', 'vitals']) {
-      await precacheImage(AssetImage('assets/images/services/$s.jpg'), ctx);
+    for (final f in Directory('assets/images/ai').listSync().whereType<File>().where((f) => f.path.endsWith('.jpg'))) {
+      await precacheImage(AssetImage(f.path), ctx);
     }
     await tester.pump();
   });

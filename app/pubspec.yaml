@@ -23,6 +23,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/services/
+    - assets/images/ai/
   fonts:
     - family: Tajawal
       fonts:
