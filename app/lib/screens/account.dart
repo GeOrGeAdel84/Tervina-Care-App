@@ -3,6 +3,7 @@ import '../config/brand.dart';
 import '../i18n.dart';
 import '../session.dart';
 import 'admin.dart';
+import '../data/staff.dart';
 import 'avatar.dart';
 import 'flow.dart';
 
@@ -83,7 +84,7 @@ class MoreScreen extends StatelessWidget {
     final sub = session.isGuest
         ? (ar ? 'سجّل الدخول لمتابعة طلباتك' : 'Sign in to follow your requests')
         : session.isAdmin
-            ? (ar ? 'فريق التشغيل' : 'Operations team')
+            ? (session.isSuper ? (ar ? 'مدير النظام' : 'Super admin') : (ar ? 'فريق التشغيل' : 'Operations team'))
             : session.phone.isEmpty ? '' : session.phone;
 
     return ListView(
@@ -274,15 +275,20 @@ class _SignInScreenState extends State<SignInScreen> {
                 ? null
                 : () {
                     if (isStaff) {
-                      final user = id.text.trim();
+                      final u = findStaff(id.text, pass.text);
+                      if (u == null || !u.active) {
+                        _toast(context, u != null ? (ar ? 'الحساب موقوف' : 'This account is disabled') : (ar ? 'اسم المستخدم أو كلمة المرور غير صحيحة' : 'Wrong username or password'));
+                        return;
+                      }
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => OtpScreen(
                             subtitle: ar ? 'بعتنا كود التحقق لجهاز الإدارة' : 'We sent the code to the admin device',
-                            phone: user,
+                            phone: u.username,
+                            expected: demoOtp,
                             onDone: () {
-                              session.loginAdmin(user);
+                              session.loginStaff(u);
                               Navigator.popUntil(context, (r) => r.isFirst);
                               Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen()));
                             },
@@ -304,8 +310,8 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          _previewNote(context, 'نسخة معاينة للتصميم: أي بيانات بتتقبل ومفيش حاجة بتتسجل. جرّب اسم المستخدم ahmed أو mona لتغيير صورة الموظف. العميل رقم موبايل وكلمة مرور بس. اسم المستخدم (فريق التشغيل) بعد كلمة المرور بيطلب كود تحقق ثم يفتح لوحة الإدارة.',
-              'Design preview: any input works and nothing is stored. Try username ahmed or mona to see the staff avatar change. Customers use mobile number and password only. A username (operations team) asks for a verification code after the password, then opens the dashboard.'),
+          _previewNote(context, 'نسخة معاينة للتصميم، ومفيش حاجة بتتسجل. العميل: أي رقم وكلمة مرور. الإدارة: admin / 123456 ثم الكود 1234 (مدير النظام). حسابات تانية: mona و ahmed بنفس كلمة المرور.',
+              'Design preview, nothing is stored. Customer: any number and password. Admin: admin / 123456 then code 1234 (super admin). Other demo staff: mona and ahmed with the same password.'),
         ]),
       ),
     );
@@ -316,7 +322,8 @@ class OtpScreen extends StatefulWidget {
   final String phone;
   final String? subtitle;
   final VoidCallback onDone;
-  const OtpScreen({super.key, required this.phone, required this.onDone, this.subtitle});
+  final String? expected;
+  const OtpScreen({super.key, required this.phone, required this.onDone, this.subtitle, this.expected});
   @override
   State<OtpScreen> createState() => _OtpScreenState();
 }
@@ -353,10 +360,19 @@ class _OtpScreenState extends State<OtpScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          ElevatedButton(onPressed: widget.onDone, child: Text(ar ? 'تأكيد' : 'Confirm')),
+          ElevatedButton(
+            onPressed: () {
+              if (widget.expected != null && code.text.trim() != widget.expected) {
+                _toast(context, ar ? 'الكود غير صحيح' : 'Wrong code');
+                return;
+              }
+              widget.onDone();
+            },
+            child: Text(ar ? 'تأكيد' : 'Confirm'),
+          ),
           Center(child: TextButton(onPressed: () {}, child: Text(ar ? 'إعادة إرسال الكود' : 'Resend code'))),
           const SizedBox(height: 8),
-          _previewNote(context, 'نسخة معاينة: أي كود بيتقبل.', 'Design preview: any code is accepted.'),
+          _previewNote(context, widget.expected != null ? 'نسخة معاينة: كود التجربة $demoOtp' : 'نسخة معاينة: أي كود بيتقبل.', widget.expected != null ? 'Design preview: demo code is $demoOtp' : 'Design preview: any code is accepted.'),
         ]),
       ),
     );

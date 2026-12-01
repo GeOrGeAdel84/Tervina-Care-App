@@ -10,6 +10,8 @@ import 'package:tervena_care/screens/browse.dart';
 import 'package:tervena_care/screens/flow.dart';
 import 'package:tervena_care/screens/account.dart';
 import 'package:tervena_care/session.dart';
+import 'package:tervena_care/data/staff.dart';
+import 'package:tervena_care/screens/admin_users.dart';
 import 'package:tervena_care/preview.dart';
 import 'package:tervena_care/screens/admin.dart';
 import 'package:tervena_care/theme.dart';
@@ -62,6 +64,7 @@ Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = f
 }
 
 void main() {
+  setUp(() => session.loginStaff(staffUsers.first));
   final repo = MockCareRepository();
   ServiceCategory cat(String id) => MockCareRepository.categoriesSeed.firstWhere((c) => c.id == id);
 
@@ -70,13 +73,16 @@ void main() {
     await loadFonts();
   });
 
+  testWidgets('staff users', (t) async => shot(t, 'staff_users', const StaffUsersScreen(), h: 900));
+  testWidgets('staff edit', (t) async => shot(t, 'staff_edit', StaffEditScreen(user: staffUsers[1]), h: 1000));
+  testWidgets('order limited', (t) async { session.loginStaff(staffUsers[2]); await shot(t, 'order_limited', AdminOrderScreen(order: mockOrders.firstWhere((o) => o.id == 'A-1040')), h: 2000); });
   testWidgets('signin', (t) async => shot(t, 'signin', const SignInScreen()));
   testWidgets('otp', (t) async => shot(t, 'otp', OtpScreen(phone: 'admin', onDone: () {})));
   testWidgets('register order', (t) async => shot(t, 'register_order', const RegisterToOrderScreen(serviceName: 'الحقن والمحاليل')));
   testWidgets('more guest', (t) async { session.logout(); await shot(t, 'more_guest', const Scaffold(body: MoreScreen()), h: 1000); });
   testWidgets('more logged in', (t) async { session.loginPatient(phoneNumber: '01012345678', fullName: 'محمد أحمد'); await shot(t, 'more_in', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
-  testWidgets('more admin male', (t) async { session.loginAdmin('ahmed'); await shot(t, 'more_admin_m', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
-  testWidgets('more admin2', (t) async { session.loginAdmin('mona'); await shot(t, 'more_admin2', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
+  testWidgets('more admin male', (t) async { session.loginStaff(staffUsers[2]); await shot(t, 'more_admin_m', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
+  testWidgets('more admin2', (t) async { session.loginStaff(staffUsers[1]); await shot(t, 'more_admin2', const Scaffold(body: MoreScreen()), h: 1000); session.logout(); });
   testWidgets('admin dash', (t) async => shot(t, 'admin_dashboard', const AdminDashboardScreen()));
   testWidgets('admin dash dark', (t) async => shot(t, 'admin_dashboard_dark', const AdminDashboardScreen(), dark: true));
   testWidgets('admin order', (t) async => shot(t, 'admin_order', AdminOrderScreen(order: mockOrders.first), h: 1700));

@@ -1,0 +1,43 @@
+/// Mock staff directory for the admin side (Phase-2 design only).
+/// Replaced by a real backend with hashed passwords and server-side checks later.
+enum Perm { changeStatus, cancel, returns, delete }
+
+String permLabel(Perm p, bool ar) => switch (p) {
+      Perm.changeStatus => ar ? 'تغيير حالة الطلب' : 'Change order status',
+      Perm.cancel => ar ? 'إلغاء الطلبات' : 'Cancel orders',
+      Perm.returns => ar ? 'المرتجع' : 'Returns',
+      Perm.delete => ar ? 'حذف الطلبات' : 'Delete orders',
+    };
+
+class StaffUser {
+  String name, username, password;
+  bool female, isSuper, active;
+  Set<Perm> perms;
+  StaffUser({
+    required this.name,
+    required this.username,
+    this.password = '123456',
+    this.female = false,
+    this.isSuper = false,
+    this.active = true,
+    Set<Perm>? perms,
+  }) : perms = perms ?? {};
+
+  bool can(Perm p) => isSuper || perms.contains(p);
+}
+
+/// Demo accounts. Code for the verification step is [demoOtp].
+const String demoOtp = '1234';
+
+final List<StaffUser> staffUsers = [
+  StaffUser(name: 'مدير النظام', username: 'admin', isSuper: true),
+  StaffUser(name: 'منى', username: 'mona', female: true, perms: {Perm.changeStatus, Perm.cancel, Perm.returns}),
+  StaffUser(name: 'أحمد', username: 'ahmed', perms: {Perm.changeStatus}),
+];
+
+StaffUser? findStaff(String username, String password) {
+  for (final u in staffUsers) {
+    if (u.username.toLowerCase() == username.trim().toLowerCase() && u.password == password) return u;
+  }
+  return null;
+}

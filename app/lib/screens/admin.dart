@@ -3,6 +3,8 @@ import '../config/brand.dart';
 import '../i18n.dart';
 import '../session.dart';
 import 'avatar.dart';
+import '../data/staff.dart';
+import 'admin_users.dart';
 
 /// Admin / dispatcher designs. Design preview only: mock data, no backend,
 /// nothing is saved, sign-in accepts anything.
@@ -384,7 +386,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
         ]),
-        if (o.refundable)
+        if (o.refundable && session.can(Perm.returns))
           section(ar ? 'مرتجع' : 'Return', Icons.currency_exchange, [
             if (o.refund == RefundState.none) ...[
               Wrap(spacing: 8, children: [
@@ -435,12 +437,12 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             ],
           ]),
         const SizedBox(height: 4),
-        if (next != null && !o.cancelled)
+        if (next != null && !o.cancelled && session.can(Perm.changeStatus))
           ElevatedButton(
             onPressed: () => setState(() => o.stage = next.$2),
             child: Text(next.$1),
           ),
-        if (!o.cancelled && o.stage != Stage.done) ...[
+        if (!o.cancelled && o.stage != Stage.done && session.can(Perm.cancel)) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
@@ -452,6 +454,22 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             label: Text(ar ? 'إلغاء الطلب' : 'Cancel order'),
           ),
         ],
+        if (session.can(Perm.delete)) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () async {
+              if (await _confirm(context, ar ? 'حذف الطلب ${o.id} نهائيًا؟' : 'Delete order ${o.id} permanently?', ar)) {
+                mockOrders.remove(o);
+                if (context.mounted) Navigator.pop(context);
+              }
+            },
+            icon: const Icon(Icons.delete_outline),
+            style: TextButton.styleFrom(foregroundColor: Brand.heartRed),
+            label: Text(ar ? 'حذف الطلب' : 'Delete order'),
+          ),
+        ],
+        if (!session.can(Perm.changeStatus) && !session.can(Perm.cancel) && !session.can(Perm.returns) && !session.can(Perm.delete))
+          Text(ar ? 'حسابك للمشاهدة فقط' : 'Your account is view-only', textAlign: TextAlign.center, style: TextStyle(color: Brand.subtext(context))),
         const SizedBox(height: 16),
       ]),
     );
@@ -653,6 +671,15 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
           icon: const Icon(Icons.list_alt),
           label: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
         ),
+        if (session.isSuper) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StaffUsersScreen())),
+            icon: const Icon(Icons.manage_accounts),
+            label: Text(ar ? 'إدارة المستخدمين والصلاحيات' : 'Users and permissions'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          ),
+        ],
         const SizedBox(height: 12),
       ]),
     );

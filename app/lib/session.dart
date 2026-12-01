@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'data/staff.dart';
 
 enum Role { guest, patient, admin }
 
@@ -8,7 +9,10 @@ class Session extends ChangeNotifier {
   Role role = Role.guest;
   String name = '';
   String phone = '';
-  bool staffFemale = false;
+  StaffUser? staff;
+  bool get staffFemale => staff?.female ?? false;
+  bool get isSuper => staff?.isSuper ?? false;
+  bool can(Perm p) => staff?.can(p) ?? false;
 
   bool get isGuest => role == Role.guest;
   bool get isAdmin => role == Role.admin;
@@ -21,17 +25,19 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  void loginAdmin(String username) {
+  void loginStaff(StaffUser u) {
     role = Role.admin;
-    name = username;
-    // Mock staff directory: gender would come from the employee record.
-    staffFemale = const {'mona', 'sara', 'heba', 'nour', 'mariam'}.contains(username.toLowerCase());
+    staff = u;
+    name = u.name;
     phone = '';
     notifyListeners();
   }
 
+  void refresh() => notifyListeners();
+
   void logout() {
     role = Role.guest;
+    staff = null;
     name = '';
     phone = '';
     notifyListeners();
