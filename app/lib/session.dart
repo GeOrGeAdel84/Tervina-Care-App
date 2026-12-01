@@ -8,6 +8,7 @@ class Session extends ChangeNotifier {
   Role role = Role.guest;
   String name = '';
   String phone = '';
+  bool staffFemale = false;
 
   bool get isGuest => role == Role.guest;
   bool get isAdmin => role == Role.admin;
@@ -23,6 +24,8 @@ class Session extends ChangeNotifier {
   void loginAdmin(String username) {
     role = Role.admin;
     name = username;
+    // Mock staff directory: gender would come from the employee record.
+    staffFemale = const {'mona', 'sara', 'heba', 'nour', 'mariam'}.contains(username.toLowerCase());
     phone = '';
     notifyListeners();
   }

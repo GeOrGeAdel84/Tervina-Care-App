@@ -304,8 +304,8 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          _previewNote(context, 'نسخة معاينة للتصميم: أي بيانات بتتقبل ومفيش حاجة بتتسجل. العميل رقم موبايل وكلمة مرور بس. اسم المستخدم (فريق التشغيل) بعد كلمة المرور بيطلب كود تحقق ثم يفتح لوحة الإدارة.',
-              'Design preview: any input works and nothing is stored. Customers use mobile number and password only. A username (operations team) asks for a verification code after the password, then opens the dashboard.'),
+          _previewNote(context, 'نسخة معاينة للتصميم: أي بيانات بتتقبل ومفيش حاجة بتتسجل. جرّب اسم المستخدم ahmed أو mona لتغيير صورة الموظف. العميل رقم موبايل وكلمة مرور بس. اسم المستخدم (فريق التشغيل) بعد كلمة المرور بيطلب كود تحقق ثم يفتح لوحة الإدارة.',
+              'Design preview: any input works and nothing is stored. Try username ahmed or mona to see the staff avatar change. Customers use mobile number and password only. A username (operations team) asks for a verification code after the password, then opens the dashboard.'),
         ]),
       ),
     );
