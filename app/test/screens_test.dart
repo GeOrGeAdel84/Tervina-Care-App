@@ -8,6 +8,7 @@ import 'package:tervena_care/i18n.dart';
 import 'package:tervena_care/main.dart';
 import 'package:tervena_care/screens/browse.dart';
 import 'package:tervena_care/screens/flow.dart';
+import 'package:tervena_care/preview.dart';
 import 'package:tervena_care/theme.dart';
 
 Future<void> loadFonts() async {
@@ -66,6 +67,7 @@ void main() {
     await loadFonts();
   });
 
+  testWidgets('expired', (t) async => shot(t, 'expired', const ExpiredScreen()));
   testWidgets('home tall light', (t) async => shot(t, 'home_tall_light', MainShell(repo: repo), h: 1500));
   testWidgets('home tall dark', (t) async => shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500));
   testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: cat('specialists')), h: 1500));

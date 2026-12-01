@@ -4,6 +4,7 @@ import 'data/repository.dart';
 import 'i18n.dart';
 import 'screens/browse.dart';
 import 'screens/flow.dart';
+import 'preview.dart';
 import 'theme.dart';
 
 void main() => runApp(const TervenaApp());
@@ -29,7 +30,7 @@ class TervenaApp extends StatelessWidget {
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: i18n.themeMode,
-        home: MainShell(repo: repo ?? MockCareRepository()),
+        home: PreviewGate(child: MainShell(repo: repo ?? MockCareRepository())),
       ),
     );
   }

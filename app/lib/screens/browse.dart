@@ -95,8 +95,13 @@ class HomeScreen extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(i18n.t('mock_banner'),
-                  style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(i18n.t('mock_banner'),
+                    maxLines: 1, softWrap: false,
+                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
               const SizedBox(height: 6),
               Text(ar ? Brand.coverageAr : Brand.coverageEn,
                   style: const TextStyle(color: Colors.white70, fontSize: 12)),
