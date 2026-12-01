@@ -103,10 +103,10 @@ class HomeScreen extends StatelessWidget {
             ]),
           ),
           Container(
-            width: 64,
-            height: 64,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(5),
             child: Image.asset(Brand.bannerIconAsset, fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(Icons.home_work, color: Brand.primary, size: 44)),
           ),
