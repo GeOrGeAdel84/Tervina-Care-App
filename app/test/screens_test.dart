@@ -72,6 +72,22 @@ void main() {
   testWidgets('admin dash', (t) async => shot(t, 'admin_dashboard', const AdminDashboardScreen()));
   testWidgets('admin dash dark', (t) async => shot(t, 'admin_dashboard_dark', const AdminDashboardScreen(), dark: true));
   testWidgets('admin order', (t) async => shot(t, 'admin_order', AdminOrderScreen(order: mockOrders.first), h: 1700));
+  testWidgets('admin cancelled tab', (t) async => shot(t, 'admin_cancelled_tab', const AdminDashboardScreen(initialTab: 4)));
+  testWidgets('admin refunds tab', (t) async => shot(t, 'admin_refund_tab', const AdminDashboardScreen(initialTab: 5)));
+  testWidgets('admin cancel dialog open', (t) async {
+    t.view.physicalSize = const Size(390, 2000);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(wrap(AdminOrderScreen(order: mockOrders.firstWhere((o) => o.id == 'A-1040'))));
+    await t.tap(find.text('إلغاء الطلب'));
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/admin_cancel_dialog.png'));
+  });
+  testWidgets('admin order paid', (t) async => shot(t, 'admin_order_paid', AdminOrderScreen(order: mockOrders.firstWhere((o) => o.id == 'A-1040')), h: 2000));
+  testWidgets('admin order refund requested', (t) async => shot(t, 'admin_order_refund', AdminOrderScreen(order: mockOrders.firstWhere((o) => o.id == 'A-1037')), h: 2000));
+  testWidgets('admin cancel dialog', (t) async {
+    await shot(t, 'admin_order_top', AdminOrderScreen(order: mockOrders.firstWhere((o) => o.id == 'A-1039')), h: 2000);
+  });
   testWidgets('more admin', (t) async => shot(t, 'more_admin', const Scaffold(body: SafeArea(child: MoreScreen()))));
   testWidgets('expired', (t) async => shot(t, 'expired', const ExpiredScreen()));
   testWidgets('home tall light', (t) async => shot(t, 'home_tall_light', MainShell(repo: repo), h: 1500));

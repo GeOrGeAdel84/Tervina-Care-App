@@ -6,6 +6,14 @@ import '../i18n.dart';
 /// nothing is saved, sign-in accepts anything.
 enum Stage { fresh, confirmed, onWay, done }
 
+enum RefundState { none, requested, refunded }
+
+String refundLabel(RefundState r, bool ar) => switch (r) {
+      RefundState.none => '',
+      RefundState.requested => ar ? 'مطلوب' : 'Requested',
+      RefundState.refunded => ar ? 'تم الاسترداد' : 'Refunded',
+    };
+
 String stageLabel(Stage s, bool ar) => switch (s) {
       Stage.fresh => ar ? 'جديد' : 'New',
       Stage.confirmed => ar ? 'مؤكد' : 'Confirmed',
@@ -24,8 +32,16 @@ class AdminOrder {
   final String id, serviceAr, serviceEn, patient, phone, areaAr, areaEn, whenAr, whenEn, noteAr, noteEn;
   Stage stage;
   double? price;
+  bool paidOnline, cancelled;
+  RefundState refund;
+  double? refundAmount;
+  String? refundReason;
   AdminOrder(this.id, this.serviceAr, this.serviceEn, this.patient, this.phone, this.areaAr, this.areaEn,
-      this.whenAr, this.whenEn, this.noteAr, this.noteEn, this.stage, [this.price]);
+      this.whenAr, this.whenEn, this.noteAr, this.noteEn, this.stage,
+      [this.price, this.paidOnline = false, this.cancelled = false, this.refund = RefundState.none,
+      this.refundAmount, this.refundReason]);
+  String? cancelReason;
+  bool get refundable => paidOnline || cancelled;
 }
 
 final List<AdminOrder> mockOrders = [
@@ -34,12 +50,26 @@ final List<AdminOrder> mockOrders = [
   AdminOrder('A-1041', 'الجروح والغرز', 'Wounds and stitches', 'الحاجة كريمة', '01000000002', 'المطرية', 'El-Matareya',
       'بكرة ١٠ صباحًا', 'Tomorrow 10 AM', 'غيار على جرح بعد عملية', 'Dressing after surgery', Stage.fresh),
   AdminOrder('A-1040', 'طبيب ممارس عام', 'General practitioner', 'أحمد علي', '01000000003', 'مدينة نصر', 'Nasr City',
-      'اليوم ٨ مساءً', 'Today 8 PM', 'ارتفاع حرارة من يومين', 'Fever for two days', Stage.confirmed, 400),
+      'اليوم ٨ مساءً', 'Today 8 PM', 'ارتفاع حرارة من يومين', 'Fever for two days', Stage.confirmed, 400, true),
   AdminOrder('A-1039', 'رسم قلب منزلي', 'Home ECG', 'الحاج سيد', '01000000004', 'الزيتون', 'El-Zeitoun',
       'اليوم ٤ عصرًا', 'Today 4 PM', 'ألم خفيف في الصدر', 'Mild chest discomfort', Stage.onWay, 350),
   AdminOrder('A-1038', 'رعاية المرضى وكبار السن', 'Patient and elderly care', 'الحاجة نفيسة', '01000000005', 'عين شمس', 'Ain Shams',
-      'أمس ٩ صباحًا', 'Yesterday 9 AM', 'رعاية يومية ٨ ساعات', 'Daily care, 8 hours', Stage.done, 1200),
+      'أمس ٩ صباحًا', 'Yesterday 9 AM', 'رعاية يومية ٨ ساعات', 'Daily care, 8 hours', Stage.done, 1200, true),
+  AdminOrder('A-1037', 'الجروح والغرز', 'Wounds and stitches', 'سامية محمد', '01000000006', 'الزيتون', 'El-Zeitoun',
+      'أمس ٧ مساءً', 'Yesterday 7 PM', 'ألغى العميل قبل الزيارة', 'Customer cancelled before the visit', Stage.confirmed, 300, true, true,
+      RefundState.requested, 300, 'إلغاء من العميل')..cancelReason = 'العميل طلب الإلغاء',
+  AdminOrder('A-1036', 'الحقن والمحاليل', 'Injections and IV fluids', 'عادل فتحي', '01000000007', 'المطرية', 'El-Matareya',
+      'من ٣ أيام', '3 days ago', 'الخدمة لم تتم', 'Service did not take place', Stage.confirmed, 250, true, true,
+      RefundState.refunded, 250, 'الخدمة لم تتم')..cancelReason = 'لا يوجد ممرض متاح',
 ];
+
+Color _refundColor(RefundState r) => r == RefundState.refunded ? Colors.green : Colors.deepOrange;
+
+Widget _chip(String text, Color c) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: c.withValues(alpha: .15), borderRadius: BorderRadius.circular(20)),
+      child: Text(text, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12)),
+    );
 
 InputDecoration _dec(String label, IconData icon) => InputDecoration(labelText: label, prefixIcon: Icon(icon));
 
@@ -81,7 +111,8 @@ class AdminLoginScreen extends StatelessWidget {
 }
 
 class AdminDashboardScreen extends StatefulWidget {
-  const AdminDashboardScreen({super.key});
+  final int initialTab;
+  const AdminDashboardScreen({super.key, this.initialTab = 0});
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
@@ -91,28 +122,38 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return DefaultTabController(
-      length: Stage.values.length,
+      initialIndex: widget.initialTab,
+      length: Stage.values.length + 2,
       child: Scaffold(
         appBar: AppBar(
           leading: const BackButton(),
           title: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
           bottom: TabBar(
-            isScrollable: false,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               for (final s in Stage.values)
-                Tab(text: '${stageLabel(s, ar)} ${mockOrders.where((o) => o.stage == s).length}'),
+                Tab(text: '${stageLabel(s, ar)} ${mockOrders.where((o) => !o.cancelled && o.stage == s).length}'),
+              Tab(text: '${ar ? 'ملغي' : 'Cancelled'} ${mockOrders.where((o) => o.cancelled).length}'),
+              Tab(text: '${ar ? 'استرداد' : 'Refunds'} ${mockOrders.where((o) => o.refund != RefundState.none).length}'),
             ],
           ),
         ),
         body: TabBarView(children: [
           for (final s in Stage.values) _list(context, s, ar),
+          _list(context, null, ar, cancelledTab: true),
+          _list(context, null, ar),
         ]),
       ),
     );
   }
 
-  Widget _list(BuildContext context, Stage s, bool ar) {
-    final items = mockOrders.where((o) => o.stage == s).toList();
+  Widget _list(BuildContext context, Stage? s, bool ar, {bool cancelledTab = false}) {
+    final items = cancelledTab
+        ? mockOrders.where((o) => o.cancelled).toList()
+        : s == null
+        ? mockOrders.where((o) => o.refund != RefundState.none).toList()
+        : mockOrders.where((o) => !o.cancelled && o.stage == s).toList();
     if (items.isEmpty) {
       return Center(child: Text(ar ? 'لا توجد طلبات هنا' : 'No orders here', style: TextStyle(color: Brand.subtext(context))));
     }
@@ -135,12 +176,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Row(children: [
                     Expanded(child: Text(ar ? o.serviceAr : o.serviceEn,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: stageColor(o.stage).withValues(alpha: .15), borderRadius: BorderRadius.circular(20)),
-                      child: Text(stageLabel(o.stage, ar),
-                          style: TextStyle(color: stageColor(o.stage), fontWeight: FontWeight.w800, fontSize: 12)),
-                    ),
+                    _chip(cancelledTab ? (ar ? 'ملغي' : 'Cancelled') : s == null ? refundLabel(o.refund, ar) : stageLabel(o.stage, ar),
+                        cancelledTab ? Colors.red : s == null ? _refundColor(o.refund) : stageColor(o.stage)),
                   ]),
                   const SizedBox(height: 8),
                   Row(children: [
@@ -167,6 +204,47 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 }
 
+Future<String?> _cancelDialog(BuildContext context, bool ar) {
+  final reasons = ar
+      ? ['العميل طلب الإلغاء', 'لا يوجد ممرض متاح', 'خارج منطقة التغطية', 'طلب مكرر', 'أخرى']
+      : ['Customer asked to cancel', 'No nurse available', 'Outside coverage area', 'Duplicate request', 'Other'];
+  var sel = 0;
+  return showDialog<String>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setD) => AlertDialog(
+        title: Text(ar ? 'إلغاء الطلب' : 'Cancel order', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(ar ? 'سبب الإلغاء' : 'Reason', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            for (final e in reasons.asMap().entries)
+              ChoiceChip(label: Text(e.value), selected: sel == e.key, onSelected: (_) => setD(() => sel = e.key)),
+          ]),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(ar ? 'رجوع' : 'Back')),
+          TextButton(onPressed: () => Navigator.pop(c, reasons[sel]), child: Text(ar ? 'تأكيد الإلغاء' : 'Confirm cancel')),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<bool> _confirm(BuildContext context, String text, bool ar) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(text, style: const TextStyle(height: 1.6)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(ar ? 'رجوع' : 'Back')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(ar ? 'تأكيد' : 'Confirm')),
+      ],
+    ),
+  );
+  return r ?? false;
+}
+
 class AdminOrderScreen extends StatefulWidget {
   final AdminOrder order;
   const AdminOrderScreen({super.key, required this.order});
@@ -175,8 +253,11 @@ class AdminOrderScreen extends StatefulWidget {
 }
 
 class _AdminOrderScreenState extends State<AdminOrderScreen> {
-  int pay = 0;
+  late int pay = widget.order.paidOnline ? 1 : 0;
   bool located = false;
+  bool fullRefund = true;
+  int reason = 0;
+  final TextEditingController partial = TextEditingController();
   late final TextEditingController price =
       TextEditingController(text: widget.order.price?.toStringAsFixed(0) ?? '');
 
@@ -205,6 +286,9 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
       Stage.onWay => (ar ? 'تم تنفيذ الخدمة' : 'Mark done', Stage.done),
       Stage.done => null,
     };
+    final reasons = ar
+        ? ['إلغاء من العميل', 'الخدمة لم تتم', 'خطأ في السعر', 'أخرى']
+        : ['Customer cancelled', 'Service did not take place', 'Wrong price', 'Other'];
     return Scaffold(
       appBar: AppBar(leading: const BackButton(), title: Text('${ar ? 'طلب' : 'Order'} ${o.id}')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -226,6 +310,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           ],
         ]),
         const SizedBox(height: 16),
+        if (o.cancelled) Padding(padding: const EdgeInsets.only(bottom: 12), child: Align(alignment: AlignmentDirectional.centerStart, child: _chip(ar ? 'ملغي' : 'Cancelled', Colors.red))),
         section(ar ? 'الطلب' : 'Request', Icons.assignment, [
           Text(ar ? o.serviceAr : o.serviceEn, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
@@ -233,6 +318,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           const SizedBox(height: 6),
           Text('${ar ? 'الموعد المطلوب' : 'Requested time'}: ${ar ? o.whenAr : o.whenEn}',
               style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (o.cancelled && o.cancelReason != null) ...[
+            const SizedBox(height: 6),
+            Text('${ar ? 'سبب الإلغاء' : 'Cancel reason'}: ${o.cancelReason}', style: const TextStyle(color: Brand.heartRed, fontWeight: FontWeight.w700)),
+          ],
         ]),
         section(ar ? 'بيانات المريض' : 'Patient details', Icons.person, [
           TextFormField(initialValue: o.patient, decoration: _dec(ar ? 'الاسم' : 'Name', Icons.badge)),
@@ -251,6 +340,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           const SizedBox(height: 12),
           TextField(controller: price, keyboardType: TextInputType.number,
               decoration: _dec(ar ? 'السعر (ج.م)' : 'Price (EGP)', Icons.sell)),
+          if (o.paidOnline) ...[
+            const SizedBox(height: 10),
+            _chip(ar ? 'مدفوع أونلاين' : 'Paid online', Colors.green),
+          ],
         ]),
         section(ar ? 'الموقع' : 'Location', Icons.location_on, [
           Container(
@@ -276,18 +369,72 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
         ]),
+        if (o.refundable)
+          section(ar ? 'الاسترداد' : 'Refund', Icons.currency_exchange, [
+            if (o.refund == RefundState.none) ...[
+              Wrap(spacing: 8, children: [
+                ChoiceChip(label: Text(ar ? 'استرداد كامل' : 'Full refund'), selected: fullRefund, onSelected: (_) => setState(() => fullRefund = true)),
+                ChoiceChip(label: Text(ar ? 'استرداد جزئي' : 'Partial refund'), selected: !fullRefund, onSelected: (_) => setState(() => fullRefund = false)),
+              ]),
+              const SizedBox(height: 10),
+              if (!fullRefund)
+                TextField(controller: partial, keyboardType: TextInputType.number,
+                    decoration: _dec(ar ? 'المبلغ المسترد (ج.م)' : 'Refund amount (EGP)', Icons.money_off)),
+              if (!fullRefund) const SizedBox(height: 10),
+              Text(ar ? 'سبب الاسترداد' : 'Reason', style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 8, children: [
+                for (final e in reasons.asMap().entries)
+                  ChoiceChip(label: Text(e.value), selected: reason == e.key, onSelected: (_) => setState(() => reason = e.key)),
+              ]),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final amt = fullRefund ? (o.price ?? 0) : (double.tryParse(partial.text) ?? 0);
+                  if (await _confirm(context, ar ? 'طلب استرداد ${amt.toStringAsFixed(0)} ج.م للعميل؟' : 'Request a refund of ${amt.toStringAsFixed(0)} EGP?', ar)) {
+                    setState(() { o.refund = RefundState.requested; o.refundAmount = amt; o.refundReason = reasons[reason]; });
+                  }
+                },
+                icon: const Icon(Icons.undo),
+                label: Text(ar ? 'طلب استرداد' : 'Request refund'),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.deepOrange, minimumSize: const Size.fromHeight(46)),
+              ),
+            ] else ...[
+              Row(children: [
+                _chip(refundLabel(o.refund, ar), _refundColor(o.refund)), const Spacer(),
+                Text('${(o.refundAmount ?? 0).toStringAsFixed(0)} ${ar ? 'ج.م' : 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ]),
+              const SizedBox(height: 8),
+              Text('${ar ? 'السبب' : 'Reason'}: ${o.refundReason ?? ''}', style: TextStyle(color: Brand.subtext(context))),
+              if (o.refund == RefundState.requested) ...[
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (await _confirm(context, ar ? 'تأكيد أنه تم رد المبلغ للعميل؟' : 'Confirm the money was returned to the customer?', ar)) {
+                      setState(() => o.refund = RefundState.refunded);
+                    }
+                  },
+                  child: Text(ar ? 'تأكيد تم الاسترداد' : 'Mark as refunded'),
+                ),
+              ],
+            ],
+          ]),
         const SizedBox(height: 4),
-        if (next != null)
+        if (next != null && !o.cancelled)
           ElevatedButton(
             onPressed: () => setState(() => o.stage = next.$2),
             child: Text(next.$1),
           ),
-        if (o.stage == Stage.fresh) ...[
+        if (!o.cancelled) ...[
           const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () {},
+          OutlinedButton.icon(
+            onPressed: () async {
+              final r = await _cancelDialog(context, ar);
+              if (r != null) setState(() { o.cancelled = true; o.cancelReason = r; });
+            },
+            icon: const Icon(Icons.cancel_outlined),
             style: OutlinedButton.styleFrom(foregroundColor: Brand.heartRed, minimumSize: const Size.fromHeight(48)),
-            child: Text(ar ? 'رفض الطلب' : 'Decline'),
+            label: Text(ar ? 'إلغاء الطلب' : 'Cancel order'),
           ),
         ],
         const SizedBox(height: 16),
