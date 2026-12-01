@@ -233,8 +233,8 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final id = TextEditingController();
-  final pass = TextEditingController();
+  final id = TextEditingController(text: devPrefill(devUser));
+  final pass = TextEditingController(text: devPrefill(devPass));
   bool hide = true;
 
   bool get isPhone => RegExp(r'^[0-9٠-٩+\s]+$').hasMatch(id.text.trim());
@@ -367,7 +367,7 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
-  final code = TextEditingController();
+  late final code = TextEditingController(text: widget.onVerify != null ? devPrefill(devOtp) : '');
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
