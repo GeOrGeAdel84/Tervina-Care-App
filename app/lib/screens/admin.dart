@@ -11,7 +11,7 @@ enum RefundState { none, requested, refunded }
 String refundLabel(RefundState r, bool ar) => switch (r) {
       RefundState.none => '',
       RefundState.requested => ar ? 'مطلوب' : 'Requested',
-      RefundState.refunded => ar ? 'تم الاسترداد' : 'Refunded',
+      RefundState.refunded => ar ? 'تم رد المبلغ' : 'Money returned',
     };
 
 String stageLabel(Stage s, bool ar) => switch (s) {
@@ -41,7 +41,7 @@ class AdminOrder {
       [this.price, this.paidOnline = false, this.cancelled = false, this.refund = RefundState.none,
       this.refundAmount, this.refundReason]);
   String? cancelReason;
-  bool get refundable => paidOnline || cancelled;
+  bool get refundable => stage == Stage.done && !cancelled;
 }
 
 final List<AdminOrder> mockOrders = [
@@ -54,17 +54,15 @@ final List<AdminOrder> mockOrders = [
   AdminOrder('A-1039', 'رسم قلب منزلي', 'Home ECG', 'الحاج سيد', '01000000004', 'الزيتون', 'El-Zeitoun',
       'اليوم ٤ عصرًا', 'Today 4 PM', 'ألم خفيف في الصدر', 'Mild chest discomfort', Stage.onWay, 350),
   AdminOrder('A-1038', 'رعاية المرضى وكبار السن', 'Patient and elderly care', 'الحاجة نفيسة', '01000000005', 'عين شمس', 'Ain Shams',
-      'أمس ٩ صباحًا', 'Yesterday 9 AM', 'رعاية يومية ٨ ساعات', 'Daily care, 8 hours', Stage.done, 1200, true),
+      'أمس ٩ صباحًا', 'Yesterday 9 AM', 'رعاية يومية ٨ ساعات', 'Daily care, 8 hours', Stage.done, 1200, true, false, RefundState.refunded, 400, 'الخدمة غير مكتملة'),
   AdminOrder('A-1037', 'الجروح والغرز', 'Wounds and stitches', 'سامية محمد', '01000000006', 'الزيتون', 'El-Zeitoun',
-      'أمس ٧ مساءً', 'Yesterday 7 PM', 'ألغى العميل قبل الزيارة', 'Customer cancelled before the visit', Stage.confirmed, 300, true, true,
-      RefundState.requested, 300, 'إلغاء من العميل')..cancelReason = 'العميل طلب الإلغاء',
+      'أمس ٧ مساءً', 'Yesterday 7 PM', 'ألغى العميل قبل الزيارة', 'Customer cancelled before the visit', Stage.confirmed, 300, true, true)..cancelReason = 'العميل طلب الإلغاء',
   AdminOrder('A-1036', 'الحقن والمحاليل', 'Injections and IV fluids', 'عادل فتحي', '01000000007', 'المطرية', 'El-Matareya',
-      'من ٣ أيام', '3 days ago', 'الخدمة لم تتم', 'Service did not take place', Stage.confirmed, 250, true, true,
-      RefundState.refunded, 250, 'الخدمة لم تتم')..cancelReason = 'لا يوجد ممرض متاح',
+      'من ٣ أيام', '3 days ago', 'الخدمة لم تتم', 'Service did not take place', Stage.confirmed, 250, true, true)..cancelReason = 'لا يوجد ممرض متاح',
   AdminOrder('A-1043', 'تمريض الأطفال', 'Pediatric nursing', 'مريم أحمد', '01000000008', 'الزيتون', 'El-Zeitoun',
       'اليوم ١١ صباحًا', 'Today 11 AM', 'تنظيف أنف وتشفيط بلغم', 'Nasal cleaning and phlegm suction', Stage.done, 300),
   AdminOrder('A-1044', 'العلاج الطبيعي', 'Physiotherapy', 'الحاج إبراهيم', '01000000009', 'مدينة نصر', 'Nasr City',
-      'اليوم ١٢ ظهرًا', 'Today 12 PM', 'جلسة تأهيل حركي', 'Mobility rehab session', Stage.done, 500, true),
+      'اليوم ١٢ ظهرًا', 'Today 12 PM', 'جلسة تأهيل حركي', 'Mobility rehab session', Stage.done, 500, true, false, RefundState.requested, 500, 'العميل غير راضٍ عن الخدمة'),
   AdminOrder('A-1045', 'المعمل والتحاليل', 'Lab and tests', 'هدى سعيد', '01000000010', 'المطرية', 'El-Matareya',
       'اليوم ٩ صباحًا', 'Today 9 AM', 'سحب عينة تحاليل صائم', 'Fasting blood sample', Stage.done, 220),
   AdminOrder('A-1046', 'الجروح والغرز', 'Wounds and stitches', 'علي حسن', '01000000011', 'الزيتون', 'El-Zeitoun',
@@ -220,7 +218,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               for (final s in Stage.values)
                 Tab(text: '${stageLabel(s, ar)} ${mockOrders.where((o) => !o.cancelled && o.stage == s).length}'),
               Tab(text: '${ar ? 'ملغي' : 'Cancelled'} ${mockOrders.where((o) => o.cancelled).length}'),
-              Tab(text: '${ar ? 'استرداد' : 'Refunds'} ${mockOrders.where((o) => o.refund != RefundState.none).length}'),
+              Tab(text: '${ar ? 'مرتجع' : 'Returns'} ${mockOrders.where((o) => o.refund != RefundState.none).length}'),
             ],
           ),
         ),
@@ -335,8 +333,8 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
       Stage.done => null,
     };
     final reasons = ar
-        ? ['إلغاء من العميل', 'الخدمة لم تتم', 'خطأ في السعر', 'أخرى']
-        : ['Customer cancelled', 'Service did not take place', 'Wrong price', 'Other'];
+        ? ['العميل غير راضٍ عن الخدمة', 'الخدمة غير مكتملة', 'خطأ في السعر', 'أخرى']
+        : ['Customer not satisfied', 'Service incomplete', 'Wrong price', 'Other'];
     return Scaffold(
       appBar: AppBar(leading: const BackButton(), title: Text('${ar ? 'طلب' : 'Order'} ${o.id}')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -366,6 +364,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           const SizedBox(height: 6),
           Text('${ar ? 'الموعد المطلوب' : 'Requested time'}: ${ar ? o.whenAr : o.whenEn}',
               style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (o.cancelled && o.paidOnline) ...[
+            const SizedBox(height: 6),
+            Text(ar ? 'تم رد المبلغ المدفوع أونلاين (${(o.price ?? 0).toStringAsFixed(0)} ج.م) مع الإلغاء' : 'The online payment (${(o.price ?? 0).toStringAsFixed(0)} EGP) is returned with the cancellation', style: TextStyle(color: Brand.subtext(context))),
+          ],
           if (o.cancelled && o.cancelReason != null) ...[
             const SizedBox(height: 6),
             Text('${ar ? 'سبب الإلغاء' : 'Cancel reason'}: ${o.cancelReason}', style: const TextStyle(color: Brand.heartRed, fontWeight: FontWeight.w700)),
@@ -418,18 +420,18 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           ),
         ]),
         if (o.refundable)
-          section(ar ? 'الاسترداد' : 'Refund', Icons.currency_exchange, [
+          section(ar ? 'مرتجع' : 'Return', Icons.currency_exchange, [
             if (o.refund == RefundState.none) ...[
               Wrap(spacing: 8, children: [
-                ChoiceChip(label: Text(ar ? 'استرداد كامل' : 'Full refund'), selected: fullRefund, onSelected: (_) => setState(() => fullRefund = true)),
-                ChoiceChip(label: Text(ar ? 'استرداد جزئي' : 'Partial refund'), selected: !fullRefund, onSelected: (_) => setState(() => fullRefund = false)),
+                ChoiceChip(label: Text(ar ? 'مرتجع كامل' : 'Full return'), selected: fullRefund, onSelected: (_) => setState(() => fullRefund = true)),
+                ChoiceChip(label: Text(ar ? 'مرتجع جزئي' : 'Partial return'), selected: !fullRefund, onSelected: (_) => setState(() => fullRefund = false)),
               ]),
               const SizedBox(height: 10),
               if (!fullRefund)
                 TextField(controller: partial, keyboardType: TextInputType.number,
-                    decoration: _dec(ar ? 'المبلغ المسترد (ج.م)' : 'Refund amount (EGP)', Icons.money_off)),
+                    decoration: _dec(ar ? 'مبلغ المرتجع (ج.م)' : 'Return amount (EGP)', Icons.money_off)),
               if (!fullRefund) const SizedBox(height: 10),
-              Text(ar ? 'سبب الاسترداد' : 'Reason', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(ar ? 'سبب المرتجع' : 'Return reason', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Wrap(spacing: 8, children: [
                 for (final e in reasons.asMap().entries)
@@ -439,12 +441,12 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
               OutlinedButton.icon(
                 onPressed: () async {
                   final amt = fullRefund ? (o.price ?? 0) : (double.tryParse(partial.text) ?? 0);
-                  if (await _confirm(context, ar ? 'طلب استرداد ${amt.toStringAsFixed(0)} ج.م للعميل؟' : 'Request a refund of ${amt.toStringAsFixed(0)} EGP?', ar)) {
+                  if (await _confirm(context, ar ? 'تسجيل مرتجع بقيمة ${amt.toStringAsFixed(0)} ج.م؟' : 'Register a return of ${amt.toStringAsFixed(0)} EGP?', ar)) {
                     setState(() { o.refund = RefundState.requested; o.refundAmount = amt; o.refundReason = reasons[reason]; });
                   }
                 },
                 icon: const Icon(Icons.undo),
-                label: Text(ar ? 'طلب استرداد' : 'Request refund'),
+                label: Text(ar ? 'تسجيل مرتجع' : 'Register return'),
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.deepOrange, minimumSize: const Size.fromHeight(46)),
               ),
             ] else ...[
@@ -462,7 +464,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                       setState(() => o.refund = RefundState.refunded);
                     }
                   },
-                  child: Text(ar ? 'تأكيد تم الاسترداد' : 'Mark as refunded'),
+                  child: Text(ar ? 'تأكيد رد المبلغ' : 'Confirm money returned'),
                 ),
               ],
             ],
@@ -473,7 +475,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             onPressed: () => setState(() => o.stage = next.$2),
             child: Text(next.$1),
           ),
-        if (!o.cancelled) ...[
+        if (!o.cancelled && o.stage != Stage.done) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
@@ -633,8 +635,8 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
                 onTap: () => open(ar ? 'قيد التنفيذ' : 'In progress', (o) => !o.cancelled && (o.stage == Stage.confirmed || o.stage == Stage.onWay))),
             kpi(ar ? 'ملغاة' : 'Cancelled', '${n(cancelled)}', Icons.cancel, Colors.red,
                 onTap: () => open(ar ? 'ملغاة' : 'Cancelled', (o) => o.cancelled)),
-            kpi(ar ? 'استردادات' : 'Refunds', '${n(refunds)}', Icons.currency_exchange, Colors.deepOrange,
-                onTap: () => open(ar ? 'استردادات' : 'Refunds', (o) => o.refund != RefundState.none)),
+            kpi(ar ? 'مرتجع' : 'Returns', '${n(refunds)}', Icons.assignment_return, Colors.deepOrange,
+                onTap: () => open(ar ? 'مرتجع' : 'Returns', (o) => o.refund != RefundState.none)),
             kpi(ar ? 'إيراد ${range == Range.day ? 'اليوم' : ''}'.trim() : 'Revenue', '${n(revenue)} ${ar ? 'ج.م' : 'EGP'}', Icons.payments, Brand.primary,
                 onTap: () => open(ar ? 'طلبات مكتملة' : 'Completed', (o) => !o.cancelled && o.stage == Stage.done)),
             kpi(ar ? 'متوسط زمن الرد' : 'Avg response time', ar ? '١٤ دقيقة' : '14 min', Icons.timer, Brand.medicalBlue),
