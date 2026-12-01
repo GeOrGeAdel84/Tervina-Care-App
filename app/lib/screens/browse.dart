@@ -29,12 +29,13 @@ class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Row(children: [
       Container(
         width: 52,
         height: 52,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: dark ? Brand.nightNavy : Colors.white,
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 2)),
@@ -42,7 +43,7 @@ class BrandHeader extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: Image.asset(Brand.logoAsset, fit: BoxFit.contain,
+          child: Image.asset(dark ? Brand.logoAssetGold : Brand.logoAsset, fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 40, color: Brand.primary)),
         ),
       ),

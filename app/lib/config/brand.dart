@@ -19,8 +19,10 @@ class Brand {
   static const String coverageEn = 'El-Zeitoun and surrounding Cairo areas';
 
   static const String logoAsset = 'assets/images/logo_mark.png';
+  static const String logoAssetGold = 'assets/images/logo_mark_gold.png';
 
   static const Color navy = Color(0xFF082C60);
+  static const Color nightNavy = Color(0xFF1E2630);
   static const Color primary = Color(0xFF02439D);
   static const Color medicalBlue = Color(0xFF2D9CDB);
   static const Color heartRed = Color(0xFFE63946);

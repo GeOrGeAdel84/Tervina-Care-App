@@ -64,7 +64,9 @@ class LoginScreen extends StatelessWidget {
           Center(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Image.asset(Brand.logoAsset, width: 90, height: 90, fit: BoxFit.cover,
+              child: Image.asset(
+                  Theme.of(context).brightness == Brightness.dark ? Brand.logoAssetGold : Brand.logoAsset,
+                  width: 90, height: 90, fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 90, color: Brand.primary)),
             ),
           ),
