@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
+import '../config/api_config.dart';
+import '../data/api_client.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
 import '../session.dart';
 
 class RequestFormScreen extends StatefulWidget {
   final String serviceName;
-  const RequestFormScreen({super.key, this.serviceName = ''});
+  final String serviceId;
+  const RequestFormScreen({super.key, this.serviceName = '', this.serviceId = ''});
   @override
   State<RequestFormScreen> createState() => _RequestFormScreenState();
 }
@@ -14,6 +17,11 @@ class RequestFormScreen extends StatefulWidget {
 class _RequestFormScreenState extends State<RequestFormScreen> {
   late final name = TextEditingController(text: session.name);
   late final phone = TextEditingController(text: session.phone);
+  final address = TextEditingController();
+  final landmark = TextEditingController();
+  final symptoms = TextEditingController();
+  final notes = TextEditingController();
+  bool sending = false;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +46,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
           ),
         field('patient_name', Icons.person, c: name),
         field('phone_number', Icons.phone, c: phone, kt: TextInputType.phone),
-        field('address', Icons.home),
+        field('address', Icons.home, c: address),
         Container(
           height: 110,
           margin: const EdgeInsets.only(bottom: 12),
@@ -53,9 +61,9 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             Text(i18n.t('set_location'), style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
           ]),
         ),
-        field('landmark', Icons.flag),
-        field('symptoms', Icons.sick, lines: 3),
-        field('notes', Icons.note, lines: 2),
+        field('landmark', Icons.flag, c: landmark),
+        field('symptoms', Icons.sick, lines: 3, c: symptoms),
+        field('notes', Icons.note, lines: 2, c: notes),
         OutlinedButton.icon(
           onPressed: () {},
           icon: const Icon(Icons.add_photo_alternate),
@@ -64,7 +72,28 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         ),
         const SizedBox(height: 16),
         ElevatedButton(
-          onPressed: () async {
+          onPressed: sending ? null : () async {
+            if (useRealApi) {
+              setState(() => sending = true);
+              try {
+                await appRepo.submitRequest({
+                  'service_id': widget.serviceId,
+                  'patient_name': name.text.trim(),
+                  'phone': phone.text.trim(),
+                  'address': address.text.trim(),
+                  'landmark': landmark.text.trim(),
+                  'symptoms': symptoms.text.trim(),
+                  'notes': notes.text.trim(),
+                });
+              } on ApiException catch (e) {
+                if (context.mounted) {
+                  setState(() => sending = false);
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+                }
+                return;
+              }
+            }
+            if (!context.mounted) return;
             await showDialog<void>(
               context: context,
               builder: (c) => AlertDialog(
@@ -98,16 +127,27 @@ String statusLabel(RequestStatus s) => switch (s) {
       RequestStatus.declined => i18n.t('status_declined'),
     };
 
-class MyRequestsScreen extends StatelessWidget {
+class MyRequestsScreen extends StatefulWidget {
   final CareRepository repo;
   const MyRequestsScreen({super.key, required this.repo});
+  @override
+  State<MyRequestsScreen> createState() => _MyRequestsScreenState();
+}
+
+class _MyRequestsScreenState extends State<MyRequestsScreen> {
+  late Future<List<ServiceRequest>> _f = widget.repo.myRequests();
+  void _reload() => setState(() => _f = widget.repo.myRequests());
 
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return FutureBuilder<List<ServiceRequest>>(
-      future: repo.myRequests(),
+      future: _f,
       builder: (context, snap) {
+        if (snap.hasError) {
+          final e = snap.error;
+          return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(e is ApiException ? e.message : '$e', textAlign: TextAlign.center)));
+        }
         final reqs = snap.data ?? const <ServiceRequest>[];
         if (snap.hasData && reqs.isEmpty) {
           return Center(child: Text(i18n.t('empty_requests')));
@@ -130,8 +170,10 @@ class MyRequestsScreen extends StatelessWidget {
                   backgroundColor: statusColor(r.status),
                   padding: EdgeInsets.zero,
                 ),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => RequestDetailScreen(request: r))),
+                onTap: () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => RequestDetailScreen(request: r)));
+                  if (mounted) _reload();
+                },
               ),
             );
           },
@@ -144,6 +186,16 @@ class MyRequestsScreen extends StatelessWidget {
 class RequestDetailScreen extends StatelessWidget {
   final ServiceRequest request;
   const RequestDetailScreen({super.key, required this.request});
+
+  Future<void> _respond(BuildContext context, bool accept) async {
+    try {
+      await appRepo.respondToQuote(request.id, accept);
+    } on ApiException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    if (context.mounted) Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -178,12 +230,12 @@ class RequestDetailScreen extends StatelessWidget {
           Row(children: [
             Expanded(
               child: ElevatedButton.icon(
-                  onPressed: () {}, icon: const Icon(Icons.check), label: Text(i18n.t('accept'))),
+                  onPressed: () => _respond(context, true), icon: const Icon(Icons.check), label: Text(i18n.t('accept'))),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () {},
+                onPressed: () => _respond(context, false),
                 icon: const Icon(Icons.close, color: Brand.heartRed),
                 label: Text(i18n.t('decline'), style: const TextStyle(color: Brand.heartRed)),
                 style: OutlinedButton.styleFrom(

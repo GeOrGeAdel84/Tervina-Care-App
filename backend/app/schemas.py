@@ -1,0 +1,224 @@
+from datetime import datetime
+from typing import List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from .models import PERMISSIONS
+from .security import normalize_phone
+
+Perm = Literal["change_status", "cancel", "returns", "delete"]
+
+
+class _Phone(BaseModel):
+    @staticmethod
+    def _norm(v: str) -> str:
+        try:
+            return normalize_phone(v)
+        except ValueError:
+            raise ValueError("رقم الموبايل غير صحيح / invalid mobile number")
+
+
+# ---- auth ----
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    phone: str
+    password: str = Field(min_length=6, max_length=128)
+
+    @field_validator("phone")
+    @classmethod
+    def _p(cls, v):
+        return _Phone._norm(v)
+
+
+class LoginIn(BaseModel):
+    phone: str
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("phone")
+    @classmethod
+    def _p(cls, v):
+        return _Phone._norm(v)
+
+
+class CustomerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    phone: str
+
+
+class TokenOut(BaseModel):
+    token: str
+    customer: CustomerOut
+
+
+class StaffLoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=60)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class StaffChallengeOut(BaseModel):
+    challenge_id: str
+    otp_mode: str
+    expires_in_seconds: int
+    dev_hint: Optional[str] = None
+
+
+class OtpVerifyIn(BaseModel):
+    challenge_id: str
+    code: str = Field(min_length=4, max_length=12)
+
+
+class StaffOut(BaseModel):
+    id: int
+    username: str
+    name: str
+    is_super: bool
+    female: bool
+    active: bool
+    permissions: List[str]
+
+
+class StaffTokenOut(BaseModel):
+    token: str
+    staff: StaffOut
+
+
+# ---- catalog ----
+class CategoryOut(BaseModel):
+    id: str
+    name_ar: str
+    name_en: str
+    desc_ar: str
+    desc_en: str
+    icon: str
+    image: str
+
+
+class ServiceOut(BaseModel):
+    id: str
+    category_id: str
+    name_ar: str
+    name_en: str
+    desc_ar: str
+    desc_en: str
+    image: str
+
+
+# ---- requests ----
+class RequestIn(BaseModel):
+    service_id: str = Field(min_length=1, max_length=40)
+    patient_name: str = Field(min_length=2, max_length=160)
+    phone: str
+    address: str = Field(min_length=3, max_length=1000)
+    landmark: str = Field(default="", max_length=255)
+    symptoms: str = Field(default="", max_length=2000)
+    notes: str = Field(default="", max_length=2000)
+    preferred_time: str = Field(default="", max_length=120)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
+
+    @field_validator("phone")
+    @classmethod
+    def _p(cls, v):
+        return _Phone._norm(v)
+
+
+class QuoteOut(BaseModel):
+    id: int
+    price: float
+    visit_time: str
+    note: str
+    state: str
+    created_at: datetime
+
+
+class RequestOut(BaseModel):
+    id: str  # the public reference, e.g. A-1042
+    service_id: str
+    service_name_ar: str
+    service_name_en: str
+    category_id: str
+    patient_name: str
+    phone: str
+    address: str
+    landmark: str
+    symptoms: str
+    notes: str
+    preferred_time: str
+    status: str
+    price: Optional[float]
+    visit_time: Optional[str]
+    paid_online: bool
+    cancel_reason: Optional[str]
+    refund_state: str
+    refund_amount: Optional[float]
+    refund_reason: Optional[str]
+    created_at: datetime
+    updated_at: datetime
+    quotes: List[QuoteOut] = []
+
+
+class AdminRequestOut(RequestOut):
+    customer_id: int
+    customer_name: str
+    lat: Optional[float]
+    lng: Optional[float]
+    deleted: bool
+
+
+class QuoteRespondIn(BaseModel):
+    accept: bool
+
+
+class QuoteIn(BaseModel):
+    price: float = Field(gt=0, le=1_000_000)
+    visit_time: str = Field(min_length=1, max_length=120)
+    note: str = Field(default="", max_length=255)
+
+
+class StatusIn(BaseModel):
+    status: Literal["confirmed", "on_way", "done"]
+    # Optional, used by staff when confirming directly (phone agreement) or recording online payment.
+    price: Optional[float] = Field(default=None, gt=0, le=1_000_000)
+    visit_time: Optional[str] = Field(default=None, max_length=120)
+    paid_online: Optional[bool] = None
+
+
+class CancelIn(BaseModel):
+    reason: str = Field(min_length=2, max_length=255)
+
+
+class RefundIn(BaseModel):
+    action: Literal["request", "refund"]
+    amount: float = Field(gt=0, le=1_000_000)
+    reason: str = Field(min_length=2, max_length=255)
+
+
+# ---- staff management (super admin) ----
+class StaffCreateIn(BaseModel):
+    username: str = Field(min_length=3, max_length=60, pattern=r"^[A-Za-z0-9._-]+$")
+    name: str = Field(min_length=2, max_length=160)
+    password: str = Field(min_length=8, max_length=128)
+    female: bool = False
+    permissions: List[Perm] = []
+
+
+class StaffUpdateIn(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    female: Optional[bool] = None
+    active: Optional[bool] = None
+    permissions: Optional[List[Perm]] = None
+    password: Optional[str] = Field(default=None, min_length=8, max_length=128)
+
+
+class StaffCreatedOut(StaffOut):
+    otp_provisioning_uri: Optional[str] = None
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+assert set(PERMISSIONS) == {"change_status", "cancel", "returns", "delete"}

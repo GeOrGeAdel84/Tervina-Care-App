@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'config/api_config.dart';
+import 'data/admin_sync.dart';
+import 'data/api_client.dart';
 import 'data/staff.dart';
 
 enum Role { guest, patient, admin }
@@ -36,6 +39,10 @@ class Session extends ChangeNotifier {
   void refresh() => notifyListeners();
 
   void logout() {
+    if (useRealApi) {
+      api.token = null;
+      clearAdminData();
+    }
     role = Role.guest;
     staff = null;
     name = '';

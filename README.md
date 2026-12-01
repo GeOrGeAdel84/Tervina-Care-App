@@ -8,7 +8,8 @@ Home healthcare and private nursing app (El-Zeitoun, Cairo). Flutter patient app
 
 ```
 app/          Flutter patient app (Arabic first, RTL, English toggle, dark mode)
-api/          FastAPI backend skeleton (MySQL in production, SQLite locally)
+api/          Old phase-0 FastAPI skeleton (superseded by backend/)
+backend/      Phase 2 backend: FastAPI + MySQL 8, see backend/README.md
 screenshots/  Rendered screenshots of every screen (light + dark home)
 ```
 
@@ -57,3 +58,7 @@ Seeds the five real services on first run.
 - Location pin and photo upload are UI placeholders until maps and storage land.
 - Safety line shown in-app: the app organises medical service requests and
   gives no automated diagnosis; emergencies call 123.
+
+## Phase 2 backend and the app
+
+See `backend/README.md`. The app runs in demo mode by default; real mode: `--dart-define=API_MODE=real --dart-define=API_BASE_URL=http://localhost:8000`.

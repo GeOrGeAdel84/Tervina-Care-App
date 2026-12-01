@@ -2,19 +2,22 @@ import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../i18n.dart';
 import '../session.dart';
+import '../config/api_config.dart';
+import '../data/api_client.dart';
+import '../data/auth.dart';
 import 'admin.dart';
 import '../data/staff.dart';
 import 'avatar.dart';
 import 'flow.dart';
 
 /// Order entry point: guests register (mock) first, members go straight to the form.
-void startOrder(BuildContext context, String serviceName) {
+void startOrder(BuildContext context, String serviceName, {String serviceId = ''}) {
   Navigator.push(
     context,
     MaterialPageRoute(
       builder: (_) => session.isGuest
-          ? RegisterToOrderScreen(serviceName: serviceName)
-          : RequestFormScreen(serviceName: serviceName),
+          ? RegisterToOrderScreen(serviceName: serviceName, serviceId: serviceId)
+          : RequestFormScreen(serviceName: serviceName, serviceId: serviceId),
     ),
   );
 }
@@ -237,6 +240,36 @@ class _SignInScreenState extends State<SignInScreen> {
   bool get isPhone => RegExp(r'^[0-9٠-٩+\s]+$').hasMatch(id.text.trim());
   bool get isStaff => id.text.trim().isNotEmpty && !isPhone;
 
+  Future<void> _realSignIn() async {
+    final ar = i18n.isAr;
+    try {
+      if (isStaff) {
+        final ch = await apiAuth.startStaffLogin(id.text.trim(), pass.text);
+        if (!mounted) return;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => OtpScreen(
+              subtitle: ar ? 'اكتب كود التحقق' : 'Enter your verification code',
+              phone: id.text.trim(),
+              onVerify: (code) => apiAuth.verifyStaffOtp(ch, code),
+              onDone: () {
+                Navigator.popUntil(context, (r) => r.isFirst);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen()));
+              },
+            ),
+          ),
+        );
+      } else {
+        await apiAuth.loginCustomer(phone: id.text.trim(), password: pass.text);
+        if (!mounted) return;
+        Navigator.popUntil(context, (r) => r.isFirst);
+      }
+    } on ApiException catch (e) {
+      if (mounted) _toast(context, e.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
@@ -273,7 +306,11 @@ class _SignInScreenState extends State<SignInScreen> {
           ElevatedButton(
             onPressed: id.text.trim().isEmpty || pass.text.isEmpty
                 ? null
-                : () {
+                : () async {
+                    if (useRealApi) {
+                      await _realSignIn();
+                      return;
+                    }
                     if (isStaff) {
                       final u = findStaff(id.text, pass.text);
                       if (u == null || !u.active) {
@@ -310,7 +347,7 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          _previewNote(context, 'نسخة معاينة للتصميم، ومفيش حاجة بتتسجل. العميل: أي رقم وكلمة مرور. الإدارة: admin / 123456 ثم الكود 1234 (مدير النظام). حسابات تانية: mona و ahmed بنفس كلمة المرور.',
+          if (!useRealApi) _previewNote(context, 'نسخة معاينة للتصميم، ومفيش حاجة بتتسجل. العميل: أي رقم وكلمة مرور. الإدارة: admin / 123456 ثم الكود 1234 (مدير النظام). حسابات تانية: mona و ahmed بنفس كلمة المرور.',
               'Design preview, nothing is stored. Customer: any number and password. Admin: admin / 123456 then code 1234 (super admin). Other demo staff: mona and ahmed with the same password.'),
         ]),
       ),
@@ -323,7 +360,8 @@ class OtpScreen extends StatefulWidget {
   final String? subtitle;
   final VoidCallback onDone;
   final String? expected;
-  const OtpScreen({super.key, required this.phone, required this.onDone, this.subtitle, this.expected});
+  final Future<void> Function(String code)? onVerify; // real backend check
+  const OtpScreen({super.key, required this.phone, required this.onDone, this.subtitle, this.expected, this.onVerify});
   @override
   State<OtpScreen> createState() => _OtpScreenState();
 }
@@ -354,14 +392,24 @@ class _OtpScreenState extends State<OtpScreen> {
               controller: code,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
-              maxLength: 4,
+              maxLength: widget.onVerify != null ? 8 : 4,
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 18),
               decoration: const InputDecoration(counterText: '', hintText: '• • • •'),
             ),
           ),
           const SizedBox(height: 12),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              if (widget.onVerify != null) {
+                try {
+                  await widget.onVerify!(code.text.trim());
+                } on ApiException catch (e) {
+                  if (context.mounted) _toast(context, e.message);
+                  return;
+                }
+                widget.onDone();
+                return;
+              }
               if (widget.expected != null && code.text.trim() != widget.expected) {
                 _toast(context, ar ? 'الكود غير صحيح' : 'Wrong code');
                 return;
@@ -372,7 +420,7 @@ class _OtpScreenState extends State<OtpScreen> {
           ),
           Center(child: TextButton(onPressed: () {}, child: Text(ar ? 'إعادة إرسال الكود' : 'Resend code'))),
           const SizedBox(height: 8),
-          _previewNote(context, widget.expected != null ? 'نسخة معاينة: كود التجربة $demoOtp' : 'نسخة معاينة: أي كود بيتقبل.', widget.expected != null ? 'Design preview: demo code is $demoOtp' : 'Design preview: any code is accepted.'),
+          if (widget.onVerify == null) _previewNote(context, widget.expected != null ? 'نسخة معاينة: كود التجربة $demoOtp' : 'نسخة معاينة: أي كود بيتقبل.', widget.expected != null ? 'Design preview: demo code is $demoOtp' : 'Design preview: any code is accepted.'),
         ]),
       ),
     );
@@ -383,7 +431,8 @@ class _OtpScreenState extends State<OtpScreen> {
 
 class RegisterToOrderScreen extends StatefulWidget {
   final String serviceName;
-  const RegisterToOrderScreen({super.key, this.serviceName = ''});
+  final String serviceId;
+  const RegisterToOrderScreen({super.key, this.serviceName = '', this.serviceId = ''});
   @override
   State<RegisterToOrderScreen> createState() => _RegisterToOrderScreenState();
 }
@@ -434,7 +483,9 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: ar ? 'كلمة المرور' : 'Password',
-              helperText: ar ? 'أي كلمة مرور، ممكن تكون رقم موبايلك' : 'Any password, it can be your mobile number',
+              helperText: useRealApi
+                  ? (ar ? '٦ حروف أو أرقام على الأقل' : 'At least 6 characters')
+                  : (ar ? 'أي كلمة مرور، ممكن تكون رقم موبايلك' : 'Any password, it can be your mobile number'),
               prefixIcon: const Icon(Icons.lock),
               suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => hide = !hide)),
             ),
@@ -443,12 +494,22 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
           ElevatedButton(
             onPressed: !ok
                 ? null
-                : () {
-                    session.loginPatient(phoneNumber: phone.text.trim(), fullName: name.text.trim());
+                : () async {
+                    if (useRealApi) {
+                      try {
+                        await apiAuth.registerCustomer(name: name.text.trim(), phone: phone.text.trim(), password: pass.text);
+                      } on ApiException catch (e) {
+                        if (context.mounted) _toast(context, e.message);
+                        return;
+                      }
+                      if (!context.mounted) return;
+                    } else {
+                      session.loginPatient(phoneNumber: phone.text.trim(), fullName: name.text.trim());
+                    }
                     if (ordering) {
                       Navigator.pushAndRemoveUntil(
                         context,
-                        MaterialPageRoute(builder: (_) => RequestFormScreen(serviceName: widget.serviceName)),
+                        MaterialPageRoute(builder: (_) => RequestFormScreen(serviceName: widget.serviceName, serviceId: widget.serviceId)),
                         (r) => r.isFirst,
                       );
                     } else {
@@ -458,7 +519,7 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
             child: Text(ordering ? (ar ? 'تسجيل ومتابعة الطلب' : 'Register and continue') : (ar ? 'تسجيل' : 'Register')),
           ),
           const SizedBox(height: 16),
-          _previewNote(context, 'نسخة معاينة للتصميم: مفيش حاجة بتتسجل.', 'Design preview: nothing is stored.'),
+          if (!useRealApi) _previewNote(context, 'نسخة معاينة للتصميم: مفيش حاجة بتتسجل.', 'Design preview: nothing is stored.'),
         ]),
       ),
     );

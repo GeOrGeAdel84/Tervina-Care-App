@@ -1,0 +1,89 @@
+"""Settings, read from environment variables or a local .env file.
+
+Nothing secret lives in the repo. Copy .env.example to .env and fill it in.
+"""
+from functools import lru_cache
+from typing import List, Optional
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: str = "dev"  # dev | production
+
+    # Database. Either one full URL, or the separate DB_* parts (easier when the
+    # password has special characters, no URL-encoding needed).
+    database_url: Optional[str] = None
+    db_host: str = "127.0.0.1"
+    db_port: int = 3306
+    db_name: str = "tervina"
+    db_user: str = "root"
+    db_password: str = ""
+    auto_create_tables: bool = False  # keep False with MySQL: run sql/schema.sql instead
+
+    # Auth
+    jwt_secret: str = ""
+    customer_token_hours: int = 24 * 30
+    staff_token_hours: int = 12
+    otp_mode: str = "dev"  # dev (fixed code, for testing) | totp (authenticator app)
+    dev_otp: str = "123456"
+    otp_ttl_minutes: int = 5
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
+
+    # First super admin, created by `python -m app.seed`
+    superadmin_username: str = "admin"
+    superadmin_password: str = ""
+    superadmin_name: str = "مدير النظام"
+
+    cors_origins: str = "*"  # comma separated list, or *
+
+    @field_validator("app_env", "otp_mode")
+    @classmethod
+    def _lower(cls, v: str) -> str:
+        return v.strip().lower()
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+    @property
+    def cors_list(self) -> List[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def sqlalchemy_url(self):
+        if self.database_url:
+            return self.database_url
+        return URL.create(
+            "mysql+pymysql",
+            username=self.db_user,
+            password=self.db_password or None,
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+            query={"charset": "utf8mb4"},
+        )
+
+    def check(self) -> None:
+        """Fail fast on unsafe configuration."""
+        if len(self.jwt_secret) < 32:
+            raise RuntimeError(
+                "JWT_SECRET is missing or too short (need 32+ characters). "
+                "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+            )
+        if self.otp_mode not in ("dev", "totp"):
+            raise RuntimeError("OTP_MODE must be 'dev' or 'totp'")
+        if self.is_production and self.otp_mode == "dev":
+            raise RuntimeError("OTP_MODE=dev is not allowed when APP_ENV=production. Use totp.")
+        if self.is_production and self.cors_origins.strip() == "*":
+            raise RuntimeError("Set CORS_ORIGINS to your real app origins when APP_ENV=production.")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

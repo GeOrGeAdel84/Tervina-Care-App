@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
+import '../config/api_config.dart';
+import '../data/admin_sync.dart';
 import '../data/staff.dart';
 import '../i18n.dart';
 import '../session.dart';
@@ -98,7 +100,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
   late Set<Perm> perms = {...?widget.user?.perms};
 
   bool get isNew => widget.user == null;
-  bool get isSelf => widget.user != null && identical(widget.user, session.staff);
+  bool get isSelf => widget.user != null && session.staff != null && widget.user!.username == session.staff!.username;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +137,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
           child: Column(children: [
             SwitchListTile(
               value: isSuper,
-              onChanged: isSelf ? null : (v) => setState(() => isSuper = v),
+              onChanged: (isSelf || useRealApi) ? null : (v) => setState(() => isSuper = v),
               title: Text(ar ? 'مدير النظام' : 'Super admin', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(ar ? 'كل الصلاحيات، وإدارة المستخدمين' : 'All permissions and user management'),
             ),
@@ -160,7 +162,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
         ElevatedButton(
           onPressed: name.text.trim().isEmpty && isNew
               ? null
-              : () {
+              : () async {
                   final uname = username.text.trim();
                   if (uname.isEmpty || (isNew && pass.text.isEmpty)) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ar ? 'اكتب اسم المستخدم وكلمة المرور' : 'Enter a username and password')));
@@ -169,6 +171,18 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
                   final clash = staffUsers.any((x) => x != widget.user && x.username.toLowerCase() == uname.toLowerCase());
                   if (clash) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ar ? 'اسم المستخدم موجود بالفعل' : 'Username already exists')));
+                    return;
+                  }
+                  if (useRealApi) {
+                    try {
+                      await apiSaveStaff(widget.user,
+                          username: uname, name: name.text.trim(), password: pass.text, female: female, active: active, perms: perms);
+                    } catch (e) {
+                      if (context.mounted) showApiError(context, e);
+                      return;
+                    }
+                    session.refresh();
+                    if (context.mounted) Navigator.pop(context);
                     return;
                   }
                   final u = widget.user ?? StaffUser(name: '', username: '');
@@ -201,7 +215,16 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
                 ),
               );
               if (ok == true) {
-                staffUsers.remove(widget.user);
+                if (useRealApi) {
+                  try {
+                    await apiDeleteStaff(widget.user!);
+                  } catch (e) {
+                    if (context.mounted) showApiError(context, e);
+                    return;
+                  }
+                } else {
+                  staffUsers.remove(widget.user);
+                }
                 if (context.mounted) Navigator.pop(context);
               }
             },
@@ -211,7 +234,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
           ),
         ],
         const SizedBox(height: 8),
-        Text(ar ? 'نسخة معاينة: الحفظ في الذاكرة فقط.' : 'Design preview: changes live in memory only.',
+        if (!useRealApi) Text(ar ? 'نسخة معاينة: الحفظ في الذاكرة فقط.' : 'Design preview: changes live in memory only.',
             textAlign: TextAlign.center, style: TextStyle(color: Brand.subtext(context), fontSize: 12)),
       ]),
     );

@@ -1,0 +1,203 @@
+-- Tervina Care: full MySQL 8 schema + seed catalog. GENERATED from sql/migrations/*.sql
+-- (python scripts/build_schema.py). Run once on an empty database:
+--   CREATE DATABASE tervina CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+--   USE tervina;  then run this file.
+-- It contains no passwords. The first super admin is created by `python -m app.seed`.
+
+-- 001_init: core schema for Tervina Care (MySQL 8, utf8mb4).
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version     VARCHAR(100) NOT NULL PRIMARY KEY,
+  applied_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE customers (
+  id             INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  phone          VARCHAR(20)  NOT NULL,
+  name           VARCHAR(160) NOT NULL DEFAULT '',
+  password_hash  VARCHAR(255) NOT NULL,
+  active         TINYINT(1)   NOT NULL DEFAULT 1,
+  failed_logins  INT          NOT NULL DEFAULT 0,
+  locked_until   DATETIME NULL,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_login_at  DATETIME NULL,
+  UNIQUE KEY uq_customers_phone (phone)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE staff_users (
+  id             INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  username       VARCHAR(60)  NOT NULL,
+  name           VARCHAR(160) NOT NULL DEFAULT '',
+  password_hash  VARCHAR(255) NOT NULL,
+  is_super       TINYINT(1)   NOT NULL DEFAULT 0,
+  female         TINYINT(1)   NOT NULL DEFAULT 0,
+  active         TINYINT(1)   NOT NULL DEFAULT 1,
+  otp_secret     VARCHAR(64) NULL,
+  failed_logins  INT          NOT NULL DEFAULT 0,
+  locked_until   DATETIME NULL,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_login_at  DATETIME NULL,
+  UNIQUE KEY uq_staff_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Per-user permissions: change_status, cancel, returns, delete. Super admins have all of them.
+CREATE TABLE staff_permissions (
+  staff_id    INT NOT NULL,
+  permission  VARCHAR(40) NOT NULL,
+  PRIMARY KEY (staff_id, permission),
+  CONSTRAINT fk_perm_staff FOREIGN KEY (staff_id) REFERENCES staff_users(id) ON DELETE CASCADE,
+  CONSTRAINT ck_perm_name CHECK (permission IN ('change_status','cancel','returns','delete'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE otp_challenges (
+  id          VARCHAR(64) NOT NULL PRIMARY KEY,
+  staff_id    INT NOT NULL,
+  code_hash   VARCHAR(255) NULL,
+  expires_at  DATETIME NOT NULL,
+  attempts    INT NOT NULL DEFAULT 0,
+  used        TINYINT(1) NOT NULL DEFAULT 0,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_otp_staff (staff_id),
+  CONSTRAINT fk_otp_staff FOREIGN KEY (staff_id) REFERENCES staff_users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE categories (
+  id          INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  code        VARCHAR(40)  NOT NULL,
+  name_ar     VARCHAR(160) NOT NULL,
+  name_en     VARCHAR(160) NOT NULL,
+  desc_ar     TEXT NOT NULL,
+  desc_en     TEXT NOT NULL,
+  icon        VARCHAR(60)  NOT NULL DEFAULT 'medical_services',
+  image       VARCHAR(255) NOT NULL DEFAULT '',
+  sort_order  INT NOT NULL DEFAULT 0,
+  active      TINYINT(1) NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_categories_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE services (
+  id           INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  code         VARCHAR(40)  NOT NULL,
+  category_id  INT NOT NULL,
+  name_ar      VARCHAR(200) NOT NULL,
+  name_en      VARCHAR(200) NOT NULL,
+  desc_ar      TEXT NOT NULL,
+  desc_en      TEXT NOT NULL,
+  image        VARCHAR(255) NOT NULL DEFAULT '',
+  sort_order   INT NOT NULL DEFAULT 0,
+  active       TINYINT(1) NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_services_code (code),
+  KEY ix_services_category (category_id),
+  CONSTRAINT fk_services_category FOREIGN KEY (category_id) REFERENCES categories(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- status: new -> quoted -> confirmed -> on_way -> done ; side exits: declined (customer), cancelled (staff)
+CREATE TABLE requests (
+  id              INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  ref             VARCHAR(20) NULL,
+  customer_id     INT NOT NULL,
+  service_id      INT NOT NULL,
+  patient_name    VARCHAR(160) NOT NULL,
+  phone           VARCHAR(20)  NOT NULL,
+  address         TEXT NOT NULL,
+  landmark        VARCHAR(255) NOT NULL DEFAULT '',
+  lat             DECIMAL(10,7) NULL,
+  lng             DECIMAL(10,7) NULL,
+  symptoms        TEXT NOT NULL,
+  notes           TEXT NOT NULL,
+  preferred_time  VARCHAR(120) NOT NULL DEFAULT '',
+  status          VARCHAR(20) NOT NULL DEFAULT 'new',
+  price           DECIMAL(10,2) NULL,
+  visit_time      VARCHAR(120) NULL,
+  paid_online     TINYINT(1) NOT NULL DEFAULT 0,
+  cancel_reason   VARCHAR(255) NULL,
+  refund_state    VARCHAR(20) NOT NULL DEFAULT 'none',
+  refund_amount   DECIMAL(10,2) NULL,
+  refund_reason   VARCHAR(255) NULL,
+  deleted_at      DATETIME NULL,
+  created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_requests_ref (ref),
+  KEY ix_requests_customer (customer_id),
+  KEY ix_requests_service (service_id),
+  KEY ix_requests_status (status),
+  CONSTRAINT fk_requests_customer FOREIGN KEY (customer_id) REFERENCES customers(id),
+  CONSTRAINT fk_requests_service FOREIGN KEY (service_id) REFERENCES services(id),
+  CONSTRAINT ck_requests_status CHECK (status IN ('new','quoted','confirmed','on_way','done','declined','cancelled')),
+  CONSTRAINT ck_requests_refund CHECK (refund_state IN ('none','requested','refunded'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Every price offer. The latest one with state 'offered' is the live quote.
+CREATE TABLE quotes (
+  id          INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  request_id  INT NOT NULL,
+  price       DECIMAL(10,2) NOT NULL,
+  visit_time  VARCHAR(120) NOT NULL DEFAULT '',
+  note        VARCHAR(255) NOT NULL DEFAULT '',
+  state       VARCHAR(20) NOT NULL DEFAULT 'offered',
+  created_by  INT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_quotes_request (request_id),
+  CONSTRAINT fk_quotes_request FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE,
+  CONSTRAINT fk_quotes_staff FOREIGN KEY (created_by) REFERENCES staff_users(id) ON DELETE SET NULL,
+  CONSTRAINT ck_quotes_state CHECK (state IN ('offered','accepted','declined','superseded'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Audit trail: who did what to a request, and when.
+CREATE TABLE request_events (
+  id          INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  request_id  INT NOT NULL,
+  actor_type  VARCHAR(20) NOT NULL,
+  actor_id    INT NULL,
+  action      VARCHAR(40) NOT NULL,
+  details     JSON NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_events_request (request_id),
+  CONSTRAINT fk_events_request FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO schema_migrations (version) VALUES ('001_init');
+
+
+-- 002_seed_catalog: the nine service categories and 27 services from the app.
+-- Safe to re-run: existing codes are left alone.
+
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('gp','طبيب ممارس عام','General practitioner','كشف منزلي بطبيب ممارس عام','Home visit by a general practitioner','medical_information','assets/images/ai/cat_gp.jpg',0);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('specialists','طبيب أخصائي أو استشاري','Specialist or consultant','كشف منزلي بطبيب أخصائي أو استشاري','Home visit by a specialist or consultant','local_hospital','assets/images/ai/cat_specialists.jpg',1);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('nursing','تمريض منزلي خاص','Private home nursing','تمريض محترف في البيت، زيارة أو إقامة','Professional nursing at home, visits or stays','medical_services','assets/images/ai/cat_nursing.jpg',2);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('elderly','رعاية المرضى وكبار السن','Patient and elderly care','خدمات الرعاية التمريضية للمرضى وكبار السن','Nursing care for patients and seniors','elderly','assets/images/ai/cat_elderly.jpg',3);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('radiology','الأشعة','Radiology','X-ray، سونار، إيكو، دوبلر','X-ray, ultrasound, echo, Doppler','radar','assets/images/ai/cat_radiology.jpg',4);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('homeexams','الفحوصات المنزلية','Home examinations','رسم قلب في المنزل','ECG at home','home_work','assets/images/ai/cat_homeexams.jpg',5);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('lab','المعمل والتحاليل','Lab and tests','سحب تحاليل وعينات من المنزل','Lab tests and samples collected at home','science','assets/images/ai/cat_lab.jpg',6);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('physio','العلاج الطبيعي','Physiotherapy','جلسات علاج طبيعي وتأهيل حركي','Physiotherapy and mobility rehabilitation sessions','accessibility_new','assets/images/ai/cat_physio.jpg',7);
+INSERT IGNORE INTO categories (code,name_ar,name_en,desc_ar,desc_en,icon,image,sort_order) VALUES ('equipment','الأجهزة الطبية','Medical equipment','شراء أو تأجير الأجهزة الطبية','Buy or rent medical equipment','monitor_heart','assets/images/ai/cat_equipment.jpg',8);
+
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'n1',id,'الحقن والمحاليل','Injections and IV fluids','تركيب كانيولا، محلول وريدي، حقن عضلي ووريدي، اختبار حساسية','Cannula placement, IV fluids, intramuscular and intravenous injections, allergy tests','assets/images/ai/n1.jpg',1 FROM categories WHERE code='nursing';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'n2',id,'الجروح والغرز','Wounds and stitches','غيار، فك غرز، غيارات القدم السكري، تنظيف بجهاز الفاكيوم','Dressings, stitch removal, diabetic foot dressings, vacuum-device cleaning','assets/images/ai/n2.jpg',2 FROM categories WHERE code='nursing';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'n3',id,'تمريض الأطفال','Pediatric nursing','تشفيط البلغم، تنظيف الأنف','Phlegm suction, nasal cleaning','assets/images/ai/n3.jpg',3 FROM categories WHERE code='nursing';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'n4',id,'تركيب القسطرة البولية','Urinary catheter placement','تحت إشراف طبيب متخصص','Under the supervision of a specialist doctor','assets/images/ai/n4.jpg',4 FROM categories WHERE code='nursing';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'n5',id,'خدمات تمريضية أخرى','Other nursing services','تشفيط، تغيير أنبوبة التغذية، جلسة نيبوليزر، جلسة أكسجين، مساج ليمفاوي','Suction, feeding tube change, nebulizer session, oxygen session, lymphatic massage','assets/images/ai/n5.jpg',5 FROM categories WHERE code='nursing';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'g1',id,'كشف منزلي','Home visit','طلب كشف منزلي بطبيب ممارس عام','Request a home visit by a general practitioner','assets/images/ai/g1.jpg',1 FROM categories WHERE code='gp';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'el1',id,'الرعاية التمريضية للمرضى وكبار السن','Nursing care for patients and seniors','رعاية تمريضية للمرضى وكبار السن في البيت','Nursing care for patients and seniors at home','assets/images/ai/el1.jpg',1 FROM categories WHERE code='elderly';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'l1',id,'سحب تحاليل وعينات من المنزل','Home lab sampling','سحب التحاليل والعينات من المنزل','Lab tests and samples collected at home','assets/images/ai/l1.jpg',1 FROM categories WHERE code='lab';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'p1',id,'جلسات علاج طبيعي وتأهيل حركي','Physiotherapy and rehab sessions','جلسات علاج طبيعي وتأهيل حركي في البيت','Physiotherapy and mobility rehab sessions at home','assets/images/ai/p1.jpg',1 FROM categories WHERE code='physio';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's1',id,'باطنة عامة','General internal medicine','طلب كشف منزلي','Request a home visit','assets/images/ai/s1.jpg',1 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's2',id,'جراحة عامة','General surgery','طلب كشف منزلي','Request a home visit','assets/images/ai/s2.jpg',2 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's3',id,'نساء وتوليد','Obstetrics and gynecology','طلب كشف منزلي','Request a home visit','assets/images/ai/s3.jpg',3 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's4',id,'أطفال','Pediatrics','طلب كشف منزلي','Request a home visit','assets/images/ai/s4.jpg',4 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's5',id,'عظام','Orthopedics','طلب كشف منزلي','Request a home visit','assets/images/ai/s5.jpg',5 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's6',id,'القلب والأوعية الدموية','Cardiology','طلب كشف منزلي','Request a home visit','assets/images/ai/s6.jpg',6 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's7',id,'صدر','Chest','طلب كشف منزلي','Request a home visit','assets/images/ai/s7.jpg',7 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's8',id,'جراحة مخ وأعصاب','Neurosurgery','طلب كشف منزلي','Request a home visit','assets/images/ai/s8.jpg',8 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's9',id,'جراحة المسالك البولية','Urology surgery','طلب كشف منزلي','Request a home visit','assets/images/ai/s9.jpg',9 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's10',id,'جلدية','Dermatology','طلب كشف منزلي','Request a home visit','assets/images/ai/s10.jpg',10 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 's11',id,'أنف وأذن وحنجرة','Ear, nose and throat','طلب كشف منزلي','Request a home visit','assets/images/ai/s11.jpg',11 FROM categories WHERE code='specialists';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'r1',id,'X-ray','X-ray','طلب الخدمة في المنزل','Request this service at home','assets/images/ai/r1.jpg',1 FROM categories WHERE code='radiology';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'r2',id,'سونار','Ultrasound','طلب الخدمة في المنزل','Request this service at home','assets/images/ai/r2.jpg',2 FROM categories WHERE code='radiology';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'r3',id,'دوبلر','Doppler','طلب الخدمة في المنزل','Request this service at home','assets/images/ai/r3.jpg',3 FROM categories WHERE code='radiology';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'r4',id,'إيكو','Echo','طلب الخدمة في المنزل','Request this service at home','assets/images/ai/r4.jpg',4 FROM categories WHERE code='radiology';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'x2',id,'رسم قلب منزلي','Home ECG','طلب الفحص في المنزل','Request this exam at home','assets/images/ai/x2.jpg',1 FROM categories WHERE code='homeexams';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'q1',id,'شراء','Buy','الأصناف والأسعار تُضاف قريبًا','Items and prices coming soon','assets/images/ai/q1.jpg',1 FROM categories WHERE code='equipment';
+INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'q2',id,'تأجير','Rent','الأصناف والأسعار تُضاف قريبًا','Items and prices coming soon','assets/images/ai/q2.jpg',2 FROM categories WHERE code='equipment';
+
+INSERT IGNORE INTO schema_migrations (version) VALUES ('002_seed_catalog');

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'api_client.dart';
 
 class ServiceCategory {
   final String id, nameAr, nameEn, descAr, descEn;
@@ -48,29 +49,102 @@ abstract class CareRepository {
   Future<bool> verifyLoginCode(String phone, String code);
 }
 
-/// Stub for the FastAPI backend (api/ folder). Not wired yet on purpose:
-/// base URL and auth token land here in the next phase.
+/// The repository the screens use for requests. Set once in main().
+CareRepository appRepo = MockCareRepository();
+
+const _iconByName = <String, IconData>{
+  'medical_information': Icons.medical_information,
+  'local_hospital': Icons.local_hospital,
+  'medical_services': Icons.medical_services,
+  'elderly': Icons.elderly,
+  'radar': Icons.radar,
+  'home_work': Icons.home_work,
+  'science': Icons.science,
+  'accessibility_new': Icons.accessibility_new,
+  'monitor_heart': Icons.monitor_heart,
+};
+
+RequestStatus _statusFromApi(String s) => switch (s) {
+      'new' => RequestStatus.review,
+      'quoted' => RequestStatus.quoted,
+      'confirmed' || 'on_way' => RequestStatus.accepted,
+      'done' => RequestStatus.done,
+      _ => RequestStatus.declined, // declined by the customer, cancelled by staff
+    };
+
+/// Talks to the FastAPI backend (backend/ folder). Turn on with API_MODE=real.
 class ApiCareRepository implements CareRepository {
   final String baseUrl;
-  ApiCareRepository(this.baseUrl);
+  ApiCareRepository(this.baseUrl) {
+    api.baseUrl = baseUrl;
+  }
+
+  ServiceItem _service(Map j) => ServiceItem(j['id'] as String, j['category_id'] as String, j['name_ar'] as String,
+      j['name_en'] as String, j['desc_ar'] as String, j['desc_en'] as String, (j['image'] as String).isEmpty ? null : j['image'] as String);
+
   @override
-  Future<List<ServiceCategory>> categories() => throw UnimplementedError('GET $baseUrl/api/categories');
+  Future<List<ServiceCategory>> categories() async {
+    final list = await api.get('/api/categories') as List;
+    return [
+      for (final j in list.cast<Map>())
+        ServiceCategory(j['id'] as String, j['name_ar'] as String, j['name_en'] as String, j['desc_ar'] as String,
+            j['desc_en'] as String, _iconByName[j['icon']] ?? Icons.medical_services,
+            imagePath: j['image'] as String),
+    ];
+  }
+
   @override
-  Future<List<ServiceItem>> servicesFor(String categoryId) => throw UnimplementedError();
+  Future<List<ServiceItem>> servicesFor(String categoryId) async {
+    final list = await api.get('/api/categories/$categoryId/services') as List;
+    return [for (final j in list.cast<Map>()) _service(j)];
+  }
+
   @override
-  Future<ServiceItem> service(String id) => throw UnimplementedError();
+  Future<ServiceItem> service(String id) async => _service(await api.get('/api/services/$id') as Map);
+
+  ServiceRequest _request(Map j) {
+    final visit = j['visit_time'] as String?;
+    return ServiceRequest(
+      id: j['id'] as String,
+      serviceNameAr: j['service_name_ar'] as String,
+      serviceNameEn: j['service_name_en'] as String,
+      patientName: j['patient_name'] as String,
+      phone: j['phone'] as String,
+      address: j['address'] as String,
+      status: _statusFromApi(j['status'] as String),
+      createdLabel: (j['created_at'] as String).substring(0, 10),
+      price: (j['price'] as num?)?.toDouble(),
+      visitTimeAr: visit,
+      visitTimeEn: visit,
+    );
+  }
+
   @override
-  Future<List<ServiceRequest>> myRequests() => throw UnimplementedError();
+  Future<List<ServiceRequest>> myRequests() async {
+    if (api.token == null) return const [];
+    final list = await api.get('/api/requests') as List;
+    return [for (final j in list.cast<Map>()) _request(j)];
+  }
+
   @override
-  Future<ServiceRequest> request(String id) => throw UnimplementedError();
+  Future<ServiceRequest> request(String id) async => _request(await api.get('/api/requests/$id') as Map);
+
+  /// Fields: service_id, patient_name, phone, address, landmark, symptoms, notes. Returns the request reference.
   @override
-  Future<String> submitRequest(Map<String, String> fields) => throw UnimplementedError();
+  Future<String> submitRequest(Map<String, String> fields) async {
+    final r = await api.post('/api/requests', fields) as Map;
+    return r['id'] as String;
+  }
+
   @override
-  Future<void> respondToQuote(String requestId, bool accept) => throw UnimplementedError();
+  Future<void> respondToQuote(String requestId, bool accept) async {
+    await api.post('/api/requests/$requestId/quote/respond', {'accept': accept});
+  }
+
   @override
-  Future<String> requestLoginCode(String phone) => throw UnimplementedError();
+  Future<String> requestLoginCode(String phone) => throw UnsupportedError('Customers sign in with phone and password');
   @override
-  Future<bool> verifyLoginCode(String phone, String code) => throw UnimplementedError();
+  Future<bool> verifyLoginCode(String phone, String code) => throw UnsupportedError('Customers sign in with phone and password');
 }
 
 class MockCareRepository implements CareRepository {

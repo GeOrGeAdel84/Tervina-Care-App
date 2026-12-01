@@ -10,10 +10,12 @@ String permLabel(Perm p, bool ar) => switch (p) {
     };
 
 class StaffUser {
+  int? id; // backend id (null for the offline demo users)
   String name, username, password;
   bool female, isSuper, active;
   Set<Perm> perms;
   StaffUser({
+    this.id,
     required this.name,
     required this.username,
     this.password = '123456',
@@ -38,6 +40,21 @@ final List<StaffUser> staffUsers = [
 StaffUser? findStaff(String username, String password) {
   for (final u in staffUsers) {
     if (u.username.toLowerCase() == username.trim().toLowerCase() && u.password == password) return u;
+  }
+  return null;
+}
+
+/// Keys used by the backend API.
+String permKey(Perm p) => switch (p) {
+      Perm.changeStatus => 'change_status',
+      Perm.cancel => 'cancel',
+      Perm.returns => 'returns',
+      Perm.delete => 'delete',
+    };
+
+Perm? permFromKey(String k) {
+  for (final p in Perm.values) {
+    if (permKey(p) == k) return p;
   }
   return null;
 }

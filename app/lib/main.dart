@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'config/api_config.dart';
 import 'data/repository.dart';
 import 'i18n.dart';
 import 'screens/browse.dart';
@@ -8,7 +9,10 @@ import 'screens/flow.dart';
 import 'preview.dart';
 import 'theme.dart';
 
-void main() => runApp(const TervenaApp());
+void main() {
+  appRepo = useRealApi ? ApiCareRepository(apiBaseUrl) : MockCareRepository();
+  runApp(TervenaApp(repo: appRepo));
+}
 
 class TervenaApp extends StatelessWidget {
   final CareRepository? repo;

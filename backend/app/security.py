@@ -1,0 +1,84 @@
+import re
+import secrets
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+import jwt
+import pyotp
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+
+from .config import get_settings
+
+_ph = PasswordHasher()
+_AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def hash_secret(value: str) -> str:
+    return _ph.hash(value)
+
+
+def verify_secret(value: str, hashed: Optional[str]) -> bool:
+    if not hashed:
+        return False
+    try:
+        return _ph.verify(hashed, value)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
+
+
+def normalize_phone(raw: str) -> str:
+    """Egyptian mobile to the local 11 digit form (01xxxxxxxxx). Raises ValueError if invalid."""
+    s = (raw or "").translate(_AR_DIGITS)
+    s = re.sub(r"[^\d+]", "", s)
+    if s.startswith("+20"):
+        s = "0" + s[3:]
+    elif s.startswith("0020"):
+        s = "0" + s[4:]
+    elif s.startswith("20") and len(s) == 12:
+        s = "0" + s[2:]
+    if not re.fullmatch(r"01[0125]\d{8}", s):
+        raise ValueError("Invalid Egyptian mobile number")
+    return s
+
+
+def now_utc() -> datetime:
+    """Naive UTC datetime (what the DATETIME columns store)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def create_token(subject_id: int, kind: str, hours: int) -> str:
+    s = get_settings()
+    now = datetime.now(timezone.utc)
+    payload = {"sub": str(subject_id), "typ": kind, "iat": now, "exp": now + timedelta(hours=hours)}
+    return jwt.encode(payload, s.jwt_secret, algorithm="HS256")
+
+
+def decode_token(token: str, kind: str) -> Optional[int]:
+    s = get_settings()
+    try:
+        data = jwt.decode(token, s.jwt_secret, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        return None
+    if data.get("typ") != kind:
+        return None
+    try:
+        return int(data["sub"])
+    except (KeyError, ValueError):
+        return None
+
+
+def new_challenge_id() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def new_totp_secret() -> str:
+    return pyotp.random_base32()
+
+
+def totp_uri(secret: str, username: str) -> str:
+    return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name="Tervina Care")
+
+
+def check_totp(secret: str, code: str) -> bool:
+    return pyotp.TOTP(secret).verify(code.strip(), valid_window=1)

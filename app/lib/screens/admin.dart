@@ -3,6 +3,8 @@ import '../config/brand.dart';
 import '../i18n.dart';
 import '../session.dart';
 import 'avatar.dart';
+import '../config/api_config.dart';
+import '../data/admin_sync.dart';
 import '../data/staff.dart';
 import 'admin_users.dart';
 
@@ -409,6 +411,14 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                 onPressed: () async {
                   final amt = fullRefund ? (o.price ?? 0) : (double.tryParse(partial.text) ?? 0);
                   if (await _confirm(context, ar ? 'تسجيل مرتجع بقيمة ${amt.toStringAsFixed(0)} ج.م؟' : 'Register a return of ${amt.toStringAsFixed(0)} EGP?', ar)) {
+                    if (useRealApi) {
+                      try {
+                        await apiRefund(o, done: false, amount: amt, reason: reasons[reason]);
+                      } catch (e) {
+                        if (context.mounted) showApiError(context, e);
+                        return;
+                      }
+                    }
                     setState(() { o.refund = RefundState.requested; o.refundAmount = amt; o.refundReason = reasons[reason]; });
                   }
                 },
@@ -428,6 +438,14 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                 ElevatedButton(
                   onPressed: () async {
                     if (await _confirm(context, ar ? 'تأكيد أنه تم رد المبلغ للعميل؟' : 'Confirm the money was returned to the customer?', ar)) {
+                      if (useRealApi) {
+                        try {
+                          await apiRefund(o, done: true, amount: o.refundAmount ?? 0, reason: o.refundReason ?? '');
+                        } catch (e) {
+                          if (context.mounted) showApiError(context, e);
+                          return;
+                        }
+                      }
                       setState(() => o.refund = RefundState.refunded);
                     }
                   },
@@ -439,7 +457,20 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
         const SizedBox(height: 4),
         if (next != null && !o.cancelled && session.can(Perm.changeStatus))
           ElevatedButton(
-            onPressed: () => setState(() => o.stage = next.$2),
+            onPressed: () async {
+              final p = double.tryParse(price.text);
+              if (useRealApi) {
+                try {
+                  await apiSetStage(o, next.$2, price: p, paidOnline: pay == 1);
+                } catch (e) {
+                  if (context.mounted) showApiError(context, e);
+                  return;
+                }
+                if (p != null && p > 0) o.price = p;
+                o.paidOnline = pay == 1;
+              }
+              setState(() => o.stage = next.$2);
+            },
             child: Text(next.$1),
           ),
         if (!o.cancelled && o.stage != Stage.done && session.can(Perm.cancel)) ...[
@@ -447,6 +478,14 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           OutlinedButton.icon(
             onPressed: () async {
               final r = await _cancelDialog(context, ar);
+              if (r != null && useRealApi) {
+                try {
+                  await apiCancel(o, r);
+                } catch (e) {
+                  if (context.mounted) showApiError(context, e);
+                  return;
+                }
+              }
               if (r != null) setState(() { o.cancelled = true; o.cancelReason = r; });
             },
             icon: const Icon(Icons.cancel_outlined),
@@ -459,6 +498,14 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           TextButton.icon(
             onPressed: () async {
               if (await _confirm(context, ar ? 'حذف الطلب ${o.id} نهائيًا؟' : 'Delete order ${o.id} permanently?', ar)) {
+                if (useRealApi) {
+                  try {
+                    await apiDeleteOrder(o);
+                  } catch (e) {
+                    if (context.mounted) showApiError(context, e);
+                    return;
+                  }
+                }
                 mockOrders.remove(o);
                 if (context.mounted) Navigator.pop(context);
               }
@@ -624,7 +671,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
             kpi(ar ? 'إيراد ${range == Range.day ? 'اليوم' : ''}'.trim() : 'Revenue', '${n(revenue)} ${ar ? 'ج.م' : 'EGP'}', Icons.payments, Brand.primary,
                 onTap: () => open(ar ? 'طلبات مكتملة' : 'Completed', (o) => !o.cancelled && o.stage == Stage.done)),
             kpi(ar ? 'متوسط زمن الرد' : 'Avg response time', ar ? '١٤ دقيقة' : '14 min', Icons.timer, Brand.medicalBlue),
-            kpi(ar ? 'نسبة الإلغاء' : 'Cancel rate', '${(cancelled * 100 / mockOrders.length).round()}%', Icons.percent, Colors.grey),
+            kpi(ar ? 'نسبة الإلغاء' : 'Cancel rate', '${mockOrders.isEmpty ? 0 : (cancelled * 100 / mockOrders.length).round()}%', Icons.percent, Colors.grey),
           ],
         ),
         const SizedBox(height: 14),

@@ -1,0 +1,165 @@
+"""Database models. Keep in step with sql/schema.sql (the MySQL source of truth)."""
+from datetime import datetime
+from typing import List, Optional
+
+from sqlalchemy import (JSON, Boolean, DateTime, Enum, ForeignKey, Integer, Numeric,
+                        String, Text, func)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+PERMISSIONS = ("change_status", "cancel", "returns", "delete")
+REQUEST_STATUSES = ("new", "quoted", "confirmed", "on_way", "done", "declined", "cancelled")
+REFUND_STATES = ("none", "requested", "refunded")
+
+
+class Customer(Base):
+    __tablename__ = "customers"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    phone: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), default="")
+    password_hash: Mapped[str] = mapped_column(String(255))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class StaffUser(Base):
+    __tablename__ = "staff_users"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(60), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), default="")
+    password_hash: Mapped[str] = mapped_column(String(255))
+    is_super: Mapped[bool] = mapped_column(Boolean, default=False)
+    female: Mapped[bool] = mapped_column(Boolean, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    otp_secret: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    permissions: Mapped[List["StaffPermission"]] = relationship(
+        back_populates="staff", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+    @property
+    def perm_names(self) -> List[str]:
+        return sorted(p.permission for p in self.permissions)
+
+    def can(self, perm: str) -> bool:
+        return self.is_super or perm in {p.permission for p in self.permissions}
+
+
+class StaffPermission(Base):
+    __tablename__ = "staff_permissions"
+    staff_id: Mapped[int] = mapped_column(ForeignKey("staff_users.id", ondelete="CASCADE"), primary_key=True)
+    permission: Mapped[str] = mapped_column(String(40), primary_key=True)
+    staff: Mapped[StaffUser] = relationship(back_populates="permissions")
+
+
+class OtpChallenge(Base):
+    __tablename__ = "otp_challenges"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    staff_id: Mapped[int] = mapped_column(ForeignKey("staff_users.id", ondelete="CASCADE"), index=True)
+    code_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    used: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Category(Base):
+    __tablename__ = "categories"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True)
+    name_ar: Mapped[str] = mapped_column(String(160))
+    name_en: Mapped[str] = mapped_column(String(160))
+    desc_ar: Mapped[str] = mapped_column(Text, default="")
+    desc_en: Mapped[str] = mapped_column(Text, default="")
+    icon: Mapped[str] = mapped_column(String(60), default="medical_services")
+    image: Mapped[str] = mapped_column(String(255), default="")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    services: Mapped[List["Service"]] = relationship(back_populates="category", order_by="Service.sort_order")
+
+
+class Service(Base):
+    __tablename__ = "services"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True)
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), index=True)
+    name_ar: Mapped[str] = mapped_column(String(200))
+    name_en: Mapped[str] = mapped_column(String(200))
+    desc_ar: Mapped[str] = mapped_column(Text, default="")
+    desc_en: Mapped[str] = mapped_column(Text, default="")
+    image: Mapped[str] = mapped_column(String(255), default="")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    category: Mapped[Category] = relationship(back_populates="services")
+
+
+class ServiceRequest(Base):
+    __tablename__ = "requests"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ref: Mapped[Optional[str]] = mapped_column(String(20), unique=True, nullable=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)
+    service_id: Mapped[int] = mapped_column(ForeignKey("services.id"), index=True)
+    patient_name: Mapped[str] = mapped_column(String(160))
+    phone: Mapped[str] = mapped_column(String(20))
+    address: Mapped[str] = mapped_column(Text)
+    landmark: Mapped[str] = mapped_column(String(255), default="")
+    lat: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
+    lng: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
+    symptoms: Mapped[str] = mapped_column(Text, default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    preferred_time: Mapped[str] = mapped_column(String(120), default="")
+    status: Mapped[str] = mapped_column(
+        Enum(*REQUEST_STATUSES, name="request_status", native_enum=False, length=20), default="new", index=True
+    )
+    price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2), nullable=True)
+    visit_time: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    paid_online: Mapped[bool] = mapped_column(Boolean, default=False)
+    cancel_reason: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    refund_state: Mapped[str] = mapped_column(
+        Enum(*REFUND_STATES, name="refund_state", native_enum=False, length=20), default="none"
+    )
+    refund_amount: Mapped[Optional[float]] = mapped_column(Numeric(10, 2), nullable=True)
+    refund_reason: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    service: Mapped[Service] = relationship(lazy="joined")
+    customer: Mapped[Customer] = relationship(lazy="joined")
+    quotes: Mapped[List["Quote"]] = relationship(back_populates="request", order_by="Quote.id", lazy="selectin")
+
+
+class Quote(Base):
+    """Every price offer made for a request. The latest one is the live offer."""
+    __tablename__ = "quotes"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), index=True)
+    price: Mapped[float] = mapped_column(Numeric(10, 2))
+    visit_time: Mapped[str] = mapped_column(String(120), default="")
+    note: Mapped[str] = mapped_column(String(255), default="")
+    state: Mapped[str] = mapped_column(
+        Enum("offered", "accepted", "declined", "superseded", name="quote_state", native_enum=False, length=20),
+        default="offered",
+    )
+    created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("staff_users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    request: Mapped[ServiceRequest] = relationship(back_populates="quotes")
+
+
+class RequestEvent(Base):
+    """Audit trail: who did what to a request."""
+    __tablename__ = "request_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), index=True)
+    actor_type: Mapped[str] = mapped_column(String(20))  # customer | staff | system
+    actor_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    action: Mapped[str] = mapped_column(String(40))
+    details: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

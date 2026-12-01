@@ -1,0 +1,91 @@
+# Tervina Care API (Phase 2)
+
+FastAPI + MySQL 8. Customers sign in with phone + password (no OTP). Staff sign in with
+username + password + OTP. The super admin manages staff and per-user permissions.
+
+## What it does
+
+| Who | Can |
+|---|---|
+| Guest | Browse categories and services |
+| Customer | Register / sign in (phone + password), place a request, follow it, accept or decline a quote |
+| Staff | See all requests. With permission: **change_status** (quote, confirm, on the way, done), **cancel**, **returns** (refund), **delete** (soft delete) |
+| Super admin | Everything, plus create/edit/disable/delete staff and set each user's permissions |
+
+Request flow: `new -> quoted -> confirmed -> on_way -> done`; side exits `declined` (customer) and `cancelled` (staff).
+Staff can also confirm directly with a price (phone agreement). Every action is written to `request_events`.
+Permissions are checked on the server on every call. Docs at `/docs` (dev only).
+
+## Windows setup (MySQL already installed)
+
+1. Install Python 3.12 (tick "Add to PATH").
+2. In MySQL (Workbench or `mysql -u root -p`) create the database and an app user (pick your own password):
+   ```sql
+   CREATE DATABASE tervina CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'tervina_app'@'localhost' IDENTIFIED BY 'CHOOSE_A_PASSWORD';
+   GRANT ALL ON tervina.* TO 'tervina_app'@'localhost';
+   ```
+3. Run the schema: open `backend/sql/schema.sql` in Workbench, select the `tervina` database, execute it.
+   (Or: `mysql -u root -p tervina < sql\schema.sql`)
+4. In the `backend` folder:
+   ```
+   python -m venv .venv
+   .venv\Scripts\pip install -r requirements.txt
+   copy .env.example .env
+   ```
+5. Edit `.env` yourself: `DB_PASSWORD`, `JWT_SECRET` (generate with
+   `python -c "import secrets; print(secrets.token_urlsafe(48))"`), `SUPERADMIN_PASSWORD`. Nobody else sees this file; it is git-ignored.
+6. Seed the service catalog and the first super admin:
+   ```
+   .venv\Scripts\python -m app.seed
+   ```
+   (`--demo` also adds two demo staff users with random passwords printed once.)
+7. Start: `run.bat` (or `.venv\Scripts\uvicorn app.main:app --reload`). Open http://localhost:8000/docs
+
+## Docker
+
+```
+copy .env.example .env      (fill DB_PASSWORD, JWT_SECRET, SUPERADMIN_PASSWORD)
+docker compose up -d --build
+docker compose exec api python -m app.seed
+```
+This starts its own MySQL 8 (port 3307 on your PC, schema loaded automatically) and the API on 8000.
+To use the MySQL already on your PC instead: set `DOCKER_DB_HOST=host.docker.internal` and `DOCKER_DB_PORT=3306`
+in `.env` and run `docker compose up -d --build api --no-deps`.
+
+## OTP for staff
+
+- `OTP_MODE=dev`: fixed code from `DEV_OTP` in `.env`. For testing only. Refused when `APP_ENV=production`.
+- `OTP_MODE=totp`: real authenticator app (Google Authenticator, Microsoft Authenticator). Creating a staff user
+  returns an `otp_provisioning_uri` once (turn it into a QR code to scan); `POST /api/admin/staff/{id}/otp/reset` issues a new one.
+  `python -m app.seed` prints the super admin's URI once.
+- No SMS provider is wired yet. If you want codes by SMS/WhatsApp later, that plugs into `routers/admin.py` login.
+
+## Database files
+
+- `sql/schema.sql`: the one script to run (generated; schema + catalog seed).
+- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`: same content, numbered. Future changes go in new numbered files;
+  `python -m app.migrate` applies the ones not yet recorded in `schema_migrations`. After editing migrations run `python scripts/build_schema.py`.
+
+## Tests
+
+```
+pip install -r requirements-dev.txt
+pytest
+```
+Tests run on SQLite against the whole flow (sign up, quote, accept, status, permissions, refund, delete, lockout).
+Run the schema on real MySQL once to confirm: the SQL is MySQL 8 syntax, parse-checked, not yet executed against a live MySQL by the author.
+
+## Security notes
+
+- Passwords hashed with Argon2. Accounts lock for 15 min after 5 wrong passwords. JWT in `Authorization: Bearer`.
+- Secrets only in `.env` (never committed). Production needs `APP_ENV=production`, OTP_MODE=totp, real `CORS_ORIGINS`, HTTPS in front.
+- Not done yet: rate limit per IP, token revocation on password change (tokens expire: customers 30 days, staff 12 h), SMS provider, payments, photo upload.
+
+## Connect the Flutter app
+
+```
+cd app
+flutter run --dart-define=API_MODE=real --dart-define=API_BASE_URL=http://localhost:8000
+```
+Android emulator: `http://10.0.2.2:8000`. Real phone: your PC's LAN IP. Without the flags the app stays in demo (mock) mode.

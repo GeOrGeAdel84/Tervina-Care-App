@@ -1,0 +1,79 @@
+from datetime import timedelta
+from typing import Optional
+
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from .config import get_settings
+from .models import Category, RequestEvent, Service, ServiceRequest, StaffUser
+from . import schemas
+from .security import now_utc
+
+
+def check_locked(user) -> None:
+    if user.locked_until and user.locked_until > now_utc():
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many failed attempts. Try again later.")
+
+
+def register_failure(db: Session, user) -> None:
+    s = get_settings()
+    user.failed_logins = (user.failed_logins or 0) + 1
+    if user.failed_logins >= s.max_failed_logins:
+        user.locked_until = now_utc() + timedelta(minutes=s.lockout_minutes)
+        user.failed_logins = 0
+    db.commit()
+
+
+def register_success(db: Session, user) -> None:
+    user.failed_logins = 0
+    user.locked_until = None
+    user.last_login_at = now_utc()
+    db.commit()
+
+
+def category_out(c: Category) -> schemas.CategoryOut:
+    return schemas.CategoryOut(id=c.code, name_ar=c.name_ar, name_en=c.name_en, desc_ar=c.desc_ar,
+                               desc_en=c.desc_en, icon=c.icon, image=c.image)
+
+
+def service_out(s: Service) -> schemas.ServiceOut:
+    return schemas.ServiceOut(id=s.code, category_id=s.category.code, name_ar=s.name_ar, name_en=s.name_en,
+                              desc_ar=s.desc_ar, desc_en=s.desc_en, image=s.image)
+
+
+def staff_out(u: StaffUser) -> schemas.StaffOut:
+    return schemas.StaffOut(id=u.id, username=u.username, name=u.name, is_super=u.is_super, female=u.female,
+                            active=u.active, permissions=u.perm_names)
+
+
+def _f(v) -> Optional[float]:
+    return None if v is None else float(v)
+
+
+def _base(r: ServiceRequest) -> dict:
+    return dict(
+        id=r.ref or str(r.id), service_id=r.service.code, service_name_ar=r.service.name_ar,
+        service_name_en=r.service.name_en, category_id=r.service.category.code,
+        patient_name=r.patient_name, phone=r.phone, address=r.address, landmark=r.landmark,
+        symptoms=r.symptoms, notes=r.notes, preferred_time=r.preferred_time, status=r.status,
+        price=_f(r.price), visit_time=r.visit_time, paid_online=r.paid_online,
+        cancel_reason=r.cancel_reason, refund_state=r.refund_state, refund_amount=_f(r.refund_amount),
+        refund_reason=r.refund_reason, created_at=r.created_at, updated_at=r.updated_at,
+        quotes=[schemas.QuoteOut(id=q.id, price=float(q.price), visit_time=q.visit_time, note=q.note,
+                                 state=q.state, created_at=q.created_at) for q in r.quotes],
+    )
+
+
+def request_out(r: ServiceRequest) -> schemas.RequestOut:
+    return schemas.RequestOut(**_base(r))
+
+
+def admin_request_out(r: ServiceRequest) -> schemas.AdminRequestOut:
+    return schemas.AdminRequestOut(**_base(r), customer_id=r.customer_id, customer_name=r.customer.name,
+                                   lat=_f(r.lat), lng=_f(r.lng), deleted=r.deleted_at is not None)
+
+
+def log_event(db: Session, req: ServiceRequest, actor_type: str, actor_id: Optional[int], action: str,
+              details: Optional[dict] = None) -> None:
+    db.add(RequestEvent(request_id=req.id, actor_type=actor_type, actor_id=actor_id, action=action,
+                        details=details))
