@@ -1,4 +1,5 @@
 import 'home_button.dart';
+import 'visit_picker.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../i18n.dart';
@@ -403,8 +404,8 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           Text('${ar ? 'الموعد المطلوب من العميل' : 'Requested by the customer'}: ${o.whenAr.isEmpty ? '—' : (ar ? o.whenAr : o.whenEn)}',
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          TextField(controller: visit, onChanged: (_) => setState(() {}),
-              decoration: _dec(ar ? 'ميعاد الزيارة المؤكد (بيظهر للعميل)' : 'Confirmed visit time (shown to the customer)', Icons.event_available)),
+          VisitTimeField(controller: visit, onChanged: () => setState(() {}),
+              label: ar ? 'ميعاد الزيارة المؤكد (بيظهر للعميل)' : 'Confirmed visit time (shown to the customer)'),
           const SizedBox(height: 6),
           Text(o.visitTime.isEmpty
               ? (ar ? 'لسه متأكدش. العميل مش شايف ميعاد لحد ما تأكد.' : 'Not confirmed yet. The customer sees no visit time until you confirm.')
@@ -414,7 +415,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           Wrap(spacing: 8, children: [
             if (o.whenAr.isNotEmpty && visit.text.trim() != o.whenAr)
               TextButton(onPressed: () => setState(() => visit.text = o.whenAr),
-                  child: Text(ar ? 'اعتمد الموعد المطلوب' : 'Use requested time')),
+                  child: Text(ar ? 'أكّد الموعد المطلوب' : 'Confirm the requested time')),
             if (!o.cancelled && o.stage != Stage.done && o.stage != Stage.fresh && session.can(Perm.changeStatus) &&
                 visit.text.trim().isNotEmpty && visit.text.trim() != o.visitTime)
               ElevatedButton(

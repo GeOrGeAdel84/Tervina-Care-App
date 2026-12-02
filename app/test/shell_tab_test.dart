@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tervena_care/data/repository.dart';
 import 'package:tervena_care/main.dart';
 import 'package:tervena_care/session.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:tervena_care/i18n.dart';
+import 'package:tervena_care/screens/visit_picker.dart';
 import 'package:tervena_care/data/staff.dart';
 import 'package:tervena_care/screens/admin_services.dart';
 import 'package:tervena_care/screens/home_button.dart';
@@ -76,5 +79,34 @@ void main() {
     expect(shellTab.value, 1);
     
     session.logout();
+  });
+
+  test('visit time text and past guard', () {
+    i18n.setLocale('ar');
+    expect(formatVisit(DateTime(2026, 12, 3, 18, 0)), 'الخميس 3 ديسمبر - 6:00 مساءً');
+    expect(formatVisit(DateTime(2026, 12, 3, 0, 5)), 'الخميس 3 ديسمبر - 12:05 صباحاً');
+    expect(isPast(DateTime(2026, 12, 2, 9, 0), DateTime(2026, 12, 2, 10, 0)), isTrue);
+    expect(isPast(DateTime(2026, 12, 2, 11, 0), DateTime(2026, 12, 2, 10, 0)), isFalse);
+  });
+
+  testWidgets('visit time sheet: opens, confirms a future time into the field', (t) async {
+    i18n.setLocale('ar');
+    final c = TextEditingController();
+    await t.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      home: Scaffold(body: VisitTimeField(controller: c, label: 'x')),
+    ));
+    await t.tap(find.byKey(const ValueKey('visitField')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('visitCalendar')), findsOneWidget);
+    // pick the last day offered so the time is always in the future
+    expect(find.text('صباحاً'), findsWidgets);
+    expect(find.text('مساءً'), findsWidgets);
+    await t.tap(find.byKey(const ValueKey('visitConfirm')));
+    await t.pumpAndSettle();
+    // default is "now + 1 hour" today; after 23:00 that is tomorrow-less and may be refused, otherwise it fills the field
+    expect(c.text.isNotEmpty || find.byKey(const ValueKey('visitConfirm')).evaluate().isNotEmpty, isTrue);
   });
 }

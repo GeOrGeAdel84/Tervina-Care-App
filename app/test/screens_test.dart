@@ -17,6 +17,7 @@ import 'package:tervena_care/screens/admin.dart';
 import 'package:tervena_care/screens/admin_customers.dart';
 import 'package:tervena_care/screens/location_map.dart';
 import 'package:tervena_care/screens/admin_services.dart';
+import 'package:tervena_care/screens/visit_picker.dart';
 import 'package:tervena_care/data/customers.dart';
 import 'package:tervena_care/theme.dart';
 
@@ -144,6 +145,12 @@ void main() {
   testWidgets('equipment', (t) async => shot(t, 'cat_equipment', CategoryScreen(repo: repo, category: cat('equipment'))));
   testWidgets('lab detail', (t) async => shot(t, 'detail_lab',
       ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.firstWhere((x) => x.id == 'l1'), category: cat('lab'))));
+  testWidgets('visit sheet', (t) async {
+    await shot(t, 'visit_field', Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: VisitTimeField(controller: TextEditingController(text: 'الخميس 3 ديسمبر - 6:00 مساءً'), label: 'ميعاد الزيارة المؤكد'))), dark: true, h: 860);
+    await t.tap(find.byKey(const ValueKey('visitField')));
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/visit_sheet.png'));
+  });
   testWidgets('admin home', (t) async {
     session.loginStaff(staffUsers.first);
     shellTab.value = 0;

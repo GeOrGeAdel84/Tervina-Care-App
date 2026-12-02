@@ -1,4 +1,5 @@
 import 'home_button.dart';
+import 'visit_picker.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../config/api_config.dart';
@@ -148,14 +149,11 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         ]),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: TextField(
-            key: const ValueKey('whenField'),
+          child: VisitTimeField(
             controller: when,
-            decoration: InputDecoration(
-              labelText: ar ? 'الموعد المطلوب' : 'Preferred time',
-              hintText: ar ? 'مثال: بكرة ٦ مساءً' : 'e.g. Tomorrow 6 PM',
-              prefixIcon: const Icon(Icons.event),
-            ),
+            clearable: true,
+            onChanged: () => setState(() {}),
+            label: ar ? 'الموعد المطلوب (اختياري)' : 'Preferred time (optional)',
           ),
         ),
         field('landmark', Icons.flag, c: landmark),
