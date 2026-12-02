@@ -263,6 +263,7 @@ class _SignInScreenState extends State<SignInScreen> {
       } else {
         await apiAuth.loginCustomer(phone: id.text.trim(), password: pass.text);
         if (!mounted) return;
+        shellTab.value = 0;
         Navigator.popUntil(context, (r) => r.isFirst);
       }
     } on ApiException catch (e) {
@@ -334,6 +335,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       );
                     } else {
                       session.loginPatient(phoneNumber: id.text.trim());
+                      shellTab.value = 0;
                       Navigator.popUntil(context, (r) => r.isFirst);
                     }
                   },
@@ -513,6 +515,7 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
                         (r) => r.isFirst,
                       );
                     } else {
+                      shellTab.value = 0;
                       Navigator.popUntil(context, (r) => r.isFirst);
                     }
                   },

@@ -52,3 +52,6 @@ class Session extends ChangeNotifier {
 }
 
 final session = Session();
+
+/// Selected bottom tab of the main shell (0 = Home). Set to 0 after a customer signs in.
+final ValueNotifier<int> shellTab = ValueNotifier<int>(0);

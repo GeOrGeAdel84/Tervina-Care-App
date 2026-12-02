@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'config/api_config.dart';
 import 'data/repository.dart';
 import 'i18n.dart';
+import 'session.dart';
 import 'screens/browse.dart';
 import 'screens/account.dart';
 import 'screens/flow.dart';
@@ -49,7 +50,24 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int index = 0;
+  int get index => shellTab.value;
+  set index(int v) => shellTab.value = v;
+  @override
+  void initState() {
+    super.initState();
+    shellTab.addListener(_onTab);
+  }
+
+  void _onTab() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    shellTab.removeListener(_onTab);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final titles = [i18n.t('home'), i18n.t('my_requests'), i18n.t('more')];
@@ -65,7 +83,7 @@ class _MainShellState extends State<MainShell> {
       body: SafeArea(child: pages[index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (i) => setState(() => index = i),
+        onDestinationSelected: (i) => index = i,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: i18n.t('home')),
           NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: i18n.t('my_requests')),
