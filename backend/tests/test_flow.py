@@ -145,3 +145,64 @@ def test_customers_and_overview(client):
     ov = client.get("/api/admin/stats/overview?range=week", headers=nc).json()
     assert len(ov["bars"]) == 7 and ov["done"] >= 2 and ov["avg_response_minutes"] is not None and ov["revenue"] > 0
     assert len(client.get("/api/admin/stats/overview?range=day", headers=sa).json()["bars"]) == 8
+
+
+def test_request_files_and_location(client):
+    import io  # noqa: F401
+    r = client.post("/api/auth/register", json={"name": "Files Person", "phone": "01000000777", "password": "secret1"})
+    c = {"Authorization": "Bearer " + r.json()["token"]}
+    r2 = client.post("/api/auth/register", json={"name": "Other Person", "phone": "01000000778", "password": "secret1"})
+    other = {"Authorization": "Bearer " + r2.json()["token"]}
+    r = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Files Person", "phone": "01000000777",
+                                                       "address": "Somewhere 1", "lat": 30.0444, "lng": 31.2357})
+    assert r.status_code == 201 and r.json()["lat"] == 30.0444
+    ref = r.json()["id"]
+    assert client.get("/api/me", headers=c).json()["lat"] == 30.0444
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 200
+    pdf = b"%PDF-1.4\n" + b"0" * 200
+    up = client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png)
+    assert up.status_code == 201 and up.json()["mime"] == "image/png" and up.json()["name"] == "rx.png"
+    fid = up.json()["id"]
+    assert client.post(f"/api/requests/{ref}/files?name=a.pdf", headers=c, content=pdf).status_code == 201
+    # wrong type (a script renamed to .jpg), empty body, other customer, no login
+    assert client.post(f"/api/requests/{ref}/files?name=x.jpg", headers=c, content=b"<script>alert(1)</script>").status_code == 415
+    assert client.post(f"/api/requests/{ref}/files?name=x.jpg", headers=c, content=b"").status_code == 415
+    assert client.post(f"/api/requests/{ref}/files?name=x.png", headers=other, content=png).status_code == 404
+    assert client.post(f"/api/requests/{ref}/files?name=x.png", content=png).status_code == 401
+    # too big
+    big = b"\xff\xd8\xff" + b"0" * (8 * 1024 * 1024 + 10)
+    assert client.post(f"/api/requests/{ref}/files?name=big.jpg", headers=c, content=big).status_code == 413
+    # max 5
+    for i in range(3):
+        assert client.post(f"/api/requests/{ref}/files?name=p{i}.png", headers=c, content=png).status_code == 201
+    assert client.post(f"/api/requests/{ref}/files?name=p9.png", headers=c, content=png).status_code == 409
+    got = client.get(f"/api/requests/{ref}", headers=c).json()
+    assert len(got["files"]) == 5
+    # links: owner and staff only; the link works without headers, garbage does not
+    assert client.post(f"/api/requests/{ref}/files/{fid}/link", headers=other).status_code == 404
+    assert client.post(f"/api/requests/{ref}/files/{fid}/link").status_code == 401
+    url = client.post(f"/api/requests/{ref}/files/{fid}/link", headers=c).json()["url"]
+    d = client.get(url)
+    assert d.status_code == 200 and d.content == png and d.headers["content-type"] == "image/png"
+    assert d.headers["x-content-type-options"] == "nosniff"
+    assert client.get("/api/files/dl?t=garbage").status_code == 404
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    url2 = client.post(f"/api/admin/requests/{ref}/files/{fid}/link", headers=sa).json()["url"]
+    assert client.get(url2).content == png
+    assert client.post(f"/api/admin/requests/{ref}/files/{fid}/link", headers=c).status_code == 401
+    adm = client.get(f"/api/admin/requests/{ref}", headers=sa).json()
+    assert len(adm["files"]) == 5 and adm["lat"] == 30.0444
+
+
+def test_files_encrypted_on_disk_and_key_required(client, monkeypatch):
+    from app.config import get_settings
+    r = client.post("/api/auth/register", json={"name": "Enc Person", "phone": "01000000888", "password": "secret1"})
+    c = {"Authorization": "Bearer " + r.json()["token"]}
+    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Enc Person",
+                                                         "phone": "01000000888", "address": "Somewhere 2"}).json()["id"]
+    png = b"\x89PNG\r\n\x1a\n" + b"SECRET-PRESCRIPTION" * 20
+    assert client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png).status_code == 201
+    on_disk = [p.read_bytes() for p in get_settings().upload_path.iterdir()]
+    assert on_disk and not any(b"SECRET-PRESCRIPTION" in b for b in on_disk)
+    monkeypatch.setattr(get_settings(), "files_key", "")
+    assert client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png).status_code == 503

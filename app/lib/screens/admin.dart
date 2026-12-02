@@ -8,6 +8,7 @@ import '../data/admin_sync.dart';
 import '../data/api_client.dart';
 import 'admin_customers.dart';
 import '../data/staff.dart';
+import '../data/attachments.dart';
 import 'admin_users.dart';
 
 /// Admin / dispatcher designs. Design preview only: mock data, no backend,
@@ -49,13 +50,18 @@ class AdminOrder {
       [this.price, this.paidOnline = false, this.cancelled = false, this.refund = RefundState.none,
       this.refundAmount, this.refundReason]);
   String? cancelReason;
+  double? lat, lng; // saved location (real data, or demo)
+  List<AttachmentInfo> files = [];
   String created = ''; // date placed (real data only)
   bool get refundable => stage == Stage.done && !cancelled;
 }
 
 final List<AdminOrder> mockOrders = [
   AdminOrder('A-1042', 'الحقن والمحاليل', 'Injections and IV fluids', 'الحاج محمود', '01000000001', 'الزيتون', 'El-Zeitoun',
-      'اليوم ٦ مساءً', 'Today 6 PM', 'حقنة عضلي كل ٨ ساعات بروشتة من الطبيب', 'Intramuscular injection every 8 hours, doctor prescription', Stage.fresh),
+      'اليوم ٦ مساءً', 'Today 6 PM', 'حقنة عضلي كل ٨ ساعات بروشتة من الطبيب', 'Intramuscular injection every 8 hours, doctor prescription', Stage.fresh)
+    ..lat = 30.0444
+    ..lng = 31.2357
+    ..files = [AttachmentInfo(1, 'prescription.jpg', 'image/jpeg', 312000), AttachmentInfo(2, 'tests.pdf', 'application/pdf', 845000)],
   AdminOrder('A-1041', 'الجروح والغرز', 'Wounds and stitches', 'الحاجة كريمة', '01000000002', 'المطرية', 'El-Matareya',
       'بكرة ١٠ صباحًا', 'Tomorrow 10 AM', 'غيار على جرح بعد عملية', 'Dressing after surgery', Stage.fresh),
   AdminOrder('A-1040', 'طبيب ممارس عام', 'General practitioner', 'أحمد علي', '01000000003', 'مدينة نصر', 'Nasr City',
@@ -272,7 +278,6 @@ class AdminOrderScreen extends StatefulWidget {
 
 class _AdminOrderScreenState extends State<AdminOrderScreen> {
   late int pay = widget.order.paidOnline ? 1 : 0;
-  bool located = false;
   bool fullRefund = true;
   int reason = 0;
   final TextEditingController partial = TextEditingController();
@@ -369,27 +374,52 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
         ]),
         section(ar ? 'الموقع' : 'Location', Icons.location_on, [
           Container(
-            height: 120, width: double.infinity,
+            height: 90, width: double.infinity,
             decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: Brand.medicalBlue.withValues(alpha: .4))),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(located ? Icons.check_circle : Icons.location_on, color: located ? Colors.green : Brand.heartRed, size: 34),
+              Icon(o.lat != null ? Icons.check_circle : Icons.location_off, color: o.lat != null ? Colors.green : Colors.grey, size: 30),
               const SizedBox(height: 4),
-              Text(located ? (ar ? 'تم تسجيل الموقع' : 'Location saved') : (ar ? 'الموقع على الخريطة' : 'Map location'),
+              Text(o.lat != null ? (ar ? 'العميل سجّل موقعه' : 'Customer saved a location') : (ar ? 'لم يسجّل العميل موقعه' : 'No location saved'),
                   style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
+              if (o.lat != null) Text('${o.lat!.toStringAsFixed(5)}, ${o.lng!.toStringAsFixed(5)}',
+                  textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, color: Brand.navy)),
             ]),
           ),
           const SizedBox(height: 10),
-          TextFormField(initialValue: ar ? o.areaAr : o.areaEn, decoration: _dec(ar ? 'العنوان' : 'Address', Icons.home)),
-          const SizedBox(height: 10),
-          TextFormField(decoration: _dec(ar ? 'علامة مميزة' : 'Landmark', Icons.flag)),
+          TextFormField(initialValue: ar ? o.areaAr : o.areaEn, readOnly: true, decoration: _dec(ar ? 'العنوان' : 'Address', Icons.home)),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: () => setState(() => located = true),
-            icon: const Icon(Icons.my_location),
-            label: Text(ar ? 'تسجيل اللوكيشن' : 'Record location'),
+            onPressed: o.lat == null ? null : () => openInMaps(o.lat!, o.lng!),
+            icon: const Icon(Icons.map),
+            label: Text(ar ? 'فتح في الخرائط' : 'Open in maps'),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
+        ]),
+        section(ar ? 'الروشتة والمرفقات' : 'Prescription and files', Icons.attach_file, [
+          if (o.files.isEmpty)
+            Text(ar ? 'لا توجد مرفقات' : 'No attachments', style: TextStyle(color: Brand.subtext(context)))
+          else
+            for (final f in o.files)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(f.isPdf ? Icons.picture_as_pdf : Icons.image, color: f.isPdf ? Colors.redAccent : Brand.medicalBlue),
+                title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(sizeLabel(f.size)),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () async {
+                  if (!useRealApi) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ar ? 'نسخة تجريبية: الملف غير متاح' : 'Demo build: file not available')));
+                    return;
+                  }
+                  try {
+                    await openAttachment(o.id, f);
+                  } on ApiException catch (e) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                },
+              ),
         ]),
         if (o.refundable && session.can(Perm.returns))
           section(ar ? 'مرتجع' : 'Return', Icons.currency_exchange, [

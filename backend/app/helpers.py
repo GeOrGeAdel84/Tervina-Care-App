@@ -59,6 +59,8 @@ def _base(r: ServiceRequest) -> dict:
         price=_f(r.price), visit_time=r.visit_time, paid_online=r.paid_online,
         cancel_reason=r.cancel_reason, refund_state=r.refund_state, refund_amount=_f(r.refund_amount),
         refund_reason=r.refund_reason, created_at=r.created_at, updated_at=r.updated_at,
+        files=[schemas.FileOut(id=f.id, name=f.original_name, mime=f.mime, size=f.size) for f in r.files],
+        lat=_f(r.lat), lng=_f(r.lng),
         quotes=[schemas.QuoteOut(id=q.id, price=float(q.price), visit_time=q.visit_time, note=q.note,
                                  state=q.state, created_at=q.created_at) for q in r.quotes],
     )
@@ -70,7 +72,7 @@ def request_out(r: ServiceRequest) -> schemas.RequestOut:
 
 def admin_request_out(r: ServiceRequest) -> schemas.AdminRequestOut:
     return schemas.AdminRequestOut(**_base(r), customer_id=r.customer_id, customer_name=r.customer.name,
-                                   lat=_f(r.lat), lng=_f(r.lng), deleted=r.deleted_at is not None)
+                                   deleted=r.deleted_at is not None)
 
 
 def log_event(db: Session, req: ServiceRequest, actor_type: str, actor_id: Optional[int], action: str,

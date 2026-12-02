@@ -10,7 +10,7 @@ settings = get_settings()
 settings.check()
 
 from .db import Base, engine  # noqa: E402  (after settings check on purpose)
-from .routers import admin, admin_customers, customer, public, staff  # noqa: E402
+from .routers import admin, admin_customers, customer, files, public, staff  # noqa: E402
 
 
 @asynccontextmanager
@@ -47,3 +47,4 @@ app.include_router(customer.router)
 app.include_router(admin.router)
 app.include_router(staff.router)
 app.include_router(admin_customers.router)
+app.include_router(files.router)

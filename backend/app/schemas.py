@@ -157,6 +157,13 @@ class QuoteOut(BaseModel):
     created_at: datetime
 
 
+class FileOut(BaseModel):
+    id: int
+    name: str
+    mime: str
+    size: int
+
+
 class RequestOut(BaseModel):
     id: str  # the public reference, e.g. A-1042
     service_id: str
@@ -181,6 +188,9 @@ class RequestOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     quotes: List[QuoteOut] = []
+    files: List[FileOut] = []
+    lat: Optional[float] = None
+    lng: Optional[float] = None
 
 
 class AdminRequestOut(RequestOut):

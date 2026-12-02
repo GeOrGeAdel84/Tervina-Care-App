@@ -4,7 +4,7 @@ import tempfile
 _dir = tempfile.mkdtemp()
 os.environ.update(
     APP_ENV="dev", DATABASE_URL=f"sqlite:///{_dir}/test.db", AUTO_CREATE_TABLES="true",
-    JWT_SECRET="x" * 48, OTP_MODE="dev", DEV_OTP="123456",
+    JWT_SECRET="x" * 48, FILES_KEY="uXrw16mWOt5SEjp77N648gzn7PukmHDbRT1Dme4ihd0=", UPLOAD_DIR=f"{_dir}/uploads", OTP_MODE="dev", DEV_OTP="123456",
     SUPERADMIN_USERNAME="root", SUPERADMIN_PASSWORD="Sup3rSecret!", CORS_ORIGINS="*",
 )
 

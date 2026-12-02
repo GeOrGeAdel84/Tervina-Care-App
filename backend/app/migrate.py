@@ -13,7 +13,7 @@ from sqlalchemy import text
 from .db import engine
 
 # If a version is recorded but its change is missing (e.g. a script stopped half way), re-apply it.
-VERIFY = {"003_customers": ("customers", "address")}
+VERIFY = {"003_customers": ("customers", "address"), "004_request_files": ("request_files", "stored_name")}
 MIGRATIONS = Path(__file__).resolve().parent.parent / "sql" / "migrations"
 
 
@@ -29,7 +29,7 @@ def main() -> None:
         for version, (table, column) in VERIFY.items():
             has_table = conn.execute(text("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :t"), {"t": table}).scalar()
             has_col = conn.execute(text("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :t AND column_name = :c"), {"t": table, "c": column}).scalar()
-            if has_table and not has_col:
+            if not has_col:
                 conn.execute(text("DELETE FROM schema_migrations WHERE version = :v"), {"v": version})
         done = {r[0] for r in conn.execute(text("SELECT version FROM schema_migrations"))}
     for f in sorted(MIGRATIONS.glob("*.sql")):

@@ -69,10 +69,20 @@ A customer is a phone number + name. After an order the name, address, landmark 
 `GET /api/admin/stats/overview?range=day|week|month` gives real stats (any staff).
 Spend = completed orders minus refunds. Upgrading: run `python -m app.migrate` (applies 003), then the super admin grants `customers` to staff.
 
+## Location and attachments
+
+- The request form captures the device/browser location (lat/lng) and saves it on the request and the customer profile.
+- Customers can attach up to 5 files (JPG, PNG, WEBP, PDF, 8 MB each). The server checks the real file type from the bytes.
+  Files are encrypted (Fernet) with `FILES_KEY` from `.env` and stored in `UPLOAD_DIR` (default `~/tervina_uploads`, outside the repo).
+  MySQL only keeps the metadata (`request_files`, migration 004).
+- There is no public URL. The owner or staff ask for a link that works for 5 minutes (`POST .../files/{id}/link`).
+- Set `FILES_KEY` once: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and paste into `.env`.
+  Back it up: without it old uploads cannot be opened.
+
 ## Database files
 
 - `sql/schema.sql`: the one script to run (generated; schema + catalog seed).
-- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`, `003_customers.sql`: same content, numbered. Future changes go in new numbered files;
+- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`, `003_customers.sql`, `004_request_files.sql`: same content, numbered. Future changes go in new numbered files;
   `python -m app.migrate` applies the ones not yet recorded in `schema_migrations`. After editing migrations run `python scripts/build_schema.py`.
 
 ## Tests

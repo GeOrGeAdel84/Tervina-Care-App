@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../config/api_config.dart';
 import '../data/api_client.dart';
+import '../data/attachments.dart';
+import '../data/location.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
 import '../session.dart';
@@ -22,6 +24,9 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   final symptoms = TextEditingController();
   final notes = TextEditingController();
   bool sending = false;
+  bool locating = false;
+  double? lat, lng;
+  final List<PickedAttachment> files = [];
 
   @override
   void initState() {
@@ -38,6 +43,32 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
       if (address.text.isEmpty) address.text = (me['address'] as String?) ?? '';
       if (landmark.text.isEmpty) landmark.text = (me['landmark'] as String?) ?? '';
     } catch (_) {}
+  }
+
+  void _toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _locate() async {
+    setState(() => locating = true);
+    try {
+      final p = await captureLocation();
+      if (!mounted) return;
+      setState(() { lat = p.lat; lng = p.lng; });
+    } on LocationException catch (e) {
+      if (mounted) _toast(e.text(i18n.isAr));
+    } finally {
+      if (mounted) setState(() => locating = false);
+    }
+  }
+
+  Future<void> _pick() async {
+    try {
+      final r = await pickAttachments(files.length);
+      if (!mounted) return;
+      setState(() => files.addAll(r.files));
+      if (r.errorsAr.isNotEmpty) _toast((i18n.isAr ? r.errorsAr : r.errorsEn).join('\n'));
+    } catch (_) {
+      if (mounted) _toast(i18n.isAr ? 'تعذر فتح الملفات' : 'Could not open the file picker');
+    }
   }
 
   @override
@@ -65,27 +96,57 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         field('phone_number', Icons.phone, c: phone, kt: TextInputType.phone),
         field('address', Icons.home, c: address),
         Container(
-          height: 110,
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
             color: Brand.softBlue,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Brand.medicalBlue.withValues(alpha: .4)),
+            border: Border.all(color: lat != null ? Colors.green : Brand.medicalBlue.withValues(alpha: .4)),
           ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.location_on, color: Brand.primary, size: 32),
-            const SizedBox(height: 4),
-            Text(i18n.t('set_location'), style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
-          ]),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: locating ? null : _locate,
+            child: SizedBox(
+              height: 110,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (locating)
+                  const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3))
+                else
+                  Icon(lat != null ? Icons.check_circle : Icons.location_on, color: lat != null ? Colors.green : Brand.primary, size: 32),
+                const SizedBox(height: 4),
+                Text(
+                  locating
+                      ? (ar ? 'جاري تحديد موقعك...' : 'Getting your location...')
+                      : lat != null ? (ar ? 'تم تسجيل الموقع (اضغط للتحديث)' : 'Location saved (tap to refresh)') : i18n.t('set_location'),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
+              ]),
+            ),
+          ),
         ),
         field('landmark', Icons.flag, c: landmark),
         field('symptoms', Icons.sick, lines: 3, c: symptoms),
         field('notes', Icons.note, lines: 2, c: notes),
         OutlinedButton.icon(
-          onPressed: () {},
+          onPressed: files.length >= maxAttachments ? null : _pick,
           icon: const Icon(Icons.add_photo_alternate),
-          label: Text(i18n.t('attach_photos')),
+          label: Text('${i18n.t('attach_photos')} (${files.length}/$maxAttachments)'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+        ),
+        for (var i = 0; i < files.length; i++)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: files[i].isPdf
+                ? const Icon(Icons.picture_as_pdf, color: Colors.redAccent)
+                : ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(files[i].bytes, width: 40, height: 40, fit: BoxFit.cover)),
+            title: Text(files[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(sizeLabel(files[i].size)),
+            trailing: IconButton(icon: const Icon(Icons.close), onPressed: sending ? null : () => setState(() => files.removeAt(i))),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(ar ? 'صور (JPG, PNG, WEBP) أو PDF، حتى $maxAttachments ملفات، كل ملف حتى $maxAttachmentMb ميجا'
+              : 'Photos (JPG, PNG, WEBP) or PDF, up to $maxAttachments files, $maxAttachmentMb MB each',
+              style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
         ),
         const SizedBox(height: 16),
         ElevatedButton(
@@ -93,7 +154,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             if (useRealApi) {
               setState(() => sending = true);
               try {
-                await appRepo.submitRequest({
+                final ref = await appRepo.submitRequest({
                   'service_id': widget.serviceId,
                   'patient_name': name.text.trim(),
                   'phone': phone.text.trim(),
@@ -101,7 +162,20 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   'landmark': landmark.text.trim(),
                   'symptoms': symptoms.text.trim(),
                   'notes': notes.text.trim(),
+                  if (lat != null && lng != null) 'lat': lat!.toStringAsFixed(7),
+                  if (lat != null && lng != null) 'lng': lng!.toStringAsFixed(7),
                 });
+                final failed = <String>[];
+                for (final f in files) {
+                  try {
+                    await uploadAttachment(ref, f);
+                  } on ApiException catch (e) {
+                    failed.add('${f.name}: ${e.message}');
+                  }
+                }
+                if (failed.isNotEmpty && context.mounted) {
+                  _toast((ar ? 'تم إرسال الطلب لكن بعض الملفات لم تُرفع:\n' : 'Request sent, but some files were not uploaded:\n') + failed.join('\n'));
+                }
               } on ApiException catch (e) {
                 if (context.mounted) {
                   setState(() => sending = false);

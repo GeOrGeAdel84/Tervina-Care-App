@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../screens/admin.dart';
 import 'api_client.dart';
+import 'attachments.dart';
 import 'staff.dart';
 
 /// Glue between the admin screens (which work on in-memory lists) and the backend.
@@ -41,6 +42,9 @@ AdminOrder orderFromJson(Map j) {
     (j['refund_amount'] as num?)?.toDouble(),
     j['refund_reason'] as String?,
   );
+  o.lat = (j['lat'] as num?)?.toDouble();
+  o.lng = (j['lng'] as num?)?.toDouble();
+  o.files = [for (final f in (j['files'] as List? ?? const [])) AttachmentInfo.fromJson(f as Map)];
   o.created = ((j['created_at'] ?? '') as String).split('T').first;
   o.cancelReason = (j['cancel_reason'] as String?) ?? (status == 'declined' ? 'العميل رفض السعر' : null);
   return o;

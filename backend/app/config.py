@@ -40,6 +40,14 @@ class Settings(BaseSettings):
     superadmin_password: str = ""
     superadmin_name: str = "مدير النظام"
 
+    # Uploaded prescriptions / photos. Keep this OUTSIDE the repo. Default: ~/tervina_uploads
+    upload_dir: str = ""
+    # Key used to encrypt uploaded files on disk (Fernet). Generate: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    # Keep it in .env only. If you lose it, existing uploads cannot be opened.
+    files_key: str = ""
+    max_upload_mb: int = 8
+    max_files_per_request: int = 5
+
     cors_origins: str = "*"  # comma separated list, or *
 
     @field_validator("app_env", "otp_mode")
@@ -50,6 +58,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def upload_path(self):
+        from pathlib import Path
+        return Path(self.upload_dir).expanduser() if self.upload_dir.strip() else Path.home() / "tervina_uploads"
 
     @property
     def cors_list(self) -> List[str]:

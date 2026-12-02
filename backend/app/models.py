@@ -139,6 +139,19 @@ class ServiceRequest(Base):
     service: Mapped[Service] = relationship(lazy="joined")
     customer: Mapped[Customer] = relationship(lazy="joined")
     quotes: Mapped[List["Quote"]] = relationship(back_populates="request", order_by="Quote.id", lazy="selectin")
+    files: Mapped[List["RequestFile"]] = relationship(order_by="RequestFile.id", lazy="selectin", cascade="all, delete-orphan")
+
+
+class RequestFile(Base):
+    """A prescription / photo / PDF the customer attached. The bytes live on disk (UPLOAD_DIR), not in MySQL."""
+    __tablename__ = "request_files"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), index=True)
+    original_name: Mapped[str] = mapped_column(String(160))
+    stored_name: Mapped[str] = mapped_column(String(80), unique=True)
+    mime: Mapped[str] = mapped_column(String(60))
+    size: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
 class Quote(Base):
