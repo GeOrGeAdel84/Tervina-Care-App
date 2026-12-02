@@ -50,26 +50,13 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int get index => shellTab.value;
-  set index(int v) => shellTab.value = v;
   @override
-  void initState() {
-    super.initState();
-    shellTab.addListener(_onTab);
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: shellTab,
+        builder: (context, index, _) => _shell(context, index),
+      );
 
-  void _onTab() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    shellTab.removeListener(_onTab);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _shell(BuildContext context, int index) {
     final titles = [i18n.t('home'), i18n.t('my_requests'), i18n.t('more')];
     final pages = [
       HomeScreen(repo: widget.repo),
@@ -83,7 +70,7 @@ class _MainShellState extends State<MainShell> {
       body: SafeArea(child: pages[index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (i) => index = i,
+        onDestinationSelected: (i) => shellTab.value = i,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: i18n.t('home')),
           NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: i18n.t('my_requests')),

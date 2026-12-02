@@ -207,6 +207,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                 actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(ar ? 'تمام' : 'OK'))],
               ),
             );
+            shellTab.value = 0;
             if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
           },
           child: Text(i18n.t('send_request')),
