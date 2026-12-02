@@ -28,4 +28,20 @@ void main() {
     expect(find.text('x'), findsNothing);
     expect(shellTab.value, 0);
   });
+
+  testWidgets('customer avatar on Home: hidden for guest, shown for customer, opens More', (t) async {
+    session.role = Role.guest;
+    await t.pumpWidget(MaterialApp(home: MainShell(repo: MockCareRepository())));
+    shellTab.value = 0;
+    await t.pump();
+    expect(find.byKey(const ValueKey('homeAvatar')), findsNothing);
+    session.role = Role.patient;
+    session.notifyListeners();
+    await t.pump();
+    expect(find.byKey(const ValueKey('homeAvatar')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('homeAvatar')));
+    await t.pump();
+    expect(shellTab.value, 2);
+    session.role = Role.guest;
+  });
 }

@@ -4,6 +4,8 @@ import '../config/brand.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
 import 'account.dart';
+import 'avatar.dart';
+import '../session.dart';
 
 /// One scrim for every photo surface, so white text always has the same contrast.
 const _scrim = DecoratedBox(
@@ -65,6 +67,20 @@ class BrandHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11, color: Brand.subtext(context))),
         ]),
+      ),
+      ListenableBuilder(
+        listenable: session,
+        builder: (context, _) => session.role != Role.patient
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: InkWell(
+                  key: const ValueKey('homeAvatar'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => shellTab.value = 2,
+                  child: const UserAvatar(role: Role.patient, radius: 22),
+                ),
+              ),
       ),
     ]);
   }
