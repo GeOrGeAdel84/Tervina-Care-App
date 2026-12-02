@@ -14,7 +14,8 @@ from .db import engine
 
 # If a version is recorded but its change is missing (e.g. a script stopped half way), re-apply it.
 VERIFY = {"003_customers": ("customers", "address"), "004_request_files": ("request_files", "stored_name"),
-          "005_map_address": ("requests", "map_address")}
+          "005_map_address": ("requests", "map_address"),
+          "006_prices_floor": ("services", "default_price")}
 MIGRATIONS = Path(__file__).resolve().parent.parent / "sql" / "migrations"
 
 

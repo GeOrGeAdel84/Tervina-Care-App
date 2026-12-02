@@ -82,7 +82,7 @@ Spend = completed orders minus refunds. Upgrading: run `python -m app.migrate` (
 ## Database files
 
 - `sql/schema.sql`: the one script to run (generated; schema + catalog seed).
-- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`, `003_customers.sql`, `004_request_files.sql`: same content, numbered. Future changes go in new numbered files;
+- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`, `003_customers.sql`, `004_request_files.sql`, `005` (address from map), `006_prices_floor.sql`: same content, numbered. Future changes go in new numbered files;
   `python -m app.migrate` applies the ones not yet recorded in `schema_migrations`. After editing migrations run `python scripts/build_schema.py`.
 
 ## Tests
@@ -107,3 +107,10 @@ cd app
 flutter run --dart-define=API_MODE=real --dart-define=API_BASE_URL=http://localhost:8000
 ```
 Android emulator: `http://10.0.2.2:8000`. Real phone: your PC's LAN IP. Without the flags the app stays in demo (mock) mode.
+
+## Service prices, floor/apartment, map address (migrations 005, 006)
+- Admin screen "Services and prices" (`GET/PATCH /api/admin/services`) needs the `services` permission (super admin grants it). Each service has an optional default price; it prefills the order price. Admin can override the price per order; the default stays unchanged.
+- Confirming an order needs a price: body price, else the order price, else the service default. Otherwise 422 "Set the price before confirming".
+- Requests store `floor` and `apartment`; shown to admin and customer.
+- Address from map: reverse geocoding with OSM Nominatim by default (free, about 1 req/sec). Optional `GOOGLE_MAPS_API_KEY` (only in .env, restrict to Geocoding API) and `GEOCODER_CONTACT` (your email, for OSM User-Agent).
+- Upgrade: `git pull`, `python -m app.migrate`, restart.

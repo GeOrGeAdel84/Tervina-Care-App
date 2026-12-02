@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .models import PERMISSIONS
 from .security import normalize_phone
 
-Perm = Literal["change_status", "cancel", "returns", "delete", "customers"]
+Perm = Literal["change_status", "cancel", "returns", "delete", "customers", "services"]
 
 
 class _Phone(BaseModel):
@@ -136,6 +136,8 @@ class RequestIn(BaseModel):
     phone: str
     address: str = Field(min_length=3, max_length=1000)
     landmark: str = Field(default="", max_length=255)
+    floor: str = Field(default="", max_length=20)
+    apartment: str = Field(default="", max_length=20)
     symptoms: str = Field(default="", max_length=2000)
     notes: str = Field(default="", max_length=2000)
     preferred_time: str = Field(default="", max_length=120)
@@ -174,6 +176,8 @@ class RequestOut(BaseModel):
     phone: str
     address: str
     landmark: str
+    floor: str = ""
+    apartment: str = ""
     symptoms: str
     notes: str
     preferred_time: str
@@ -195,6 +199,7 @@ class RequestOut(BaseModel):
 
 class AdminRequestOut(RequestOut):
     customer_id: int
+    service_default_price: Optional[float] = None
     map_address: Optional[str] = None
     map_address_source: Optional[str] = None
     customer_name: str

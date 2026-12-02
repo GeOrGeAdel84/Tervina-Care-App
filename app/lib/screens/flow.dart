@@ -21,6 +21,8 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   late final phone = TextEditingController(text: session.phone);
   final address = TextEditingController();
   final landmark = TextEditingController();
+  final floor = TextEditingController();
+  final apartment = TextEditingController();
   final symptoms = TextEditingController();
   final notes = TextEditingController();
   bool sending = false;
@@ -131,6 +133,17 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             ),
           ),
         ),
+        Row(children: [
+          Expanded(child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextField(controller: floor, decoration: InputDecoration(labelText: ar ? 'الدور' : 'Floor', prefixIcon: const Icon(Icons.stairs))),
+          )),
+          const SizedBox(width: 10),
+          Expanded(child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextField(controller: apartment, decoration: InputDecoration(labelText: ar ? 'رقم الشقة' : 'Apartment no.', prefixIcon: const Icon(Icons.meeting_room))),
+          )),
+        ]),
         field('landmark', Icons.flag, c: landmark),
         field('symptoms', Icons.sick, lines: 3, c: symptoms),
         field('notes', Icons.note, lines: 2, c: notes),
@@ -174,6 +187,8 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   'phone': phone.text.trim(),
                   'address': address.text.trim(),
                   'landmark': landmark.text.trim(),
+                  'floor': floor.text.trim(),
+                  'apartment': apartment.text.trim(),
                   'symptoms': symptoms.text.trim(),
                   'notes': notes.text.trim(),
                   if (lat != null && lng != null) 'lat': lat!.toStringAsFixed(7),
@@ -351,6 +366,8 @@ class RequestDetailScreen extends StatelessWidget {
                 (ar ? 'الاسم' : 'Name', request.patientName),
                 (ar ? 'الموبايل' : 'Phone', request.phone),
                 (ar ? 'العنوان' : 'Address', request.address),
+                (ar ? 'الدور' : 'Floor', request.floor),
+                (ar ? 'رقم الشقة' : 'Apartment', request.apartment),
                 (ar ? 'علامة مميزة' : 'Landmark', request.landmark),
                 (ar ? 'الأعراض' : 'Symptoms', request.symptoms),
                 (ar ? 'ملاحظات' : 'Notes', request.notes),

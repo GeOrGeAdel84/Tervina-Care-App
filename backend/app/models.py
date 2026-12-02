@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
 
-PERMISSIONS = ("change_status", "cancel", "returns", "delete", "customers")
+PERMISSIONS = ("change_status", "cancel", "returns", "delete", "customers", "services")
 REQUEST_STATUSES = ("new", "quoted", "confirmed", "on_way", "done", "declined", "cancelled")
 REFUND_STATES = ("none", "requested", "refunded")
 
@@ -102,6 +102,7 @@ class Service(Base):
     image: Mapped[str] = mapped_column(String(255), default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    default_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2), nullable=True)  # prefilled on orders, staff can override per order
     category: Mapped[Category] = relationship(back_populates="services")
 
 
@@ -115,6 +116,8 @@ class ServiceRequest(Base):
     phone: Mapped[str] = mapped_column(String(20))
     address: Mapped[str] = mapped_column(Text)
     landmark: Mapped[str] = mapped_column(String(255), default="")
+    floor: Mapped[str] = mapped_column(String(20), default="")
+    apartment: Mapped[str] = mapped_column(String(20), default="")
     lat: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
     lng: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
     symptoms: Mapped[str] = mapped_column(Text, default="")

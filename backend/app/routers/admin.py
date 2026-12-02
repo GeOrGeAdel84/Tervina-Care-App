@@ -188,6 +188,12 @@ def change_status(ref: str, body: schemas.StatusIn, u: StaffUser = Depends(requi
         for q in r.quotes:
             if q.state == "offered":
                 q.state = "superseded"
+    if body.status == "confirmed":
+        # A price is required to confirm: the one typed now, the one already quoted, or the service default.
+        price = body.price if body.price is not None else (r.price if r.price is not None else r.service.default_price)
+        if price is None or float(price) <= 0:
+            raise HTTPException(422, "حدد سعر الخدمة قبل التأكيد / Set the price before confirming")
+        body.price = float(price)
     old = r.status
     r.status = body.status
     if body.price is not None:

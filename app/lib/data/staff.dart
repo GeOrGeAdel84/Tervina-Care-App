@@ -1,6 +1,6 @@
 /// Mock staff directory for the admin side (Phase-2 design only).
 /// Replaced by a real backend with hashed passwords and server-side checks later.
-enum Perm { changeStatus, cancel, returns, delete, customers }
+enum Perm { changeStatus, cancel, returns, delete, customers, services }
 
 String permLabel(Perm p, bool ar) => switch (p) {
       Perm.changeStatus => ar ? 'تغيير حالة الطلب' : 'Change order status',
@@ -8,6 +8,7 @@ String permLabel(Perm p, bool ar) => switch (p) {
       Perm.returns => ar ? 'المرتجع' : 'Returns',
       Perm.delete => ar ? 'حذف الطلبات' : 'Delete orders',
       Perm.customers => ar ? 'إدارة العملاء' : 'Customer management',
+      Perm.services => ar ? 'إدارة الخدمات والأسعار' : 'Services and prices',
     };
 
 class StaffUser {
@@ -34,7 +35,7 @@ const String demoOtp = '1234';
 
 final List<StaffUser> staffUsers = [
   StaffUser(name: 'مدير النظام', username: 'admin', isSuper: true),
-  StaffUser(name: 'منى', username: 'mona', female: true, perms: {Perm.changeStatus, Perm.cancel, Perm.returns, Perm.customers}),
+  StaffUser(name: 'منى', username: 'mona', female: true, perms: {Perm.changeStatus, Perm.cancel, Perm.returns, Perm.customers, Perm.services}),
   StaffUser(name: 'أحمد', username: 'ahmed', perms: {Perm.changeStatus}),
 ];
 
@@ -52,6 +53,7 @@ String permKey(Perm p) => switch (p) {
       Perm.returns => 'returns',
       Perm.delete => 'delete',
       Perm.customers => 'customers',
+      Perm.services => 'services',
     };
 
 Perm? permFromKey(String k) {

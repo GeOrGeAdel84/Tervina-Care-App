@@ -74,7 +74,8 @@ def create_request(body: schemas.RequestIn, c: Customer = Depends(current_custom
         raise HTTPException(404, "Service not found")
     r = ServiceRequest(
         customer_id=c.id, service_id=svc.id, patient_name=body.patient_name.strip(), phone=body.phone,
-        address=body.address.strip(), landmark=body.landmark.strip(), symptoms=body.symptoms.strip(),
+        address=body.address.strip(), landmark=body.landmark.strip(), floor=body.floor.strip(),
+        apartment=body.apartment.strip(), symptoms=body.symptoms.strip(),
         notes=body.notes.strip(), preferred_time=body.preferred_time.strip(), lat=body.lat, lng=body.lng,
         status="new",
     )

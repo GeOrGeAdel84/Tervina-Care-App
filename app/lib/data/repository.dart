@@ -27,7 +27,7 @@ class ServiceRequest {
   final String createdLabel;
   final double? price;
   final String? visitTimeAr, visitTimeEn;
-  final String landmark, symptoms, notes;
+  final String landmark, floor, apartment, symptoms, notes;
   final bool hasLocation;
   final List<String> fileNames;
   const ServiceRequest({
@@ -35,7 +35,7 @@ class ServiceRequest {
     required this.patientName, required this.phone, required this.address,
     required this.status, required this.createdLabel,
     this.price, this.visitTimeAr, this.visitTimeEn,
-    this.landmark = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
+    this.landmark = '', this.floor = '', this.apartment = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
   });
 }
 
@@ -121,6 +121,8 @@ class ApiCareRepository implements CareRepository {
       visitTimeAr: visit,
       visitTimeEn: visit,
       landmark: (j['landmark'] ?? '') as String,
+      floor: (j['floor'] ?? '') as String,
+      apartment: (j['apartment'] ?? '') as String,
       symptoms: (j['symptoms'] ?? '') as String,
       notes: (j['notes'] ?? '') as String,
       hasLocation: j['lat'] != null && j['lng'] != null,
@@ -210,7 +212,7 @@ class MockCareRepository implements CareRepository {
       id: 'r2', serviceNameAr: 'قياس علامات حيوية', serviceNameEn: 'Vital signs check',
       patientName: 'الحاجة كريمة', phone: '01000000000', address: 'الزيتون، القاهرة',
       status: RequestStatus.review, createdLabel: '2026-11-29',
-      landmark: 'جنب مسجد النور', symptoms: 'ارتفاع ضغط من يومين', notes: 'الدور الثالث', hasLocation: true, fileNames: ['prescription.jpg'],
+      landmark: 'جنب مسجد النور', floor: '٣', apartment: '١٢', symptoms: 'ارتفاع ضغط من يومين', notes: 'الدور الثالث', hasLocation: true, fileNames: ['prescription.jpg'],
     ),
     const ServiceRequest(
       id: 'r3', serviceNameAr: 'رعاية يومية لمسن', serviceNameEn: 'Daily elderly care',

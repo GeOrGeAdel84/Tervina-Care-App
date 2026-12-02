@@ -16,6 +16,7 @@ import 'package:tervena_care/preview.dart';
 import 'package:tervena_care/screens/admin.dart';
 import 'package:tervena_care/screens/admin_customers.dart';
 import 'package:tervena_care/screens/location_map.dart';
+import 'package:tervena_care/screens/admin_services.dart';
 import 'package:tervena_care/data/customers.dart';
 import 'package:tervena_care/theme.dart';
 
@@ -96,6 +97,21 @@ void main() {
   testWidgets('customer detail', (t) async {
     final c = (await t.runAsync(loadCustomers))!.firstWhere((c) => c.done > 0);
     await shot(t, 'customer_detail', CustomerDetailScreen(customer: c), h: 1700);
+  });
+  testWidgets('service prices', (t) async => shot(t, 'admin_service_prices', const ServicePricesScreen(), h: 1500));
+  testWidgets('confirm without price asks for a price', (t) async {
+    t.view.physicalSize = const Size(390, 2200);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+    final o = mockOrders.firstWhere((o) => o.id == 'A-1041');
+    expect(o.price, isNull);
+    expect(o.defaultPrice, isNull);
+    await t.pumpWidget(wrap(AdminOrderScreen(order: o)));
+    await t.pump();
+    await t.tap(find.text('تأكيد الطلب'));
+    await t.pump();
+    expect(find.text('حدد سعر الخدمة قبل تأكيد الطلب'), findsOneWidget);
+    expect(o.stage, Stage.fresh);
   });
   testWidgets('stats day', (t) async => shot(t, 'admin_stats', const AdminStatsScreen(), h: 1750));
   testWidgets('stats day dark', (t) async => shot(t, 'admin_stats_dark', const AdminStatsScreen(), dark: true, h: 1750));

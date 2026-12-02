@@ -227,3 +227,41 @@ def test_map_address_is_stored_once(client, monkeypatch):
     assert len(calls) == 1
     monkeypatch.setattr(geocode, "reverse", lambda lat, lng: (None, "osm"))
     assert client.post(f"/api/admin/requests/{with_loc}/map-address", headers=sa).status_code == 502
+
+
+def test_default_price_confirm_rule_and_floor(client):
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Price Person", "phone": "01000000555", "password": "secret1"}).json()["token"]}
+
+    def order(svc="n2", **extra):
+        return client.post("/api/requests", headers=c, json={"service_id": svc, "patient_name": "Price Person", "phone": "01000000555",
+                                                              "address": "Zamalek 5", **extra})
+    o = order(floor="3", apartment="12")
+    assert o.status_code == 201 and o.json()["floor"] == "3" and o.json()["apartment"] == "12"
+    ref = o.json()["id"]
+    got = client.get(f"/api/admin/requests/{ref}", headers=sa).json()
+    assert got["floor"] == "3" and got["apartment"] == "12" and got["service_default_price"] is None
+    # no price anywhere: confirming is refused with a clear message
+    r = client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "confirmed"})
+    assert r.status_code == 422 and "سعر" in r.json()["detail"]
+    # services screen: needs the permission, sets and clears the default
+    r = client.post("/api/admin/staff", headers=sa, json={"username": "sam", "name": "Sam", "password": "sampass12", "permissions": ["change_status"]})
+    assert r.status_code == 201, r.text
+    sam = staff_login(client, "sam", "sampass12")
+    assert client.get("/api/admin/services", headers=sam).status_code == 403
+    svcs = client.get("/api/admin/services", headers=sa).json()
+    assert len(svcs) == 27 and svcs[0]["default_price"] is None
+    r = client.patch("/api/admin/services/n2", headers=sa, json={"default_price": 250})
+    assert r.status_code == 200 and r.json()["default_price"] == 250
+    assert client.patch("/api/admin/services/n2", headers=sa, json={"default_price": -5}).status_code == 422
+    assert client.patch("/api/admin/services/nope", headers=sa, json={"default_price": 5}).status_code == 404
+    # default used when confirming without a price; the default itself is untouched
+    r = client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "confirmed"})
+    assert r.status_code == 200 and r.json()["price"] == 250 and r.json()["service_default_price"] == 250
+    # override for one order only
+    ref2 = order().json()["id"]
+    r = client.post(f"/api/admin/requests/{ref2}/status", headers=sa, json={"status": "confirmed", "price": 300})
+    assert r.json()["price"] == 300
+    assert [s for s in client.get("/api/admin/services", headers=sa).json() if s["id"] == "n2"][0]["default_price"] == 250
+    # clearing
+    assert client.patch("/api/admin/services/n2", headers=sa, json={"default_price": None}).json()["default_price"] is None

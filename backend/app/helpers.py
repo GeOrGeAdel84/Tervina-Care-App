@@ -54,7 +54,7 @@ def _base(r: ServiceRequest) -> dict:
     return dict(
         id=r.ref or str(r.id), service_id=r.service.code, service_name_ar=r.service.name_ar,
         service_name_en=r.service.name_en, category_id=r.service.category.code,
-        patient_name=r.patient_name, phone=r.phone, address=r.address, landmark=r.landmark,
+        patient_name=r.patient_name, phone=r.phone, address=r.address, landmark=r.landmark, floor=r.floor or "", apartment=r.apartment or "",
         symptoms=r.symptoms, notes=r.notes, preferred_time=r.preferred_time, status=r.status,
         price=_f(r.price), visit_time=r.visit_time, paid_online=r.paid_online,
         cancel_reason=r.cancel_reason, refund_state=r.refund_state, refund_amount=_f(r.refund_amount),
@@ -71,7 +71,7 @@ def request_out(r: ServiceRequest) -> schemas.RequestOut:
 
 
 def admin_request_out(r: ServiceRequest) -> schemas.AdminRequestOut:
-    return schemas.AdminRequestOut(**_base(r), customer_id=r.customer_id, map_address=r.map_address,
+    return schemas.AdminRequestOut(**_base(r), customer_id=r.customer_id, service_default_price=_f(r.service.default_price), map_address=r.map_address,
                                    map_address_source=r.map_address_source, customer_name=r.customer.name,
                                    deleted=r.deleted_at is not None)
 

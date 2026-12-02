@@ -8,6 +8,7 @@ import '../data/admin_sync.dart';
 import '../data/api_client.dart';
 import 'admin_customers.dart';
 import 'location_map.dart';
+import 'admin_services.dart';
 import '../data/staff.dart';
 import '../data/attachments.dart';
 import 'admin_users.dart';
@@ -52,6 +53,8 @@ class AdminOrder {
       this.refundAmount, this.refundReason]);
   String? cancelReason;
   String? mapAddress, mapAddressSource; // address looked up from the pin (real data)
+  double? defaultPrice; // the service's default price, prefilled when the order has none
+  String floor = '', apartment = '';
   double? lat, lng; // saved location (real data, or demo)
   List<AttachmentInfo> files = [];
   String created = ''; // date placed (real data only)
@@ -61,6 +64,9 @@ class AdminOrder {
 final List<AdminOrder> mockOrders = [
   AdminOrder('A-1042', 'الحقن والمحاليل', 'Injections and IV fluids', 'الحاج محمود', '01000000001', 'الزيتون', 'El-Zeitoun',
       'اليوم ٦ مساءً', 'Today 6 PM', 'حقنة عضلي كل ٨ ساعات بروشتة من الطبيب', 'Intramuscular injection every 8 hours, doctor prescription', Stage.fresh)
+    ..floor = '٣'
+    ..apartment = '١٢'
+    ..defaultPrice = 200
     ..mapAddress = 'شارع الحرية، المنطقة السادسة، مدينة نصر، القاهرة'
     ..mapAddressSource = 'osm'
     ..lat = 30.0444
@@ -309,8 +315,9 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
   }
   int reason = 0;
   final TextEditingController partial = TextEditingController();
-  late final TextEditingController price =
-      TextEditingController(text: widget.order.price?.toStringAsFixed(0) ?? '');
+  final FocusNode priceFocus = FocusNode();
+  late final TextEditingController price = TextEditingController(
+      text: (widget.order.price ?? widget.order.defaultPrice)?.toStringAsFixed(0) ?? '');
 
   @override
   Widget build(BuildContext context) {
@@ -393,8 +400,27 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
               ChoiceChip(label: Text(e.value), selected: pay == e.key, onSelected: (_) => setState(() => pay = e.key)),
           ]),
           const SizedBox(height: 12),
-          TextField(controller: price, keyboardType: TextInputType.number,
+          TextField(controller: price, focusNode: priceFocus, keyboardType: TextInputType.number,
               decoration: _dec(ar ? 'السعر (ج.م)' : 'Price (EGP)', Icons.sell)),
+          if (o.defaultPrice != null) ...[
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(
+                child: Text(
+                    ar ? 'السعر الافتراضي للخدمة: ${o.defaultPrice!.toStringAsFixed(0)} ج.م. لو غيّرته هنا بيتغير في الطلب ده بس.'
+                        : 'Service default: ${o.defaultPrice!.toStringAsFixed(0)} EGP. Changing it here affects this order only.',
+                    style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+              ),
+              if (price.text != o.defaultPrice!.toStringAsFixed(0))
+                TextButton(onPressed: () => setState(() => price.text = o.defaultPrice!.toStringAsFixed(0)),
+                    child: Text(ar ? 'الافتراضي' : 'Use default')),
+            ]),
+          ] else if (o.price == null) ...[
+            const SizedBox(height: 6),
+            Text(ar ? 'لازم تحدد السعر قبل التأكيد. تقدر تحدد سعر افتراضي للخدمة من شاشة الخدمات والأسعار.'
+                : 'Set a price before confirming. You can set a default price per service in Services and prices.',
+                style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+          ],
           if (o.paidOnline) ...[
             const SizedBox(height: 10),
             _chip(ar ? 'مدفوع أونلاين' : 'Paid online', Colors.green),
@@ -445,6 +471,14 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             ),
           const SizedBox(height: 10),
           TextFormField(initialValue: ar ? o.areaAr : o.areaEn, readOnly: true, decoration: _dec(ar ? 'العنوان' : 'Address', Icons.home)),
+          if (o.floor.isNotEmpty || o.apartment.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: TextFormField(initialValue: o.floor, readOnly: true, decoration: _dec(ar ? 'الدور' : 'Floor', Icons.stairs))),
+              const SizedBox(width: 10),
+              Expanded(child: TextFormField(initialValue: o.apartment, readOnly: true, decoration: _dec(ar ? 'رقم الشقة' : 'Apartment', Icons.meeting_room))),
+            ]),
+          ],
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: o.lat == null ? null : () => openInMaps(o.lat!, o.lng!),
@@ -548,7 +582,13 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
         if (next != null && !o.cancelled && session.can(Perm.changeStatus))
           ElevatedButton(
             onPressed: () async {
-              final p = double.tryParse(price.text);
+              final p = double.tryParse(price.text.trim().replaceAll(',', '.'));
+              if (next.$2 == Stage.confirmed && (p == null || p <= 0) && (o.price == null || o.price! <= 0)) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(ar ? 'حدد سعر الخدمة قبل تأكيد الطلب' : 'Set the price before confirming the order')));
+                priceFocus.requestFocus();
+                return;
+              }
               if (useRealApi) {
                 try {
                   await apiSetStage(o, next.$2, price: p, paidOnline: pay == 1);
@@ -861,6 +901,15 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomersDashboardScreen())),
             icon: const Icon(Icons.groups),
             label: Text(ar ? 'العملاء' : 'Customers'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          ),
+        ],
+        if (session.can(Perm.services)) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicePricesScreen())),
+            icon: const Icon(Icons.sell),
+            label: Text(ar ? 'الخدمات والأسعار' : 'Services and prices'),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           ),
         ],
