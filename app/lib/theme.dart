@@ -10,7 +10,7 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: Brand.primary,
       brightness: b,
-      primary: Brand.primary,
+      primary: dark ? const Color(0xFF8CC4FF) : Brand.primary,
       secondary: Brand.medicalBlue,
       error: Brand.heartRed,
       surface: dark ? const Color(0xFF101B2E) : Colors.white,
@@ -38,6 +38,12 @@ class AppTheme {
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: dark ? const Color(0xFF8CC4FF) : Brand.primary,
+          side: BorderSide(color: dark ? const Color(0xFF5F8FC4) : Brand.primary.withValues(alpha: .5)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

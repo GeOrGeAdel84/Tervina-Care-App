@@ -64,7 +64,7 @@ class ExpiredScreen extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Image.asset(Brand.logoAsset, height: 96),
               const SizedBox(height: 24),
-              const Icon(Icons.hourglass_bottom, size: 40, color: Brand.primary),
+              Icon(Icons.hourglass_bottom, size: 40, color: Brand.accent(context)),
               const SizedBox(height: 12),
               const Text('انتهت صلاحية نسخة المعاينة',
                   textAlign: TextAlign.center,
@@ -78,7 +78,7 @@ class ExpiredScreen extends StatelessWidget {
               const SizedBox(height: 20),
               Text('${Brand.phonePrimary}  |  ${Brand.phoneSecondary}',
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: Brand.accent(context))),
             ]),
           ),
         ),

@@ -16,7 +16,7 @@ const _scrim = DecoratedBox(
   ),
 );
 
-Widget _step(String n, String text) => Padding(
+Widget _step(String n, String text) => Builder(builder: (context) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(children: [
         CircleAvatar(radius: 12, backgroundColor: Brand.softBlue,
@@ -24,7 +24,7 @@ Widget _step(String n, String text) => Padding(
         const SizedBox(width: 10),
         Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.4))),
       ]),
-    );
+    ));
 
 class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
@@ -47,7 +47,7 @@ class BrandHeader extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.all(dark ? 5 : 3),
             child: Image.asset(dark ? Brand.logoAssetGold : Brand.logoAsset, fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(Icons.home_filled, size: 40, color: Brand.primary)),
+                errorBuilder: (_, __, ___) => Icon(Icons.home_filled, size: 40, color: Brand.accent(context))),
           ),
         ),
       ),
@@ -114,7 +114,7 @@ class HomeScreen extends StatelessWidget {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
             padding: const EdgeInsets.all(5),
             child: Image.asset(Brand.bannerIconAsset, fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(Icons.home_work, color: Brand.primary, size: 44)),
+                errorBuilder: (_, __, ___) => Icon(Icons.home_work, color: Brand.accent(context), size: 44)),
           ),
         ]),
       ),

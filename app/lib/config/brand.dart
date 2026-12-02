@@ -30,6 +30,16 @@ class Brand {
   static const Color softBlue = Color(0xFFEAF4FF);
 
   /// Heading text colour: brand blue in light mode, white in dark mode.
+  /// Brand blue that stays readable on dark backgrounds (icons, text, outlined buttons).
+  static Color accent(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? const Color(0xFF8CC4FF) : primary;
+  static Color accentNavy(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? const Color(0xFFBFD7FF) : navy;
+
+  /// Dark brand blues become light on a dark theme; other colors are unchanged.
+  static Color lift(BuildContext context, Color c) =>
+      Theme.of(context).brightness == Brightness.dark && (c == primary || c == navy) ? const Color(0xFF8CC4FF) : c;
+
   static Color heading(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? Colors.white : primary;
 

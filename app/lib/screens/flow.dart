@@ -73,7 +73,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             border: Border.all(color: Brand.medicalBlue.withValues(alpha: .4)),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.location_on, color: Brand.primary, size: 32),
+            Icon(Icons.location_on, color: Brand.primary, size: 32),
             const SizedBox(height: 4),
             Text(i18n.t('set_location'), style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
           ]),
@@ -132,7 +132,7 @@ Color statusColor(RequestStatus s) => switch (s) {
       RequestStatus.review => Colors.orange,
       RequestStatus.quoted => Brand.medicalBlue,
       RequestStatus.accepted => Colors.green,
-      RequestStatus.done => Brand.navy,
+      RequestStatus.done => const Color(0xFF5C6BC0),
       RequestStatus.declined => Brand.heartRed,
     };
 
@@ -275,8 +275,8 @@ class ContactScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(i18n.t('contact_us'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ListTile(leading: const Icon(Icons.phone, color: Brand.primary), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
-        ListTile(leading: const Icon(Icons.phone, color: Brand.primary), title: Text(Brand.phoneSecondary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
+        ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
+        ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phoneSecondary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
         ListTile(leading: const Icon(Icons.chat, color: Brand.medicalBlue), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('whatsapp'))),
         ListTile(leading: const Icon(Icons.location_on, color: Brand.heartRed), title: Text(ar ? Brand.addressAr : Brand.addressEn), subtitle: Text(ar ? Brand.coverageAr : Brand.coverageEn)),
       ]),

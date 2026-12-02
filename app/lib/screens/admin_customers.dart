@@ -52,7 +52,7 @@ class _CustomersDashboardScreenState extends State<CustomersDashboardScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      CircleAvatar(radius: 16, backgroundColor: c.withValues(alpha: .15), child: Icon(icon, size: 18, color: c)),
+                      CircleAvatar(radius: 16, backgroundColor: c.withValues(alpha: .15), child: Icon(icon, size: 18, color: Brand.lift(context, c))),
                       const SizedBox(height: 10),
                       Text('$value', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Brand.heading(context))),
                       const SizedBox(height: 2),
@@ -69,7 +69,7 @@ class _CustomersDashboardScreenState extends State<CustomersDashboardScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Icon(icon, color: Brand.primary, size: 20), const SizedBox(width: 8),
+                      Icon(icon, color: Brand.accent(context), size: 20), SizedBox(width: 8),
                       Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                     ]),
                     const SizedBox(height: 8),
@@ -123,7 +123,7 @@ class _CustomersDashboardScreenState extends State<CustomersDashboardScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Icon(Icons.emoji_events, color: Brand.primary, size: 20), const SizedBox(width: 8),
+                    Icon(Icons.emoji_events, color: Brand.accent(context), size: 20), SizedBox(width: 8),
                     Text(ar ? 'أعلى العملاء إنفاقًا' : 'Top spenders', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                   ]),
                   const SizedBox(height: 6),
@@ -268,7 +268,7 @@ class CustomerDetailScreen extends StatelessWidget {
           Widget info(IconData icon, String label, String value) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(icon, size: 18, color: Brand.primary), const SizedBox(width: 8),
+                  Icon(icon, size: 18, color: Brand.accent(context)), SizedBox(width: 8),
                   Text('$label: ', style: const TextStyle(fontWeight: FontWeight.w700)),
                   Expanded(child: Text(value.isEmpty ? '—' : value)),
                 ]),

@@ -33,7 +33,7 @@ Color stageColor(Stage s) => switch (s) {
       Stage.fresh => Colors.orange,
       Stage.confirmed => Brand.medicalBlue,
       Stage.onWay => Colors.green,
-      Stage.done => Brand.navy,
+      Stage.done => const Color(0xFF5C6BC0),
     };
 
 class AdminOrder {
@@ -116,7 +116,7 @@ Widget adminOrderCard(BuildContext context, AdminOrder o, bool ar, String chipTe
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              const Icon(Icons.person, size: 16, color: Brand.primary), const SizedBox(width: 6),
+              Icon(Icons.person, size: 16, color: Brand.accent(context)), SizedBox(width: 6),
               Text(o.patient), const Spacer(),
               Text(o.id, style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
             ]),
@@ -290,7 +290,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(icon, color: Brand.primary, size: 20), const SizedBox(width: 8),
+                Icon(icon, color: Brand.accent(context), size: 20), SizedBox(width: 8),
                 Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
               ]),
               const SizedBox(height: 12),
@@ -593,7 +593,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  CircleAvatar(radius: 16, backgroundColor: c.withValues(alpha: .15), child: Icon(icon, size: 18, color: c)),
+                  CircleAvatar(radius: 16, backgroundColor: c.withValues(alpha: .15), child: Icon(icon, size: 18, color: Brand.lift(context, c))),
                   const Spacer(),
                   if (onTap != null) Icon(Icons.arrow_back_ios, size: 12, color: Brand.subtext(context)),
                 ]),
@@ -650,7 +650,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Icon(icon, color: Brand.primary, size: 20), const SizedBox(width: 8),
+            Row(children: [Icon(icon, color: Brand.accent(context), size: 20), SizedBox(width: 8),
               Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))]),
             const SizedBox(height: 10),
             for (final e in entries)
@@ -731,7 +731,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [const Icon(Icons.bar_chart, color: Brand.primary, size: 20), const SizedBox(width: 8),
+              Row(children: [Icon(Icons.bar_chart, color: Brand.accent(context), size: 20), SizedBox(width: 8),
                 Text(ar ? 'الطلبات' : 'Orders', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))]),
               const SizedBox(height: 14),
               SizedBox(

@@ -28,7 +28,7 @@ Widget _logo(BuildContext context, {double size = 84}) => Center(
         child: Image.asset(
             Theme.of(context).brightness == Brightness.dark ? Brand.logoAssetGold : Brand.logoAsset,
             width: size, height: size, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Icon(Icons.home_filled, size: size, color: Brand.primary)),
+            errorBuilder: (_, __, ___) => Icon(Icons.home_filled, size: size, color: Brand.accent(context))),
       ),
     );
 
