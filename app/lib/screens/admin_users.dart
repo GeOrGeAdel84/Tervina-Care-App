@@ -115,10 +115,16 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
         TextField(
             controller: username,
             textDirection: TextDirection.ltr,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            enableSuggestions: false,
             decoration: InputDecoration(labelText: ar ? 'اسم المستخدم' : 'Username', prefixIcon: const Icon(Icons.alternate_email))),
         const SizedBox(height: 12),
         TextField(
             controller: pass,
+            keyboardType: TextInputType.visiblePassword,
+            autocorrect: false,
+            enableSuggestions: false,
             decoration: InputDecoration(
                 labelText: isNew ? (ar ? 'كلمة المرور' : 'Password') : (ar ? 'كلمة مرور جديدة (اتركها فاضية لو مفيش تغيير)' : 'New password (leave empty to keep)'),
                 prefixIcon: const Icon(Icons.lock))),

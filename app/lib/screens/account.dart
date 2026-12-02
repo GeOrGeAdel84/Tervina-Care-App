@@ -289,6 +289,9 @@ class _SignInScreenState extends State<SignInScreen> {
           const SizedBox(height: 26),
           TextField(
             controller: id,
+            keyboardType: TextInputType.emailAddress, // Latin keyboard: phone digits or a username
+            autocorrect: false,
+            enableSuggestions: false,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
                 labelText: ar ? 'رقم الموبايل أو اسم المستخدم' : 'Mobile number or username', prefixIcon: const Icon(Icons.person)),
@@ -297,6 +300,9 @@ class _SignInScreenState extends State<SignInScreen> {
           TextField(
             controller: pass,
             obscureText: hide,
+            keyboardType: TextInputType.visiblePassword,
+            autocorrect: false,
+            enableSuggestions: false,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: ar ? 'كلمة المرور' : 'Password',
@@ -483,6 +489,9 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
           TextField(
             controller: pass,
             obscureText: hide,
+            keyboardType: TextInputType.visiblePassword,
+            autocorrect: false,
+            enableSuggestions: false,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: ar ? 'كلمة المرور' : 'Password',

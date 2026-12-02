@@ -393,7 +393,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
         section(ar ? 'بيانات المريض' : 'Patient details', Icons.person, [
           TextFormField(initialValue: o.patient, decoration: _dec(ar ? 'الاسم' : 'Name', Icons.badge)),
           const SizedBox(height: 10),
-          TextFormField(initialValue: o.phone, textDirection: TextDirection.ltr, decoration: _dec(ar ? 'رقم الموبايل' : 'Phone', Icons.phone)),
+          TextFormField(initialValue: o.phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: _dec(ar ? 'رقم الموبايل' : 'Phone', Icons.phone)),
           const SizedBox(height: 10),
           TextFormField(decoration: _dec(ar ? 'السن' : 'Age', Icons.cake)),
           const SizedBox(height: 10),
