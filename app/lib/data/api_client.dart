@@ -50,7 +50,12 @@ class ApiClient {
       if (d is String) {
         msg = d;
       } else if (d is List && d.isNotEmpty && d.first is Map) {
-        msg = (d.first['msg'] ?? msg).toString().replaceFirst('Value error, ', '');
+        final loc = (d.first['loc'] is List) ? (d.first['loc'] as List).last.toString() : '';
+        const names = {'address': 'العنوان', 'patient_name': 'اسم المريض', 'phone': 'رقم الموبايل', 'name': 'الاسم', 'password': 'كلمة المرور'};
+        final raw = (d.first['msg'] ?? msg).toString().replaceFirst('Value error, ', '');
+        msg = names.containsKey(loc) && raw.startsWith('String should have at least')
+            ? '${names[loc]} قصير جدًا / ${raw.replaceFirst('String', loc)}'
+            : raw;
       }
     }
     throw ApiException(r.statusCode, msg);

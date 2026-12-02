@@ -45,6 +45,15 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     } catch (_) {}
   }
 
+  /// Same rules as the server, checked first so the message is clear and in the user's language.
+  String? _validate(bool ar) {
+    if (name.text.trim().length < 2) return ar ? 'اكتب اسم المريض (حرفين على الأقل)' : 'Enter the patient name (at least 2 characters)';
+    final digits = phone.text.replaceAll(RegExp(r'[^0-9٠-٩]'), '');
+    if (digits.length < 10) return ar ? 'اكتب رقم موبايل صحيح' : 'Enter a valid phone number';
+    if (address.text.trim().length < 3) return ar ? 'اكتب العنوان (٣ حروف على الأقل)' : 'Enter the address (at least 3 characters)';
+    return null;
+  }
+
   void _toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _locate() async {
@@ -151,6 +160,11 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         const SizedBox(height: 16),
         ElevatedButton(
           onPressed: sending ? null : () async {
+            final problem = _validate(ar);
+            if (problem != null) {
+              _toast(problem);
+              return;
+            }
             if (useRealApi) {
               setState(() => sending = true);
               try {
