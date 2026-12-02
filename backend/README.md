@@ -82,7 +82,7 @@ Spend = completed orders minus refunds. Upgrading: run `python -m app.migrate` (
 ## Database files
 
 - `sql/schema.sql`: the one script to run (generated; schema + catalog seed).
-- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`, `003_customers.sql`, `004_request_files.sql`, `005` (address from map), `006_prices_floor.sql`: same content, numbered. Future changes go in new numbered files;
+- `sql/migrations/001_init.sql`, `002_seed_catalog.sql`, `003_customers.sql`, `004_request_files.sql`, `005` (address from map), `006_prices_floor.sql`, `007_orders_users_perms.sql`: same content, numbered. Future changes go in new numbered files;
   `python -m app.migrate` applies the ones not yet recorded in `schema_migrations`. After editing migrations run `python scripts/build_schema.py`.
 
 ## Tests
@@ -114,3 +114,6 @@ Android emulator: `http://10.0.2.2:8000`. Real phone: your PC's LAN IP. Without 
 - Requests store `floor` and `apartment`; shown to admin and customer.
 - Address from map: reverse geocoding with OSM Nominatim by default (free, about 1 req/sec). Optional `GOOGLE_MAPS_API_KEY` (only in .env, restrict to Geocoding API) and `GEOCODER_CONTACT` (your email, for OSM User-Agent).
 - Upgrade: `git pull`, `python -m app.migrate`, restart.
+
+## Permissions (migration 007)
+Every admin feature has its own grantable permission (users screen): `orders` (see and work the orders board), `change_status`, `cancel`, `returns`, `delete`, `customers`, `services`, `users` (manage staff). Super admin has all. The server checks each call. Only a super admin can grant `users` or edit someone who has it or is super. Migration 007 gives `orders` once to existing non-super staff so nobody loses access.

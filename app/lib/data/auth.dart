@@ -1,3 +1,4 @@
+import 'staff.dart';
 import '../session.dart';
 import 'api_client.dart';
 import 'admin_sync.dart';
@@ -37,7 +38,7 @@ class ApiAuth {
     final u = staffFromJson(r['staff'] as Map);
     session.loginStaff(u);
     await loadAdminOrders();
-    if (u.isSuper) await loadStaffUsers();
+    if (u.can(Perm.users)) await loadStaffUsers();
   }
 }
 

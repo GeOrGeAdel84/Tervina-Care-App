@@ -255,8 +255,8 @@ class _SignInScreenState extends State<SignInScreen> {
               phone: id.text.trim(),
               onVerify: (code) => apiAuth.verifyStaffOtp(ch, code),
               onDone: () {
+                shellTab.value = 0;
                 Navigator.popUntil(context, (r) => r.isFirst);
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen()));
               },
             ),
           ),
@@ -328,8 +328,8 @@ class _SignInScreenState extends State<SignInScreen> {
                             expected: demoOtp,
                             onDone: () {
                               session.loginStaff(u);
+                              shellTab.value = 0;
                               Navigator.popUntil(context, (r) => r.isFirst);
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen()));
                             },
                           ),
                         ),

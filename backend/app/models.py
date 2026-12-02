@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
 
-PERMISSIONS = ("change_status", "cancel", "returns", "delete", "customers", "services")
+PERMISSIONS = ("change_status", "cancel", "returns", "delete", "customers", "services", "orders", "users")
 REQUEST_STATUSES = ("new", "quoted", "confirmed", "on_way", "done", "declined", "cancelled")
 REFUND_STATES = ("none", "requested", "refunded")
 

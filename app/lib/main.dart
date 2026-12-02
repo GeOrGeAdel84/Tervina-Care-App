@@ -8,6 +8,9 @@ import 'session.dart';
 import 'screens/browse.dart';
 import 'screens/account.dart';
 import 'screens/flow.dart';
+import 'screens/admin.dart';
+import 'screens/admin_home.dart';
+import 'data/staff.dart';
 import 'preview.dart';
 import 'theme.dart';
 
@@ -52,20 +55,30 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-        valueListenable: shellTab,
-        builder: (context, index, _) => _shell(context, index),
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: session,
+        builder: (context, _) => ValueListenableBuilder<int>(
+          valueListenable: shellTab,
+          builder: (context, index, _) => _shell(context, index),
+        ),
       );
 
   Widget _shell(BuildContext context, int index) {
-    final titles = [i18n.t('home'), i18n.t('my_requests'), i18n.t('more')];
+    final staff = session.isAdmin;
+    final ar = i18n.isAr;
+    final titles = [i18n.t('home'), staff ? (ar ? 'إدارة الطلبات' : 'Order management') : i18n.t('my_requests'), i18n.t('more')];
+    final Widget ordersTab = !staff
+        ? MyRequestsScreen(repo: widget.repo)
+        : session.can(Perm.orders)
+            ? const AdminDashboardScreen(embedded: true)
+            : Center(child: Text(ar ? 'ليس لديك صلاحية إدارة الطلبات' : 'You do not have the order management permission'));
     final pages = [
-      HomeScreen(repo: widget.repo),
-      MyRequestsScreen(repo: widget.repo),
+      staff ? const AdminHomeScreen() : HomeScreen(repo: widget.repo),
+      ordersTab,
       const MoreScreen(),
     ];
     return Scaffold(
-      appBar: index == 0
+      appBar: index == 0 || (staff && index == 1 && session.can(Perm.orders))
           ? null
           : TAppBar(title: Text(titles[index])),
       body: SafeArea(child: pages[index]),
@@ -74,7 +87,10 @@ class _MainShellState extends State<MainShell> {
         onDestinationSelected: (i) => shellTab.value = i,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: i18n.t('home')),
-          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: i18n.t('my_requests')),
+          NavigationDestination(
+              icon: Icon(staff ? Icons.list_alt_outlined : Icons.receipt_long_outlined),
+              selectedIcon: Icon(staff ? Icons.list_alt : Icons.receipt_long),
+              label: titles[1]),
           NavigationDestination(icon: const Icon(Icons.more_horiz), selectedIcon: const Icon(Icons.more), label: i18n.t('more')),
         ],
       ),

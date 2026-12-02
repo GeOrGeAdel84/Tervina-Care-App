@@ -1,8 +1,10 @@
 /// Mock staff directory for the admin side (Phase-2 design only).
 /// Replaced by a real backend with hashed passwords and server-side checks later.
-enum Perm { changeStatus, cancel, returns, delete, customers, services }
+enum Perm { orders, changeStatus, cancel, returns, delete, customers, services, users }
 
 String permLabel(Perm p, bool ar) => switch (p) {
+      Perm.orders => ar ? 'إدارة الطلبات (عرض ومتابعة)' : 'Order management (view)',
+      Perm.users => ar ? 'إدارة المستخدمين والصلاحيات' : 'Users and permissions',
       Perm.changeStatus => ar ? 'تغيير حالة الطلب' : 'Change order status',
       Perm.cancel => ar ? 'إلغاء الطلبات' : 'Cancel orders',
       Perm.returns => ar ? 'المرتجع' : 'Returns',
@@ -35,8 +37,8 @@ const String demoOtp = '1234';
 
 final List<StaffUser> staffUsers = [
   StaffUser(name: 'مدير النظام', username: 'admin', isSuper: true),
-  StaffUser(name: 'منى', username: 'mona', female: true, perms: {Perm.changeStatus, Perm.cancel, Perm.returns, Perm.customers, Perm.services}),
-  StaffUser(name: 'أحمد', username: 'ahmed', perms: {Perm.changeStatus}),
+  StaffUser(name: 'منى', username: 'mona', female: true, perms: {Perm.orders, Perm.changeStatus, Perm.cancel, Perm.returns, Perm.customers, Perm.services}),
+  StaffUser(name: 'أحمد', username: 'ahmed', perms: {Perm.orders, Perm.changeStatus}),
 ];
 
 StaffUser? findStaff(String username, String password) {
@@ -48,6 +50,8 @@ StaffUser? findStaff(String username, String password) {
 
 /// Keys used by the backend API.
 String permKey(Perm p) => switch (p) {
+      Perm.orders => 'orders',
+      Perm.users => 'users',
       Perm.changeStatus => 'change_status',
       Perm.cancel => 'cancel',
       Perm.returns => 'returns',

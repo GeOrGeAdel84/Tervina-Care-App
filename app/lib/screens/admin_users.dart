@@ -145,7 +145,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
             ),
             if (!isSuper) ...[
               const Divider(height: 1),
-              for (final p in Perm.values)
+              for (final p in Perm.values.where((p) => p != Perm.users || session.isSuper))
                 SwitchListTile(
                   value: perms.contains(p),
                   onChanged: (v) => setState(() => v ? perms.add(p) : perms.remove(p)),

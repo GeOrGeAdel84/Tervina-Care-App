@@ -265,3 +265,28 @@ def test_default_price_confirm_rule_and_floor(client):
     assert [s for s in client.get("/api/admin/services", headers=sa).json() if s["id"] == "n2"][0]["default_price"] == 250
     # clearing
     assert client.patch("/api/admin/services/n2", headers=sa, json={"default_price": None}).json()["default_price"] is None
+
+
+def test_orders_and_users_permissions(client):
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    mk = lambda u, perms: client.post("/api/admin/staff", headers=sa, json={"username": u, "name": u.title(), "password": "pass12345", "permissions": perms})
+    assert mk("noperm", []).status_code == 201
+    assert mk("viewer", ["orders"]).status_code == 201
+    assert mk("hrboss", ["users"]).status_code == 201
+    none, viewer, hr = (staff_login(client, u, "pass12345") for u in ("noperm", "viewer", "hrboss"))
+    assert client.get("/api/admin/requests", headers=none).status_code == 403
+    assert client.get("/api/admin/stats", headers=none).status_code == 403
+    assert client.get("/api/admin/requests", headers=viewer).status_code == 200
+    assert client.get("/api/admin/stats", headers=viewer).status_code == 200
+    assert client.get("/api/admin/staff", headers=viewer).status_code == 403
+    assert client.get("/api/admin/staff", headers=hr).status_code == 200
+    # users holder: can add ordinary staff, cannot hand out `users` or touch super/users holders
+    r = client.post("/api/admin/staff", headers=hr, json={"username": "kid", "name": "Kid", "password": "pass12345", "permissions": ["orders"]})
+    assert r.status_code == 201
+    r = client.post("/api/admin/staff", headers=hr, json={"username": "kid2", "name": "Kid2", "password": "pass12345", "permissions": ["users"]})
+    assert r.status_code == 403
+    staff = {s["username"]: s for s in client.get("/api/admin/staff", headers=sa).json()}
+    assert client.patch(f"/api/admin/staff/{staff['root']['id']}", headers=hr, json={"name": "Hacked"}).status_code == 403
+    assert client.patch(f"/api/admin/staff/{staff['kid']['id']}", headers=hr, json={"permissions": ["users"]}).status_code == 403
+    assert client.patch(f"/api/admin/staff/{staff['kid']['id']}", headers=hr, json={"permissions": ["orders", "cancel"]}).status_code == 200
+    assert client.delete(f"/api/admin/staff/{staff['root']['id']}", headers=hr).status_code == 403

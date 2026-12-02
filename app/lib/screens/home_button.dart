@@ -13,18 +13,21 @@ class TAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading, title;
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
-  const TAppBar({super.key, this.leading, this.title, this.actions, this.bottom});
+  final bool showHome;
+  const TAppBar({super.key, this.leading, this.title, this.actions, this.bottom, this.showHome = true});
 
   @override
   Size get preferredSize => Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) => AppBar(
+        automaticallyImplyLeading: false,
         leading: leading,
         title: title,
         bottom: bottom,
         actions: [
-          IconButton(
+          if (showHome)
+            IconButton(
             key: const ValueKey('homeButton'),
             tooltip: i18n.t('home'),
             icon: const Icon(Icons.home_rounded),

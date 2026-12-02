@@ -108,7 +108,7 @@ def list_requests(
     include_deleted: bool = False,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    u: StaffUser = Depends(current_staff),
+    u: StaffUser = Depends(require_perm("orders")),
     db: Session = Depends(get_db),
 ):
     stmt = select(ServiceRequest)
@@ -125,7 +125,7 @@ def list_requests(
 
 
 @router.get("/stats")
-def stats(u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+def stats(u: StaffUser = Depends(require_perm("orders")), db: Session = Depends(get_db)):
     rows = db.execute(select(ServiceRequest.status, func.count()).where(ServiceRequest.deleted_at.is_(None))
                       .group_by(ServiceRequest.status)).all()
     counts = {s: n for s, n in rows}
@@ -135,12 +135,12 @@ def stats(u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
 
 
 @router.get("/requests/{ref}", response_model=schemas.AdminRequestOut)
-def get_request(ref: str, u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+def get_request(ref: str, u: StaffUser = Depends(require_perm("orders")), db: Session = Depends(get_db)):
     return admin_request_out(_get(db, ref, include_deleted=u.can("delete")))
 
 
 @router.post("/requests/{ref}/map-address", response_model=schemas.AdminRequestOut)
-def refresh_map_address(ref: str, u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+def refresh_map_address(ref: str, u: StaffUser = Depends(require_perm("orders")), db: Session = Depends(get_db)):
     """Turn the customer's saved coordinates into a readable address and store it on the request."""
     r = _get(db, ref, include_deleted=u.can("delete"))
     if r.lat is None or r.lng is None:

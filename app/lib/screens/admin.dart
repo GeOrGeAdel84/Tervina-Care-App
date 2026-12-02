@@ -184,7 +184,8 @@ class _AdminOrdersListScreenState extends State<AdminOrdersListScreen> {
 
 class AdminDashboardScreen extends StatefulWidget {
   final int initialTab;
-  const AdminDashboardScreen({super.key, this.initialTab = 0});
+  final bool embedded; // inside the bottom tab: no back arrow
+  const AdminDashboardScreen({super.key, this.initialTab = 0, this.embedded = false});
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
@@ -198,8 +199,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       length: Stage.values.length + 2,
       child: Scaffold(
         appBar: TAppBar(
-          leading: const BackButton(),
-          title: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
+          showHome: !widget.embedded,
+          leading: widget.embedded ? null : const BackButton(),
+          title: Text(ar ? (widget.embedded ? 'إدارة الطلبات' : 'لوحة الطلبات') : (widget.embedded ? 'Order management' : 'Orders board')),
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -891,11 +893,12 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
         const SizedBox(height: 14),
         rankList(ar ? 'حسب المنطقة' : 'By area', Icons.map, areas, (o, key) => o.areaAr == key),
         const SizedBox(height: 16),
-        ElevatedButton.icon(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboardScreen())),
-          icon: const Icon(Icons.list_alt),
-          label: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
-        ),
+        if (session.can(Perm.orders))
+          ElevatedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboardScreen())),
+            icon: const Icon(Icons.list_alt),
+            label: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
+          ),
         if (session.can(Perm.customers)) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
@@ -914,7 +917,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           ),
         ],
-        if (session.isSuper) ...[
+        if (session.can(Perm.users)) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StaffUsersScreen())),

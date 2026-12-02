@@ -70,8 +70,8 @@ def main() -> None:
                 print("Add this to your authenticator app (shown once):", uri)
         if "--demo" in sys.argv:
             for username, name, female, perms in [
-                ("mona", "منى", True, ("change_status", "cancel", "returns")),
-                ("ahmed", "أحمد", False, ("change_status",)),
+                ("mona", "منى", True, ("orders", "change_status", "cancel", "returns")),
+                ("ahmed", "أحمد", False, ("orders", "change_status")),
             ]:
                 if db.scalar(select(StaffUser).where(StaffUser.username == username)):
                     continue

@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .models import PERMISSIONS
 from .security import normalize_phone
 
-Perm = Literal["change_status", "cancel", "returns", "delete", "customers", "services"]
+Perm = Literal["change_status", "cancel", "returns", "delete", "customers", "services", "orders", "users"]
 
 
 class _Phone(BaseModel):

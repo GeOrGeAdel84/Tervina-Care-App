@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..config import get_settings
 from ..db import get_db
-from ..deps import current_customer, current_staff
+from ..deps import current_customer, require_perm
 from ..helpers import log_event
 from ..models import Customer, RequestFile, ServiceRequest, StaffUser
 from ..security import create_token, decode_token
@@ -119,7 +119,7 @@ def customer_link(ref: str, fid: int, c: Customer = Depends(current_customer), d
 
 
 @router.post("/admin/requests/{ref}/files/{fid}/link")
-def staff_link(ref: str, fid: int, u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+def staff_link(ref: str, fid: int, u: StaffUser = Depends(require_perm("orders")), db: Session = Depends(get_db)):
     return _link(_file(db, ref, fid))
 
 

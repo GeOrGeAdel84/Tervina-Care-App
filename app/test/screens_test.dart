@@ -135,8 +135,8 @@ void main() {
   });
   testWidgets('more admin', (t) async => shot(t, 'more_admin', const Scaffold(body: SafeArea(child: MoreScreen()))));
   testWidgets('expired', (t) async => shot(t, 'expired', const ExpiredScreen()));
-  testWidgets('home tall light', (t) async => shot(t, 'home_tall_light', MainShell(repo: repo), h: 1500));
-  testWidgets('home tall dark', (t) async => shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500));
+  testWidgets('home tall light', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_tall_light', MainShell(repo: repo), h: 1500); });
+  testWidgets('home tall dark', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500); });
   testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: cat('specialists')), h: 1500));
   testWidgets('radiology', (t) async => shot(t, 'cat_radiology', CategoryScreen(repo: repo, category: cat('radiology'))));
   testWidgets('homeexams', (t) async => shot(t, 'detail_homeexams',
@@ -144,8 +144,14 @@ void main() {
   testWidgets('equipment', (t) async => shot(t, 'cat_equipment', CategoryScreen(repo: repo, category: cat('equipment'))));
   testWidgets('lab detail', (t) async => shot(t, 'detail_lab',
       ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.firstWhere((x) => x.id == 'l1'), category: cat('lab'))));
-  testWidgets('home light', (t) async => shot(t, 'home_light', MainShell(repo: repo)));
-  testWidgets('home dark', (t) async => shot(t, 'home_dark', MainShell(repo: repo), dark: true));
+  testWidgets('admin home', (t) async {
+    session.loginStaff(staffUsers.first);
+    shellTab.value = 0;
+    await shot(t, 'admin_home', MainShell(repo: repo));
+    session.logout();
+  });
+  testWidgets('home light', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_light', MainShell(repo: repo)); });
+  testWidgets('home dark', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_dark', MainShell(repo: repo), dark: true); });
   testWidgets('category', (t) async => shot(t, 'category',
       CategoryScreen(repo: repo, category: MockCareRepository.categoriesSeed.first)));
   testWidgets('service detail', (t) async => shot(t, 'service_detail',
@@ -160,3 +166,4 @@ void main() {
   testWidgets('request detail review', (t) async => shot(t, 'request_detail_review', RequestDetailScreen(request: MockCareRepository.requestsSeed[1]), h: 900, dark: true));
   testWidgets('more', (t) async => shot(t, 'more', const Scaffold(body: MoreScreen())));
 }
+
