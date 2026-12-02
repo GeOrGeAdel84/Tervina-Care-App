@@ -165,6 +165,7 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/address_picker.png'));
     session.logout();
   });
+  testWidgets('about us', (t) async => shot(t, 'about_us', const AboutScreen(), dark: true, h: 900));
   testWidgets('admin home', (t) async {
     session.loginStaff(staffUsers.first);
     shellTab.value = 0;

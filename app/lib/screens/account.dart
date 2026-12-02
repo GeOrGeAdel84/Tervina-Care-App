@@ -164,7 +164,7 @@ class MoreScreen extends StatelessWidget {
           row(Icons.share, ar ? 'مشاركة التطبيق' : 'Share the app', onTap: () => _toast(context, ar ? 'هيفتح قائمة المشاركة' : 'Opens the share sheet')),
         ]),
         group([
-          row(Icons.info, i18n.t('about_us'), onTap: () => info(i18n.t('about_us'), i18n.t('about_body'))),
+          row(Icons.info, i18n.t('about_us'), key: const ValueKey('aboutRow'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()))),
           row(Icons.phone, i18n.t('contact_us'),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactScreen()))),
           row(Icons.help, i18n.t('faq'), onTap: () => info(i18n.t('faq'), _faq(ar))),
@@ -216,6 +216,78 @@ String _privacy(bool ar) => ar
 String _terms(bool ar) => ar
     ? 'نص تجريبي للتصميم. هنكتب الشروط والأحكام النهائية قبل الإطلاق.\n\nالتطبيق بينظم طلبات الخدمات الطبية ولا يقدم تشخيصًا آليًا.'
     : 'Placeholder text for the design. The final terms are written before launch.\n\nThe app organises medical service requests and gives no automated diagnosis.';
+
+/// An extra titled block on the About page (for example the care home "الدار" once its details are ready).
+class AboutSection {
+  final String titleAr, titleEn;
+  final List<String> paragraphsAr, paragraphsEn;
+  const AboutSection(this.titleAr, this.titleEn, this.paragraphsAr, this.paragraphsEn);
+}
+
+/// Add sections here and they appear under the main text. Empty for now: the care home details come later.
+const List<AboutSection> aboutExtraSections = [];
+
+/// "من نحن": brand header (logo, name, tagline) and the short About text.
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final paras = ar
+        ? const [
+            'تيرفينا للرعاية الطبية، رعاية صحية متكاملة وتمريض منزلي خاص، من قلب الزيتون بالقاهرة.',
+            'إحنا بنوصّل الرعاية الصحية لحد باب بيتك: تمريض منزلي متخصص، متابعة للمرضى وكبار السن، وخدمات طبية تطلبها من التطبيق في دقائق. هدفنا نوفّر عليك وعلى أسرتك مشوار المستشفى وساعات الانتظار، وتوصلك الرعاية في بيتك وفي الوقت اللي يناسبك.',
+            'بنؤمن إن الرعاية الكويسة تبدأ بالاطمئنان: تطلب الخدمة من التطبيق، فريقنا يراجع طلبك، ويوصلك السعر والموعد بوضوح قبل ما توافق. مفيش مفاجآت.',
+          ]
+        : const [
+            'Tervena Home Care: integrated healthcare and private home nursing, from the heart of El-Zeitoun, Cairo.',
+            'We bring healthcare to your door: specialised home nursing, follow-up for patients and the elderly, and medical services you request from the app in minutes. Our aim is to save you and your family the trip to the hospital and the hours of waiting, with care at home at a time that suits you.',
+            'We believe good care starts with peace of mind: you request the service in the app, our team reviews it, and you get the price and the visit time clearly before you agree. No surprises.',
+          ];
+    return Scaffold(
+      appBar: TAppBar(leading: const BackButton(), title: Text(i18n.t('about_us'))),
+      body: ListView(key: const ValueKey('aboutBody'), padding: const EdgeInsets.all(20), children: [
+        Center(
+          child: Container(
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(
+              color: dark ? Brand.nightNavy : Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 10, offset: const Offset(0, 3))],
+            ),
+            padding: EdgeInsets.all(dark ? 8 : 6),
+            child: Image.asset(dark ? Brand.logoAssetGold : Brand.logoAsset, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Icon(Icons.home_filled, size: 48, color: Brand.accent(context))),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Center(child: Text(ar ? Brand.nameAr : Brand.nameEn, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Brand.heading(context)))),
+        const SizedBox(height: 4),
+        Center(child: Text(ar ? Brand.taglineAr : Brand.taglineEn, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Brand.subtext(context)))),
+        const SizedBox(height: 22),
+        Text(ar ? 'من نحن' : 'About us', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Brand.heading(context))),
+        const SizedBox(height: 10),
+        for (final t in paras) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(t, style: const TextStyle(height: 1.9, fontSize: 15))),
+        for (final sec in aboutExtraSections) ...[
+          const SizedBox(height: 8),
+          Text(ar ? sec.titleAr : sec.titleEn, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Brand.heading(context))),
+          const SizedBox(height: 10),
+          for (final t in (ar ? sec.paragraphsAr : sec.paragraphsEn)) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(t, style: const TextStyle(height: 1.9, fontSize: 15))),
+        ],
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Brand.accent(context).withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+          child: Text(ar ? 'صحتك وراحتك أولويتنا.' : 'Your health and comfort are our priority.',
+              textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Brand.heading(context))),
+        ),
+      ]),
+    );
+  }
+}
 
 class InfoScreen extends StatelessWidget {
   final String title, body;
