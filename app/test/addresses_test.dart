@@ -14,8 +14,8 @@ void main() {
     await t.binding.setSurfaceSize(const Size(420, 1200));
     session.loginPatient(fullName: 'عميل', phoneNumber: '01000000000');
     addresses.items = [
-      SavedAddress(id: 1, label: 'البيت', address: 'الرحاب', floor: '4', apartment: '41', isDefault: true),
-      SavedAddress(id: 2, label: 'الشغل', address: 'التجمع'),
+      SavedAddress(id: 1, address: 'الرحاب', floor: '4', apartment: '41', isDefault: true),
+      SavedAddress(id: 2, address: 'التجمع'),
     ];
     await t.pumpWidget(const MaterialApp(home: RequestFormScreen(serviceName: 'x')));
     await t.pumpAndSettle();
@@ -39,7 +39,7 @@ void main() {
   testWidgets('one saved address: no picker, "add another" goes straight to the new address fields', (t) async {
     await t.binding.setSurfaceSize(const Size(420, 1200));
     session.loginPatient(fullName: 'عميل', phoneNumber: '01000000000');
-    addresses.items = [SavedAddress(id: 1, label: 'البيت', address: 'الرحاب', isDefault: true)];
+    addresses.items = [SavedAddress(id: 1, address: 'الرحاب', isDefault: true)];
     await t.pumpWidget(const MaterialApp(home: RequestFormScreen(serviceName: 'x')));
     await t.pumpAndSettle();
     expect(find.text('الرحاب'), findsOneWidget);
@@ -57,7 +57,7 @@ void main() {
   testWidgets('My addresses: lists, adds from the edit screen, deletes', (t) async {
     await t.binding.setSurfaceSize(const Size(420, 1200));
     session.loginPatient(fullName: 'عميل', phoneNumber: '01000000000');
-    addresses.items = [SavedAddress(id: 1, label: 'البيت', address: 'الرحاب', isDefault: true)];
+    addresses.items = [SavedAddress(id: 1, address: 'الرحاب', isDefault: true)];
     await t.pumpWidget(const MaterialApp(home: MyAddressesScreen()));
     await t.pumpAndSettle();
     expect(find.text('الرحاب'), findsOneWidget);

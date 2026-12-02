@@ -38,7 +38,6 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   SavedAddress? chosen; // a saved address is used as is; null = the fields below are a new address
   bool addingNew = false;
   bool makeDefault = false;
-  String label = '';
 
   bool get _signedIn => session.role == Role.patient;
 
@@ -77,7 +76,6 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         for (final c in [address, landmark, floor, apartment]) { c.clear(); }
         lat = lng = null;
         makeDefault = false;
-        label = '';
       } else {
         chosen = r.address;
         addingNew = false;
@@ -206,7 +204,6 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         ]),
           if (lat != null && lng != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: LocationMap(lat: lat!, lng: lng!, height: 130)),
           if (_signedIn) ...[
-            AddressLabelChips(value: label, onChanged: (v) => setState(() => label = v)),
             if (addresses.items.isNotEmpty)
               CheckboxListTile(
                 key: const ValueKey('makeDefault'),
@@ -219,7 +216,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             else
               Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
-                child: Text(ar ? 'هنحفظ العنوان ده تلقائي ويظهر في طلباتك الجاية.' : 'This address is saved automatically for your next orders.',
+                child: Text(ar ? 'هنحفظ العنوان ده تلقائي كـ"العنوان الافتراضي" ويظهر في طلباتك الجاية.' : 'This address is saved automatically as your default address.',
                     style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
               ),
             const SizedBox(height: 8),
@@ -283,7 +280,6 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   if (chosen != null) 'address_id': '${chosen!.id}',
                   if (chosen == null && addresses.items.isNotEmpty) 'save_address': 'true',
                   if (chosen == null && makeDefault) 'make_default': 'true',
-                  if (chosen == null && label.isNotEmpty) 'address_label': label,
                   if (when.text.trim().isNotEmpty) 'preferred_time': when.text.trim(),
                   'symptoms': symptoms.text.trim(),
                   'notes': notes.text.trim(),
@@ -313,7 +309,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             if (_signedIn) {
               if (!useRealApi && chosen == null) {
                 await addresses.save(
-                  SavedAddress(id: 0, label: label, address: address.text.trim(), landmark: landmark.text.trim(), floor: floor.text.trim(),
+                  SavedAddress(id: 0, address: address.text.trim(), landmark: landmark.text.trim(), floor: floor.text.trim(),
                       apartment: apartment.text.trim(), lat: lat, lng: lng),
                   makeDefault: makeDefault,
                 );

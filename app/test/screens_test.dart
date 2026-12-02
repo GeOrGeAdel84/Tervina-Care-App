@@ -156,8 +156,8 @@ void main() {
   testWidgets('request form with saved address + picker', (t) async {
     session.loginPatient(fullName: 'عميل 1', phoneNumber: '01222421375');
     addresses.items = [
-      SavedAddress(id: 1, label: 'البيت', address: '1 شارع بديع خيري، مجموعة 60، مدينة القاهرة الجديدة', landmark: 'جنب الرحاب مول', floor: '4', apartment: '41', lat: 30.06474, lng: 31.48274, isDefault: true),
-      SavedAddress(id: 2, label: 'الشغل', address: 'شارع التسعين، التجمع الخامس', floor: '2', apartment: '7', lat: 30.0131, lng: 31.4086),
+      SavedAddress(id: 1, address: '1 شارع بديع خيري، مجموعة 60، مدينة القاهرة الجديدة', landmark: 'جنب الرحاب مول', floor: '4', apartment: '41', lat: 30.06474, lng: 31.48274, isDefault: true),
+      SavedAddress(id: 2, address: 'شارع التسعين، التجمع الخامس', floor: '2', apartment: '7', lat: 30.0131, lng: 31.4086),
     ];
     await shot(t, 'request_form_saved_address', const RequestFormScreen(serviceName: 'شراء'), dark: true, h: 900);
     await t.tap(find.byKey(const ValueKey('changeAddress')));

@@ -7,7 +7,14 @@ import '../i18n.dart';
 import 'home_button.dart';
 import 'location_map.dart';
 
-const addressLabels = ['البيت', 'الشغل'];
+/// Neutral names: the default one is "العنوان الافتراضي", the others are numbered in the order they were added.
+String addressName(SavedAddress a) {
+  final ar = i18n.isAr;
+  if (a.isDefault) return ar ? 'العنوان الافتراضي' : 'Default address';
+  final sorted = [...addresses.items]..sort((x, y) => x.id.compareTo(y.id));
+  final n = sorted.indexWhere((x) => x.id == a.id) + 1;
+  return ar ? 'عنوان ${n < 1 ? sorted.length + 1 : n}' : 'Address ${n < 1 ? sorted.length + 1 : n}';
+}
 
 /// Full details of a saved address: label, text, landmark, floor, apartment and a small map.
 class AddressCard extends StatelessWidget {
@@ -34,15 +41,9 @@ class AddressCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(a.label == 'الشغل' ? Icons.work_rounded : Icons.home_rounded, color: Brand.accent(context), size: 20),
+          Icon(a.isDefault ? Icons.star_rounded : Icons.place_rounded, color: Brand.accent(context), size: 20),
           const SizedBox(width: 6),
-          Expanded(child: Text(a.label.isEmpty ? (ar ? 'عنوان' : 'Address') : a.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-          if (a.isDefault)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(color: Brand.accent(context).withValues(alpha: .15), borderRadius: BorderRadius.circular(20)),
-              child: Text(ar ? 'الافتراضي' : 'Default', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Brand.accent(context))),
-            ),
+          Expanded(child: Text(addressName(a), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
           if (trailing != null) trailing!,
         ]),
         const SizedBox(height: 6),
@@ -143,7 +144,6 @@ class _AddressEditScreenState extends State<AddressEditScreen> {
   late final landmark = TextEditingController(text: widget.address.landmark);
   late final floor = TextEditingController(text: widget.address.floor);
   late final apartment = TextEditingController(text: widget.address.apartment);
-  late String label = widget.address.label;
   late double? lat = widget.address.lat, lng = widget.address.lng;
   bool locating = false, saving = false;
 
@@ -169,7 +169,6 @@ class _AddressEditScreenState extends State<AddressEditScreen> {
     }
     setState(() => saving = true);
     final a = widget.address
-      ..label = label
       ..address = address.text.trim()
       ..landmark = landmark.text.trim()
       ..floor = floor.text.trim()
@@ -195,8 +194,6 @@ class _AddressEditScreenState extends State<AddressEditScreen> {
     return Scaffold(
       appBar: TAppBar(title: Text(widget.address.id == 0 ? (ar ? 'عنوان جديد' : 'New address') : (ar ? 'تعديل العنوان' : 'Edit address'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        AddressLabelChips(value: label, onChanged: (v) => setState(() => label = v)),
-        const SizedBox(height: 12),
         tf(address, ar ? 'العنوان بالتفصيل' : 'Full address', Icons.home),
         tf(landmark, ar ? 'علامة مميزة' : 'Landmark', Icons.flag),
         Row(children: [
@@ -217,19 +214,6 @@ class _AddressEditScreenState extends State<AddressEditScreen> {
     );
   }
 }
-
-/// Optional label: البيت / الشغل / none.
-class AddressLabelChips extends StatelessWidget {
-  final String value;
-  final ValueChanged<String> onChanged;
-  const AddressLabelChips({super.key, required this.value, required this.onChanged});
-  @override
-  Widget build(BuildContext context) => Wrap(spacing: 8, children: [
-        for (final l in addressLabels)
-          ChoiceChip(label: Text(l), selected: value == l, onSelected: (s) => onChanged(s ? l : '')),
-      ]);
-}
-
 
 Future<void> confirmDeleteAddress(BuildContext context, SavedAddress a) async {
   final ar = i18n.isAr;
