@@ -112,25 +112,7 @@ class _PickerSheet extends StatelessWidget {
                 IconButton(
                   tooltip: ar ? 'حذف' : 'Delete',
                   icon: Icon(Icons.delete_outline, color: Brand.heartRed),
-                  onPressed: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        content: Text(ar ? 'حذف العنوان ده؟' : 'Delete this address?'),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(ar ? 'رجوع' : 'Back')),
-                          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(ar ? 'حذف' : 'Delete')),
-                        ],
-                      ),
-                    );
-                    if (ok == true) {
-                      try {
-                        await addresses.remove(a);
-                      } on ApiException catch (e) {
-                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-                      }
-                    }
-                  },
+                  onPressed: () => confirmDeleteAddress(context, a),
                 ),
               ]),
             ],
@@ -211,7 +193,7 @@ class _AddressEditScreenState extends State<AddressEditScreen> {
     Widget tf(TextEditingController c, String l, IconData i) => Padding(
         padding: const EdgeInsets.only(bottom: 12), child: TextField(controller: c, decoration: InputDecoration(labelText: l, prefixIcon: Icon(i))));
     return Scaffold(
-      appBar: TAppBar(title: Text(ar ? 'تعديل العنوان' : 'Edit address')),
+      appBar: TAppBar(title: Text(widget.address.id == 0 ? (ar ? 'عنوان جديد' : 'New address') : (ar ? 'تعديل العنوان' : 'Edit address'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         AddressLabelChips(value: label, onChanged: (v) => setState(() => label = v)),
         const SizedBox(height: 12),
@@ -246,4 +228,82 @@ class AddressLabelChips extends StatelessWidget {
         for (final l in addressLabels)
           ChoiceChip(label: Text(l), selected: value == l, onSelected: (s) => onChanged(s ? l : '')),
       ]);
+}
+
+
+Future<void> confirmDeleteAddress(BuildContext context, SavedAddress a) async {
+  final ar = i18n.isAr;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(ar ? 'حذف العنوان ده؟' : 'Delete this address?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(ar ? 'رجوع' : 'Back')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(ar ? 'حذف' : 'Delete')),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await addresses.remove(a);
+  } on ApiException catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+  }
+}
+
+/// "عناويني" under More: see, add, edit, delete and choose the default address.
+class MyAddressesScreen extends StatefulWidget {
+  const MyAddressesScreen({super.key});
+  @override
+  State<MyAddressesScreen> createState() => _MyAddressesScreenState();
+}
+
+class _MyAddressesScreenState extends State<MyAddressesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    addresses.load().catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    return ListenableBuilder(
+      listenable: addresses,
+      builder: (context, _) => Scaffold(
+        appBar: TAppBar(title: Text(ar ? 'عناويني' : 'My addresses')),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          if (addresses.items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: Text(ar ? 'مفيش عناوين محفوظة. هنحفظ عنوانك أول ما تطلب خدمة.' : 'No saved addresses yet. We save your address with your first order.',
+                  textAlign: TextAlign.center, style: TextStyle(color: Brand.subtext(context)))),
+            ),
+          for (final a in addresses.items) ...[
+            AddressCard(a: a, mapHeight: 100),
+            Row(children: [
+              if (!a.isDefault)
+                TextButton.icon(onPressed: () => addresses.setDefault(a), icon: const Icon(Icons.star_border, size: 18), label: Text(ar ? 'اجعله الافتراضي' : 'Make default')),
+              const Spacer(),
+              IconButton(
+                key: ValueKey('editAddr_${a.id}'),
+                tooltip: ar ? 'تعديل' : 'Edit',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AddressEditScreen(address: a))),
+              ),
+              IconButton(tooltip: ar ? 'حذف' : 'Delete', icon: Icon(Icons.delete_outline, color: Brand.heartRed), onPressed: () => confirmDeleteAddress(context, a)),
+            ]),
+            const SizedBox(height: 4),
+          ],
+          OutlinedButton.icon(
+            key: const ValueKey('addAddressBtn'),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AddressEditScreen(address: SavedAddress(id: 0, address: '')))),
+            icon: const Icon(Icons.add_location_alt_outlined),
+            label: Text(ar ? 'إضافة عنوان جديد' : 'Add a new address'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          ),
+        ]),
+      ),
+    );
+  }
 }

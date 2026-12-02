@@ -61,10 +61,17 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   }
 
   Future<void> _changeAddress() async {
-    final r = await pickAddress(context, selectedId: chosen?.id);
+    // One saved address = nothing to choose: "another address" goes straight to the new-address fields,
+    // and "use saved" goes straight back to it.
+    final AddressChoice? r;
+    if (addresses.items.length == 1) {
+      r = chosen == null ? AddressChoice(addresses.items.first) : const AddressChoice(null);
+    } else {
+      r = await pickAddress(context, selectedId: chosen?.id);
+    }
     if (r == null || !mounted) return;
     setState(() {
-      if (r.addNew) {
+      if (r!.addNew) {
         chosen = null;
         addingNew = true;
         for (final c in [address, landmark, floor, apartment]) { c.clear(); }
@@ -144,7 +151,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             key: const ValueKey('changeAddress'),
             onPressed: _changeAddress,
             icon: const Icon(Icons.swap_horiz),
-            label: Text(ar ? 'تغيير / عنوان آخر' : 'Change / another address'),
+            label: Text(addresses.items.length > 1 ? (ar ? 'تغيير / عنوان آخر' : 'Change / another address') : (ar ? 'إضافة عنوان آخر' : 'Add another address')),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
           const SizedBox(height: 12),

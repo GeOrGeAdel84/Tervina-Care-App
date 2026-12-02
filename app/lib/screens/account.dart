@@ -10,6 +10,7 @@ import 'admin.dart';
 import '../data/staff.dart';
 import 'avatar.dart';
 import 'flow.dart';
+import 'addresses.dart';
 
 /// Order entry point: guests register (mock) first, members go straight to the form.
 void startOrder(BuildContext context, String serviceName, {String serviceId = ''}) {
@@ -55,7 +56,8 @@ class MoreScreen extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final line = Theme.of(context).dividerColor.withValues(alpha: .5);
 
-    Widget row(IconData icon, String title, {Widget? trailing, VoidCallback? onTap}) => InkWell(
+    Widget row(IconData icon, String title, {Widget? trailing, VoidCallback? onTap, Key? key}) => InkWell(
+          key: key,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -155,6 +157,8 @@ class MoreScreen extends StatelessWidget {
             ]),
           ),
         ]),
+        if (session.role == Role.patient)
+          group([row(Icons.location_on_rounded, ar ? 'عناويني' : 'My addresses', key: const ValueKey('myAddressesRow'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyAddressesScreen())))]),
         group([
           row(Icons.star_rounded, ar ? 'تقييم التطبيق' : 'Rate the app', onTap: () => _toast(context, ar ? 'هيفتح صفحة التقييم في المتجر' : 'Opens the store rating page')),
           row(Icons.share, ar ? 'مشاركة التطبيق' : 'Share the app', onTap: () => _toast(context, ar ? 'هيفتح قائمة المشاركة' : 'Opens the share sheet')),
