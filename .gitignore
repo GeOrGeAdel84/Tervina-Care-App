@@ -2,3 +2,9 @@
 __pycache__/
 .venv/
 build/
+
+# uploaded files (encrypted) never go in git
+tervina_uploads/
+**/tervina_uploads/
+uploads/
+**/uploads/
