@@ -27,7 +27,7 @@ class ServiceRequest {
   final String createdLabel;
   final double? price;
   final String? visitTimeAr, visitTimeEn;
-  final String landmark, floor, apartment, symptoms, notes;
+  final String landmark, floor, apartment, symptoms, notes, preferredTime;
   final bool hasLocation;
   final List<String> fileNames;
   const ServiceRequest({
@@ -35,7 +35,7 @@ class ServiceRequest {
     required this.patientName, required this.phone, required this.address,
     required this.status, required this.createdLabel,
     this.price, this.visitTimeAr, this.visitTimeEn,
-    this.landmark = '', this.floor = '', this.apartment = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
+    this.landmark = '', this.floor = '', this.apartment = '', this.preferredTime = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
   });
 }
 
@@ -121,6 +121,7 @@ class ApiCareRepository implements CareRepository {
       visitTimeAr: visit,
       visitTimeEn: visit,
       landmark: (j['landmark'] ?? '') as String,
+      preferredTime: (j['preferred_time'] ?? '') as String,
       floor: (j['floor'] ?? '') as String,
       apartment: (j['apartment'] ?? '') as String,
       symptoms: (j['symptoms'] ?? '') as String,

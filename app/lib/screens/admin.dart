@@ -56,6 +56,7 @@ class AdminOrder {
   String? mapAddress, mapAddressSource; // address looked up from the pin (real data)
   double? defaultPrice; // the service's default price, prefilled when the order has none
   String floor = '', apartment = '';
+  String visitTime = ''; // confirmed visit time (what the customer sees); whenAr/whenEn is the requested time
   double? lat, lng; // saved location (real data, or demo)
   List<AttachmentInfo> files = [];
   String created = ''; // date placed (real data only)
@@ -319,6 +320,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
   int reason = 0;
   final TextEditingController partial = TextEditingController();
   final FocusNode priceFocus = FocusNode();
+  late final TextEditingController visit = TextEditingController(text: widget.order.visitTime.isNotEmpty ? widget.order.visitTime : widget.order.whenAr);
   late final TextEditingController price = TextEditingController(
       text: (widget.order.price ?? widget.order.defaultPrice)?.toStringAsFixed(0) ?? '');
 
@@ -396,6 +398,41 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           TextFormField(decoration: _dec(ar ? 'السن' : 'Age', Icons.cake)),
           const SizedBox(height: 10),
           TextFormField(maxLines: 2, decoration: _dec(ar ? 'الحالة والملاحظات الطبية' : 'Condition and notes', Icons.note)),
+        ]),
+        section(ar ? 'ميعاد الزيارة' : 'Visit time', Icons.event, [
+          Text('${ar ? 'الموعد المطلوب من العميل' : 'Requested by the customer'}: ${o.whenAr.isEmpty ? '—' : (ar ? o.whenAr : o.whenEn)}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          TextField(controller: visit, onChanged: (_) => setState(() {}),
+              decoration: _dec(ar ? 'ميعاد الزيارة المؤكد (بيظهر للعميل)' : 'Confirmed visit time (shown to the customer)', Icons.event_available)),
+          const SizedBox(height: 6),
+          Text(o.visitTime.isEmpty
+              ? (ar ? 'لسه متأكدش. العميل مش شايف ميعاد لحد ما تأكد.' : 'Not confirmed yet. The customer sees no visit time until you confirm.')
+              : (ar ? 'الميعاد المؤكد: ${o.visitTime}' : 'Confirmed: ${o.visitTime}'),
+              style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, children: [
+            if (o.whenAr.isNotEmpty && visit.text.trim() != o.whenAr)
+              TextButton(onPressed: () => setState(() => visit.text = o.whenAr),
+                  child: Text(ar ? 'اعتمد الموعد المطلوب' : 'Use requested time')),
+            if (!o.cancelled && o.stage != Stage.done && o.stage != Stage.fresh && session.can(Perm.changeStatus) &&
+                visit.text.trim().isNotEmpty && visit.text.trim() != o.visitTime)
+              ElevatedButton(
+                onPressed: () async {
+                  final v = visit.text.trim();
+                  if (useRealApi) {
+                    try {
+                      await apiSetVisitTime(o, v);
+                    } catch (e) {
+                      if (context.mounted) showApiError(context, e);
+                      return;
+                    }
+                  }
+                  setState(() => o.visitTime = v);
+                },
+                child: Text(ar ? 'حفظ الميعاد' : 'Save time'),
+              ),
+          ]),
         ]),
         section(ar ? 'الدفع والسعر' : 'Payment and price', Icons.payments, [
           Wrap(spacing: 8, children: [
@@ -592,9 +629,15 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                 priceFocus.requestFocus();
                 return;
               }
+              final vt = visit.text.trim();
+              if (next.$2 == Stage.confirmed && vt.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(ar ? 'حدد ميعاد الزيارة قبل تأكيد الطلب' : 'Set the visit time before confirming the order')));
+                return;
+              }
               if (useRealApi) {
                 try {
-                  await apiSetStage(o, next.$2, price: p, paidOnline: pay == 1);
+                  await apiSetStage(o, next.$2, price: p, paidOnline: pay == 1, visitTime: next.$2 == Stage.confirmed ? vt : null);
                 } catch (e) {
                   if (context.mounted) showApiError(context, e);
                   return;
@@ -602,6 +645,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                 if (p != null && p > 0) o.price = p;
                 o.paidOnline = pay == 1;
               }
+              if (next.$2 == Stage.confirmed) o.visitTime = vt;
               setState(() => o.stage = next.$2);
             },
             child: Text(next.$1),

@@ -200,9 +200,25 @@ def change_status(ref: str, body: schemas.StatusIn, u: StaffUser = Depends(requi
         r.price = body.price
     if body.visit_time:
         r.visit_time = body.visit_time.strip()
+    elif body.status == "confirmed" and not r.visit_time and r.preferred_time:
+        r.visit_time = r.preferred_time  # confirm = take the requested time as is
     if body.paid_online is not None:
         r.paid_online = body.paid_online
     log_event(db, r, "staff", u.id, "status", {"from": old, "to": body.status, "price": body.price})
+    db.commit()
+    db.refresh(r)
+    return admin_request_out(r)
+
+
+@router.post("/requests/{ref}/visit-time", response_model=schemas.AdminRequestOut)
+def set_visit_time(ref: str, body: schemas.VisitTimeIn, u: StaffUser = Depends(require_perm("change_status")),
+                   db: Session = Depends(get_db)):
+    r = _get(db, ref)
+    if r.status in ("done", "cancelled", "declined"):
+        raise HTTPException(409, "Cannot change the visit time of a closed request")
+    old = r.visit_time
+    r.visit_time = body.visit_time.strip()
+    log_event(db, r, "staff", u.id, "visit_time", {"from": old, "to": r.visit_time})
     db.commit()
     db.refresh(r)
     return admin_request_out(r)

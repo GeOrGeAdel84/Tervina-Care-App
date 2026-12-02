@@ -24,6 +24,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   final landmark = TextEditingController();
   final floor = TextEditingController();
   final apartment = TextEditingController();
+  final when = TextEditingController();
   final symptoms = TextEditingController();
   final notes = TextEditingController();
   bool sending = false;
@@ -145,6 +146,18 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             child: TextField(controller: apartment, decoration: InputDecoration(labelText: ar ? 'رقم الشقة' : 'Apartment no.', prefixIcon: const Icon(Icons.meeting_room))),
           )),
         ]),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextField(
+            key: const ValueKey('whenField'),
+            controller: when,
+            decoration: InputDecoration(
+              labelText: ar ? 'الموعد المطلوب' : 'Preferred time',
+              hintText: ar ? 'مثال: بكرة ٦ مساءً' : 'e.g. Tomorrow 6 PM',
+              prefixIcon: const Icon(Icons.event),
+            ),
+          ),
+        ),
         field('landmark', Icons.flag, c: landmark),
         field('symptoms', Icons.sick, lines: 3, c: symptoms),
         field('notes', Icons.note, lines: 2, c: notes),
@@ -190,6 +203,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   'landmark': landmark.text.trim(),
                   'floor': floor.text.trim(),
                   'apartment': apartment.text.trim(),
+                  if (when.text.trim().isNotEmpty) 'preferred_time': when.text.trim(),
                   'symptoms': symptoms.text.trim(),
                   'notes': notes.text.trim(),
                   if (lat != null && lng != null) 'lat': lat!.toStringAsFixed(7),
@@ -337,11 +351,21 @@ class RequestDetailScreen extends StatelessWidget {
               ]),
               const Divider(height: 24),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text(i18n.t('visit_time'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(quoted || request.visitTimeAr != null
-                    ? (ar ? (request.visitTimeAr ?? '—') : (request.visitTimeEn ?? '—'))
-                    : '—'),
+                Text(ar ? 'ميعاد الزيارة (مؤكد)' : 'Confirmed visit time', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Flexible(
+                  child: Text(request.visitTimeAr != null && request.visitTimeAr!.isNotEmpty
+                      ? (ar ? request.visitTimeAr! : (request.visitTimeEn ?? request.visitTimeAr!))
+                      : (ar ? 'هنأكده معاك' : 'We will confirm it'),
+                      textAlign: TextAlign.end),
+                ),
               ]),
+              if (request.preferredTime.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(ar ? 'الموعد المطلوب' : 'Requested time', style: TextStyle(color: Brand.subtext(context))),
+                  Flexible(child: Text(request.preferredTime, textAlign: TextAlign.end, style: TextStyle(color: Brand.subtext(context)))),
+                ]),
+              ],
               const SizedBox(height: 8),
               Text(i18n.t('pay_note'), style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
             ]),

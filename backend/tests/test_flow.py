@@ -149,11 +149,11 @@ def test_customers_and_overview(client):
 
 def test_request_files_and_location(client):
     import io  # noqa: F401
-    r = client.post("/api/auth/register", json={"name": "Files Person", "phone": "01000000777", "password": "secret1"})
+    r = client.post("/api/auth/register", json={"name": "Files Person", "phone": "01000000556", "password": "secret1"})
     c = {"Authorization": "Bearer " + r.json()["token"]}
     r2 = client.post("/api/auth/register", json={"name": "Other Person", "phone": "01000000778", "password": "secret1"})
     other = {"Authorization": "Bearer " + r2.json()["token"]}
-    r = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Files Person", "phone": "01000000777",
+    r = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Files Person", "phone": "01000000556",
                                                        "address": "Somewhere 1", "lat": 30.0444, "lng": 31.2357})
     assert r.status_code == 201 and r.json()["lat"] == 30.0444
     ref = r.json()["id"]
@@ -290,3 +290,21 @@ def test_orders_and_users_permissions(client):
     assert client.patch(f"/api/admin/staff/{staff['kid']['id']}", headers=hr, json={"permissions": ["users"]}).status_code == 403
     assert client.patch(f"/api/admin/staff/{staff['kid']['id']}", headers=hr, json={"permissions": ["orders", "cancel"]}).status_code == 200
     assert client.delete(f"/api/admin/staff/{staff['root']['id']}", headers=hr).status_code == 403
+
+
+def test_visit_time_confirm_takes_requested_and_admin_can_change(client):
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Time Person", "phone": "01000000557", "password": "secret1"}).json()["token"]}
+    def order(**extra):
+        return client.post("/api/requests", headers=c, json={"service_id": "n2", "patient_name": "Time Person", "phone": "01000000557",
+                                                              "address": "Zamalek 5", **extra}).json()["id"]
+    a = order(preferred_time="Tomorrow 6 PM")
+    r = client.post(f"/api/admin/requests/{a}/status", headers=sa, json={"status": "confirmed", "price": 100})
+    assert r.json()["visit_time"] == "Tomorrow 6 PM" and r.json()["preferred_time"] == "Tomorrow 6 PM"
+    r = client.post(f"/api/admin/requests/{a}/visit-time", headers=sa, json={"visit_time": "Tomorrow 8 PM"})
+    assert r.status_code == 200 and r.json()["visit_time"] == "Tomorrow 8 PM" and r.json()["preferred_time"] == "Tomorrow 6 PM"
+    mine = [x for x in client.get("/api/requests", headers=c).json() if x["id"] == a][0]
+    assert mine["visit_time"] == "Tomorrow 8 PM"
+    b = order(preferred_time="Friday")
+    r = client.post(f"/api/admin/requests/{b}/status", headers=sa, json={"status": "confirmed", "price": 100, "visit_time": "Friday 9 AM"})
+    assert r.json()["visit_time"] == "Friday 9 AM"

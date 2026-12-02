@@ -18,7 +18,7 @@ AdminOrder orderFromJson(Map j) {
   final symptoms = (j['symptoms'] ?? '') as String;
   final notes = (j['notes'] ?? '') as String;
   final note = [symptoms, notes].where((s) => s.trim().isNotEmpty).join(' - ');
-  final when = ((j['visit_time'] ?? '') as String).isNotEmpty ? j['visit_time'] as String : (j['preferred_time'] ?? '') as String;
+  final when = (j['preferred_time'] ?? '') as String;
   final address = (j['address'] ?? '') as String;
   final refund = switch (j['refund_state']) {
     'requested' => RefundState.requested,
@@ -45,6 +45,7 @@ AdminOrder orderFromJson(Map j) {
   o.mapAddress = j['map_address'] as String?;
   o.mapAddressSource = j['map_address_source'] as String?;
   o.defaultPrice = (j['service_default_price'] as num?)?.toDouble();
+  o.visitTime = (j['visit_time'] ?? '') as String;
   o.floor = (j['floor'] ?? '') as String;
   o.apartment = (j['apartment'] ?? '') as String;
   o.lat = (j['lat'] as num?)?.toDouble();
@@ -99,12 +100,16 @@ String _stageKey(Stage s) => switch (s) {
       Stage.fresh => 'new',
     };
 
-Future<void> apiSetStage(AdminOrder o, Stage s, {double? price, bool? paidOnline}) =>
+Future<void> apiSetStage(AdminOrder o, Stage s, {double? price, bool? paidOnline, String? visitTime}) =>
     api.post('/api/admin/requests/${o.id}/status', {
       'status': _stageKey(s),
       if (price != null && price > 0) 'price': price,
       if (paidOnline != null) 'paid_online': paidOnline,
+      if (visitTime != null && visitTime.isNotEmpty) 'visit_time': visitTime,
     });
+
+Future<void> apiSetVisitTime(AdminOrder o, String v) =>
+    api.post('/api/admin/requests/${o.id}/visit-time', {'visit_time': v});
 
 Future<void> apiCancel(AdminOrder o, String reason) =>
     api.post('/api/admin/requests/${o.id}/cancel', {'reason': reason});

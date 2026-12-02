@@ -218,6 +218,10 @@ class QuoteIn(BaseModel):
     note: str = Field(default="", max_length=255)
 
 
+class VisitTimeIn(BaseModel):
+    visit_time: str = Field(min_length=1, max_length=120)
+
+
 class StatusIn(BaseModel):
     status: Literal["confirmed", "on_way", "done"]
     # Optional, used by staff when confirming directly (phone agreement) or recording online payment.
