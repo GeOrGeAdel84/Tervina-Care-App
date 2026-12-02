@@ -76,6 +76,7 @@ void main() {
   });
 
   testWidgets('staff users', (t) async => shot(t, 'staff_users', const StaffUsersScreen(), h: 900));
+  testWidgets('staff users dark', (t) async => shot(t, 'staff_users_dark', const StaffUsersScreen(), h: 900, dark: true));
   testWidgets('staff edit', (t) async => shot(t, 'staff_edit', StaffEditScreen(user: staffUsers[1]), h: 1000));
   testWidgets('order limited', (t) async { session.loginStaff(staffUsers[2]); await shot(t, 'order_limited', AdminOrderScreen(order: mockOrders.firstWhere((o) => o.id == 'A-1040')), h: 2000); });
   testWidgets('signin', (t) async => shot(t, 'signin', const SignInScreen()));

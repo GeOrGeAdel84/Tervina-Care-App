@@ -6,11 +6,12 @@ import '../data/staff.dart';
 import '../i18n.dart';
 import '../session.dart';
 
-Widget _roleChip(StaffUser u, bool ar) {
-  final c = u.isSuper ? Brand.navy : Brand.medicalBlue;
+Widget _roleChip(BuildContext context, StaffUser u, bool ar) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final c = dark ? (u.isSuper ? const Color(0xFFBFD7FF) : const Color(0xFF8CC4FF)) : (u.isSuper ? Brand.navy : Brand.medicalBlue);
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(color: c.withValues(alpha: .15), borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(color: c.withValues(alpha: dark ? .22 : .15), borderRadius: BorderRadius.circular(20)),
     child: Text(u.isSuper ? (ar ? 'مدير النظام' : 'Super admin') : (ar ? 'موظف' : 'Staff'),
         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c)),
   );
@@ -60,7 +61,7 @@ class _StaffUsersScreenState extends State<StaffUsersScreen> {
                       Row(children: [
                         Text(u.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         const SizedBox(width: 8),
-                        _roleChip(u, ar),
+                        _roleChip(context, u, ar),
                       ]),
                       const SizedBox(height: 4),
                       Text('@${u.username}', textDirection: TextDirection.ltr, style: TextStyle(color: Brand.subtext(context), fontSize: 12.5)),
