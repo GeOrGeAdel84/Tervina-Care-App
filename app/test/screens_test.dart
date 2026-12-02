@@ -139,5 +139,6 @@ void main() {
   });
   testWidgets('request detail', (t) async => shot(t, 'request_detail',
       RequestDetailScreen(request: MockCareRepository.requestsSeed.first)));
+  testWidgets('request detail review', (t) async => shot(t, 'request_detail_review', RequestDetailScreen(request: MockCareRepository.requestsSeed[1]), h: 900, dark: true));
   testWidgets('more', (t) async => shot(t, 'more', const Scaffold(body: MoreScreen())));
 }

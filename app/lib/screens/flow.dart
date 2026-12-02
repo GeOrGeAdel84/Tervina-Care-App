@@ -207,7 +207,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                 actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(ar ? 'تمام' : 'OK'))],
               ),
             );
-            shellTab.value = 0;
+            shellTab.value = 1; // My Orders, to follow the request
             if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
           },
           child: Text(i18n.t('send_request')),
@@ -328,6 +328,59 @@ class RequestDetailScreen extends StatelessWidget {
               ]),
               const SizedBox(height: 8),
               Text(i18n.t('pay_note'), style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.assignment, size: 20, color: Brand.accent(context)), const SizedBox(width: 8),
+                Text(ar ? 'تفاصيل الطلب' : 'Order details', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                const Spacer(),
+                Chip(
+                  label: Text(statusLabel(request.status), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                  backgroundColor: statusColor(request.status), padding: EdgeInsets.zero,
+                ),
+              ]),
+              const SizedBox(height: 6),
+              for (final row in [
+                (ar ? 'رقم الطلب' : 'Request no.', request.id),
+                (ar ? 'الاسم' : 'Name', request.patientName),
+                (ar ? 'الموبايل' : 'Phone', request.phone),
+                (ar ? 'العنوان' : 'Address', request.address),
+                (ar ? 'علامة مميزة' : 'Landmark', request.landmark),
+                (ar ? 'الأعراض' : 'Symptoms', request.symptoms),
+                (ar ? 'ملاحظات' : 'Notes', request.notes),
+                (ar ? 'تاريخ الطلب' : 'Sent on', request.createdLabel),
+              ])
+                if (row.$2.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: 92, child: Text(row.$1, style: TextStyle(color: Brand.subtext(context), fontSize: 13))),
+                      Expanded(child: Text(row.$2, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4))),
+                    ]),
+                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  SizedBox(width: 92, child: Text(ar ? 'الموقع' : 'Location', style: TextStyle(color: Brand.subtext(context), fontSize: 13))),
+                  Icon(request.hasLocation ? Icons.check_circle : Icons.location_off, size: 18, color: request.hasLocation ? Colors.green : Colors.grey),
+                  const SizedBox(width: 6),
+                  Text(request.hasLocation ? (ar ? 'تم تسجيله' : 'Saved') : (ar ? 'لم يتم تسجيله' : 'Not saved'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                ]),
+              ),
+              if (request.fileNames.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(width: 92, child: Text(ar ? 'المرفقات' : 'Files', style: TextStyle(color: Brand.subtext(context), fontSize: 13))),
+                    Expanded(child: Text(request.fileNames.join('\n'), style: const TextStyle(fontWeight: FontWeight.w600, height: 1.5))),
+                  ]),
+                ),
             ]),
           ),
         ),
