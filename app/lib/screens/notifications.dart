@@ -40,7 +40,11 @@ class _NotificationBellState extends State<NotificationBell> {
             icon: Badge(
               isLabelVisible: n > 0,
               label: Text(n > 99 ? '99+' : '$n', key: const ValueKey('notifBadge')),
-              backgroundColor: Brand.heartRed,
+              backgroundColor: const Color(0xFFE53935),
+              textColor: Colors.white,
+              textStyle: (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, height: 1.1),
+              largeSize: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Icon(n > 0 ? Icons.notifications_rounded : Icons.notifications_none_rounded, size: 28, color: Brand.accent(context)),
             ),
           );
