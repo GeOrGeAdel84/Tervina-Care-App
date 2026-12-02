@@ -200,3 +200,19 @@ class Notification(Base):
     body: Mapped[str] = mapped_column(String(255), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     read_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class CustomerAddress(Base):
+    """A saved address of a customer. Orders copy the data, so editing an address never changes old orders."""
+    __tablename__ = "customer_addresses"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"), index=True)
+    label: Mapped[str] = mapped_column(String(40), default="")
+    address: Mapped[str] = mapped_column(Text)
+    landmark: Mapped[str] = mapped_column(String(255), default="")
+    floor: Mapped[str] = mapped_column(String(20), default="")
+    apartment: Mapped[str] = mapped_column(String(20), default="")
+    lat: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
+    lng: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

@@ -331,3 +331,41 @@ def test_notifications(client):
     client.post("/api/notifications/read-all", headers=c)
     assert client.get("/api/notifications", headers=c).json()["unread"] == 0
     assert client.get("/api/notifications").status_code == 401
+
+
+def test_saved_addresses(client):
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Addr Cust", "phone": "01000000017", "password": "secret7"}).json()["token"]}
+    other = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Addr Other", "phone": "01000000018", "password": "secret8"}).json()["token"]}
+    assert client.get("/api/addresses", headers=c).json() == []
+    base = {"service_id": "n1", "patient_name": "Addr", "phone": "01000000017"}
+    # first order: its address is saved automatically as the default
+    r = client.post("/api/requests", headers=c, json={**base, "address": "Rehab 1", "floor": "4", "apartment": "41", "lat": 30.06, "lng": 31.48})
+    assert r.status_code == 201, r.text
+    a = client.get("/api/addresses", headers=c).json()
+    assert len(a) == 1 and a[0]["is_default"] and a[0]["floor"] == "4" and a[0]["lat"] == 30.06
+    # same address again: not duplicated
+    client.post("/api/requests", headers=c, json={**base, "address": "Rehab 1", "floor": "4", "apartment": "41"})
+    assert len(client.get("/api/addresses", headers=c).json()) == 1
+    # a new typed address is not saved unless asked; asked + make default
+    client.post("/api/requests", headers=c, json={**base, "address": "Office 2"})
+    assert len(client.get("/api/addresses", headers=c).json()) == 1
+    client.post("/api/requests", headers=c, json={**base, "address": "Office 2", "save_address": True, "make_default": True, "address_label": "الشغل"})
+    a = client.get("/api/addresses", headers=c).json()
+    assert [x["address"] for x in a] == ["Office 2", "Rehab 1"] and a[0]["is_default"] and a[0]["label"] == "الشغل" and not a[1]["is_default"]
+    # ordering with a saved address copies its data
+    rid = a[1]["id"]
+    r = client.post("/api/requests", headers=c, json={**base, "address": "ignored", "address_id": rid}).json()
+    assert r["address"] == "Rehab 1" and r["floor"] == "4" and r["apartment"] == "41" and r["lat"] == 30.06
+    # not someone else's
+    assert client.post("/api/requests", headers=other, json={**base, "address": "x y z", "address_id": rid}).status_code == 404
+    assert client.patch(f"/api/addresses/{rid}", headers=other, json={"address": "hack"}).status_code in (404, 422)
+    assert client.delete(f"/api/addresses/{rid}", headers=other).status_code == 404
+    # edit does not change old orders
+    assert client.patch(f"/api/addresses/{rid}", headers=c, json={"address": "Rehab 1 new", "floor": "5", "label": "البيت"}).json()["floor"] == "5"
+    assert client.get(f"/api/requests/{r['id']}", headers=c).json()["address"] == "Rehab 1"
+    # make default, delete default -> another takes over
+    assert [x["is_default"] for x in client.post(f"/api/addresses/{rid}/default", headers=c).json()] == [True, False]
+    assert client.delete(f"/api/addresses/{rid}", headers=c).status_code == 204
+    left = client.get("/api/addresses", headers=c).json()
+    assert len(left) == 1 and left[0]["is_default"]
+    assert client.get("/api/addresses").status_code == 401

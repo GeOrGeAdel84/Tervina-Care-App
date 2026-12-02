@@ -1,9 +1,12 @@
 import 'home_button.dart';
 import 'visit_picker.dart';
+import 'addresses.dart';
+import 'location_map.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../config/api_config.dart';
 import '../data/api_client.dart';
+import '../data/addresses.dart';
 import '../data/attachments.dart';
 import '../data/location.dart';
 import '../data/repository.dart';
@@ -32,30 +35,56 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   bool locating = false;
   double? lat, lng;
   final List<PickedAttachment> files = [];
+  SavedAddress? chosen; // a saved address is used as is; null = the fields below are a new address
+  bool addingNew = false;
+  bool makeDefault = false;
+  String label = '';
+
+  bool get _signedIn => session.role == Role.patient;
 
   @override
   void initState() {
     super.initState();
-    _prefill();
+    _loadAddresses();
   }
 
-  /// Real mode: reuse the address saved from the customer's previous order.
-  Future<void> _prefill() async {
-    if (!useRealApi || api.token == null) return;
+  /// Saved addresses: the default one is preselected, so the customer does not retype it.
+  Future<void> _loadAddresses() async {
+    if (!_signedIn) return;
     try {
-      final me = await api.get('/api/me') as Map;
-      if (!mounted) return;
-      if (address.text.isEmpty) address.text = (me['address'] as String?) ?? '';
-      if (landmark.text.isEmpty) landmark.text = (me['landmark'] as String?) ?? '';
+      await addresses.load();
     } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      if (!addingNew && chosen == null) chosen = addresses.defaultAddress;
+    });
   }
+
+  Future<void> _changeAddress() async {
+    final r = await pickAddress(context, selectedId: chosen?.id);
+    if (r == null || !mounted) return;
+    setState(() {
+      if (r.addNew) {
+        chosen = null;
+        addingNew = true;
+        for (final c in [address, landmark, floor, apartment]) { c.clear(); }
+        lat = lng = null;
+        makeDefault = false;
+        label = '';
+      } else {
+        chosen = r.address;
+        addingNew = false;
+      }
+    });
+  }
+
 
   /// Same rules as the server, checked first so the message is clear and in the user's language.
   String? _validate(bool ar) {
     if (name.text.trim().length < 2) return ar ? 'اكتب اسم المريض (حرفين على الأقل)' : 'Enter the patient name (at least 2 characters)';
     final digits = phone.text.replaceAll(RegExp(r'[^0-9٠-٩]'), '');
     if (digits.length < 10) return ar ? 'اكتب رقم موبايل صحيح' : 'Enter a valid phone number';
-    if (address.text.trim().length < 3) return ar ? 'اكتب العنوان (٣ حروف على الأقل)' : 'Enter the address (at least 3 characters)';
+    if (chosen == null && address.text.trim().length < 3) return ar ? 'اكتب العنوان (٣ حروف على الأقل)' : 'Enter the address (at least 3 characters)';
     return null;
   }
 
@@ -108,7 +137,28 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
           ),
         field('patient_name', Icons.person, c: name),
         field('phone_number', Icons.phone, c: phone, kt: TextInputType.phone),
-        field('address', Icons.home, c: address),
+        if (chosen != null) ...[
+          AddressCard(a: chosen!, selected: true),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('changeAddress'),
+            onPressed: _changeAddress,
+            icon: const Icon(Icons.swap_horiz),
+            label: Text(ar ? 'تغيير / عنوان آخر' : 'Change / another address'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+          ),
+          const SizedBox(height: 12),
+        ] else ...[
+          if (_signedIn && addresses.items.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _changeAddress,
+                icon: const Icon(Icons.bookmark_border),
+                label: Text(ar ? 'اختيار عنوان محفوظ' : 'Use a saved address'),
+              ),
+            ),
+          field('address', Icons.home, c: address),
         Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
@@ -147,6 +197,29 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             child: TextField(controller: apartment, decoration: InputDecoration(labelText: ar ? 'رقم الشقة' : 'Apartment no.', prefixIcon: const Icon(Icons.meeting_room))),
           )),
         ]),
+          if (lat != null && lng != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: LocationMap(lat: lat!, lng: lng!, height: 130)),
+          if (_signedIn) ...[
+            AddressLabelChips(value: label, onChanged: (v) => setState(() => label = v)),
+            if (addresses.items.isNotEmpty)
+              CheckboxListTile(
+                key: const ValueKey('makeDefault'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: makeDefault,
+                onChanged: (v) => setState(() => makeDefault = v == true),
+                title: Text(ar ? 'اجعله العنوان الافتراضي' : 'Make this my default address'),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 4),
+                child: Text(ar ? 'هنحفظ العنوان ده تلقائي ويظهر في طلباتك الجاية.' : 'This address is saved automatically for your next orders.',
+                    style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+              ),
+            const SizedBox(height: 8),
+          ],
+          // landmark lives with the address
+          field('landmark', Icons.flag, c: landmark),
+        ],
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: VisitTimeField(
@@ -156,7 +229,6 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             label: ar ? 'الموعد المطلوب (اختياري)' : 'Preferred time (optional)',
           ),
         ),
-        field('landmark', Icons.flag, c: landmark),
         field('symptoms', Icons.sick, lines: 3, c: symptoms),
         field('notes', Icons.note, lines: 2, c: notes),
         OutlinedButton.icon(
@@ -197,15 +269,19 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   'service_id': widget.serviceId,
                   'patient_name': name.text.trim(),
                   'phone': phone.text.trim(),
-                  'address': address.text.trim(),
-                  'landmark': landmark.text.trim(),
-                  'floor': floor.text.trim(),
-                  'apartment': apartment.text.trim(),
+                  'address': chosen?.address ?? address.text.trim(),
+                  'landmark': chosen?.landmark ?? landmark.text.trim(),
+                  'floor': chosen?.floor ?? floor.text.trim(),
+                  'apartment': chosen?.apartment ?? apartment.text.trim(),
+                  if (chosen != null) 'address_id': '${chosen!.id}',
+                  if (chosen == null && addresses.items.isNotEmpty) 'save_address': 'true',
+                  if (chosen == null && makeDefault) 'make_default': 'true',
+                  if (chosen == null && label.isNotEmpty) 'address_label': label,
                   if (when.text.trim().isNotEmpty) 'preferred_time': when.text.trim(),
                   'symptoms': symptoms.text.trim(),
                   'notes': notes.text.trim(),
-                  if (lat != null && lng != null) 'lat': lat!.toStringAsFixed(7),
-                  if (lat != null && lng != null) 'lng': lng!.toStringAsFixed(7),
+                  if (chosen == null && lat != null && lng != null) 'lat': lat!.toStringAsFixed(7),
+                  if (chosen == null && lat != null && lng != null) 'lng': lng!.toStringAsFixed(7),
                 });
                 final failed = <String>[];
                 for (final f in files) {
@@ -224,6 +300,20 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
                 }
                 return;
+              }
+            }
+            // The server saves a new address (the first one automatically); mock mode does the same locally.
+            if (_signedIn) {
+              if (!useRealApi && chosen == null) {
+                await addresses.save(
+                  SavedAddress(id: 0, label: label, address: address.text.trim(), landmark: landmark.text.trim(), floor: floor.text.trim(),
+                      apartment: apartment.text.trim(), lat: lat, lng: lng),
+                  makeDefault: makeDefault,
+                );
+              } else if (!useRealApi && makeDefault && chosen != null) {
+                await addresses.setDefault(chosen!);
+              } else if (useRealApi) {
+                try { await addresses.load(); } catch (_) {}
               }
             }
             if (!context.mounted) return;
@@ -338,6 +428,8 @@ class RequestDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: TAppBar(title: Text(ar ? request.serviceNameAr : request.serviceNameEn)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        OrderTracker(request: request),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -462,6 +554,98 @@ class ContactScreen extends StatelessWidget {
         ListTile(leading: const Icon(Icons.chat, color: Brand.medicalBlue), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('whatsapp'))),
         ListTile(leading: const Icon(Icons.location_on, color: Brand.heartRed), title: Text(ar ? Brand.addressAr : Brand.addressEn), subtitle: Text(ar ? Brand.coverageAr : Brand.coverageEn)),
       ]),
+    );
+  }
+}
+
+
+/// Order stages for the customer: new, confirmed, on the way, done. What is finished is blue, what is left is grey.
+/// A cancelled / declined order shows a red notice instead, and a done order shows its refund state.
+class OrderTracker extends StatelessWidget {
+  final ServiceRequest request;
+  const OrderTracker({super.key, required this.request});
+
+  String get _stage {
+    if (request.stage.isNotEmpty) return request.stage;
+    return switch (request.status) {
+      RequestStatus.review => 'new',
+      RequestStatus.quoted => 'quoted',
+      RequestStatus.accepted => 'confirmed',
+      RequestStatus.done => 'done',
+      RequestStatus.declined => 'declined',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    final st = _stage;
+    final steps = ar ? ['جديد', 'مؤكد', 'في الطريق', 'تم'] : ['New', 'Confirmed', 'On the way', 'Done'];
+    final idx = switch (st) { 'new' || 'quoted' => 0, 'confirmed' => 1, 'on_way' => 2, 'done' => 3, _ => -1 };
+    final closed = idx < 0;
+    final accent = Brand.accent(context);
+    final grey = Brand.subtext(context).withValues(alpha: .45);
+    final note = switch (st) {
+      'new' => ar ? 'استلمنا طلبك وبنراجعه' : 'We received your order and are reviewing it',
+      'quoted' => ar ? 'وصلك عرض سعر. محتاجين ردك' : 'You have a price offer. Please reply',
+      'confirmed' => ar ? 'تم تأكيد الطلب وميعاد الزيارة' : 'Order and visit time confirmed',
+      'on_way' => ar ? 'الممرض في الطريق ليك' : 'The nurse is on the way',
+      'done' => ar ? 'تم إنهاء الطلب' : 'The order is done',
+      'declined' => ar ? 'تم رفض العرض. الطلب اتقفل' : 'You declined the offer. The order is closed',
+      _ => ar ? 'تم إلغاء الطلب' : 'The order was cancelled',
+    };
+    Widget dot(int i) {
+      final reached = !closed && i <= idx;
+      return Container(
+        width: 26, height: 26,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: reached ? (st == 'done' ? Colors.green : accent) : grey.withValues(alpha: .25),
+            border: Border.all(color: reached ? Colors.transparent : grey, width: 1.5)),
+        child: Icon(reached ? Icons.check : Icons.circle, size: reached ? 16 : 8, color: reached ? Colors.white : grey),
+      );
+    }
+
+    return Card(
+      key: const ValueKey('orderTracker'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+        child: Column(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < 4; i++) ...[
+              Expanded(
+                child: Column(children: [
+                  Row(children: [
+                    Expanded(child: i == 0 ? const SizedBox() : Container(height: 3, color: !closed && i <= idx ? accent : grey.withValues(alpha: .35))),
+                    dot(i),
+                    Expanded(child: i == 3 ? const SizedBox() : Container(height: 3, color: !closed && i < idx ? accent : grey.withValues(alpha: .35))),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text(steps[i], textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, fontWeight: !closed && i == idx ? FontWeight.w900 : FontWeight.w600,
+                          color: !closed && i <= idx ? null : Brand.subtext(context))),
+                ]),
+              ),
+            ],
+          ]),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: (closed ? Brand.heartRed : accent).withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(note, key: const ValueKey('trackerNote'), style: TextStyle(fontWeight: FontWeight.w800, color: closed ? Brand.heartRed : null)),
+              if (st == 'cancelled' && request.cancelReason.isNotEmpty)
+                Text('${ar ? 'السبب' : 'Reason'}: ${request.cancelReason}', style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+              if (st == 'done' && request.refundState == 'requested')
+                Text(ar ? 'طلب المرتجع قيد المراجعة' : 'Your return request is being reviewed', style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+              if (st == 'done' && request.refundState == 'refunded')
+                Text(ar ? 'تم رد المبلغ' : 'The money was returned', style: const TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

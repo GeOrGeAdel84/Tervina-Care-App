@@ -30,12 +30,16 @@ class ServiceRequest {
   final String landmark, floor, apartment, symptoms, notes, preferredTime;
   final bool hasLocation;
   final List<String> fileNames;
+  /// Exact server status (new, quoted, confirmed, on_way, done, declined, cancelled); '' = derive from [status].
+  final String stage;
+  final String refundState, cancelReason; // refundState: none | requested | refunded
   const ServiceRequest({
     required this.id, required this.serviceNameAr, required this.serviceNameEn,
     required this.patientName, required this.phone, required this.address,
     required this.status, required this.createdLabel,
     this.price, this.visitTimeAr, this.visitTimeEn,
     this.landmark = '', this.floor = '', this.apartment = '', this.preferredTime = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
+    this.stage = '', this.refundState = 'none', this.cancelReason = '',
   });
 }
 
@@ -128,6 +132,9 @@ class ApiCareRepository implements CareRepository {
       notes: (j['notes'] ?? '') as String,
       hasLocation: j['lat'] != null && j['lng'] != null,
       fileNames: [for (final f in (j['files'] as List? ?? const [])) ((f as Map)['name'] ?? '') as String],
+      stage: j['status'] as String,
+      refundState: (j['refund_state'] ?? 'none') as String,
+      cancelReason: (j['cancel_reason'] ?? '') as String,
     );
   }
 

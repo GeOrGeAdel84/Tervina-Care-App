@@ -10,7 +10,8 @@ from .. import schemas
 from ..db import get_db
 from ..deps import current_customer
 from ..helpers import (check_locked, log_event, notify_staff, register_failure, register_success, request_out)
-from ..models import Customer, Service, ServiceRequest
+from ..models import Customer, CustomerAddress, Service, ServiceRequest
+from .addresses import add_address, find_address
 from ..security import create_token, hash_secret, verify_secret
 from ..config import get_settings
 
@@ -72,21 +73,39 @@ def create_request(body: schemas.RequestIn, c: Customer = Depends(current_custom
     svc = db.scalar(select(Service).where(Service.code == body.service_id, Service.active.is_(True)))
     if not svc:
         raise HTTPException(404, "Service not found")
+    # The order always carries its own copy of the address (later edits of the saved address do not change it).
+    addr = dict(address=body.address.strip(), landmark=body.landmark.strip(), floor=body.floor.strip(),
+                apartment=body.apartment.strip(), lat=body.lat, lng=body.lng)
+    saved = None
+    if body.address_id is not None:
+        saved = db.get(CustomerAddress, body.address_id)
+        if not saved or saved.customer_id != c.id:
+            raise HTTPException(404, "Address not found")
+        addr = dict(address=saved.address, landmark=saved.landmark, floor=saved.floor, apartment=saved.apartment,
+                    lat=None if saved.lat is None else float(saved.lat), lng=None if saved.lng is None else float(saved.lng))
+        if body.make_default:
+            for a in db.scalars(select(CustomerAddress).where(CustomerAddress.customer_id == c.id)):
+                a.is_default = a.id == saved.id
     r = ServiceRequest(
         customer_id=c.id, service_id=svc.id, patient_name=body.patient_name.strip(), phone=body.phone,
-        address=body.address.strip(), landmark=body.landmark.strip(), floor=body.floor.strip(),
-        apartment=body.apartment.strip(), symptoms=body.symptoms.strip(),
-        notes=body.notes.strip(), preferred_time=body.preferred_time.strip(), lat=body.lat, lng=body.lng,
+        address=addr["address"], landmark=addr["landmark"], floor=addr["floor"],
+        apartment=addr["apartment"], symptoms=body.symptoms.strip(),
+        notes=body.notes.strip(), preferred_time=body.preferred_time.strip(), lat=addr["lat"], lng=addr["lng"],
         status="new",
     )
     db.add(r)
     db.flush()
     r.ref = f"A-{1000 + r.id}"
     # Remember the details from this order on the customer profile (prefill + admin view).
-    c.address = body.address.strip()
-    c.landmark = body.landmark.strip() or None
-    if body.lat is not None and body.lng is not None:
-        c.lat, c.lng = body.lat, body.lng
+    c.address = addr["address"]
+    c.landmark = addr["landmark"] or None
+    if addr["lat"] is not None and addr["lng"] is not None:
+        c.lat, c.lng = addr["lat"], addr["lng"]
+    if saved is None:
+        # First address ever: saved automatically as the default. Later ones only when the customer asked.
+        has_any = db.scalar(select(CustomerAddress.id).where(CustomerAddress.customer_id == c.id).limit(1)) is not None
+        if body.save_address or not has_any:
+            add_address(db, c, addr, label=body.address_label.strip(), make_default=body.make_default or not has_any)
     if not c.name.strip():
         c.name = body.patient_name.strip()
     log_event(db, r, "customer", c.id, "created")

@@ -143,6 +143,12 @@ class RequestIn(BaseModel):
     preferred_time: str = Field(default="", max_length=120)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    # Saved addresses: address_id = "use this saved address" (its data is copied into the order);
+    # save_address = "also keep the typed address" (always done when the customer has none yet).
+    address_id: Optional[int] = None
+    save_address: bool = False
+    make_default: bool = False
+    address_label: str = Field(default="", max_length=40)
 
     @field_validator("phone")
     @classmethod
@@ -285,3 +291,26 @@ class NotificationOut(BaseModel):
 class NotificationsOut(BaseModel):
     unread: int
     items: List[NotificationOut]
+
+
+class AddressIn(BaseModel):
+    label: str = Field(default="", max_length=40)
+    address: str = Field(min_length=3, max_length=1000)
+    landmark: str = Field(default="", max_length=255)
+    floor: str = Field(default="", max_length=20)
+    apartment: str = Field(default="", max_length=20)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    is_default: bool = False
+
+
+class AddressOut(BaseModel):
+    id: int
+    label: str
+    address: str
+    landmark: str
+    floor: str
+    apartment: str
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    is_default: bool

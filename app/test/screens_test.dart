@@ -18,6 +18,7 @@ import 'package:tervena_care/screens/admin_customers.dart';
 import 'package:tervena_care/screens/location_map.dart';
 import 'package:tervena_care/screens/admin_services.dart';
 import 'package:tervena_care/screens/visit_picker.dart';
+import 'package:tervena_care/data/addresses.dart';
 import 'package:tervena_care/data/customers.dart';
 import 'package:tervena_care/theme.dart';
 
@@ -151,6 +152,18 @@ void main() {
     await t.pumpAndSettle();
     // no golden: the sheet starts at the current time + 1 hour, so its pixels change every hour
     expect(find.byKey(const ValueKey('visitCalendar')), findsOneWidget);
+  });
+  testWidgets('request form with saved address + picker', (t) async {
+    session.loginPatient(fullName: 'عميل 1', phoneNumber: '01222421375');
+    addresses.items = [
+      SavedAddress(id: 1, label: 'البيت', address: '1 شارع بديع خيري، مجموعة 60، مدينة القاهرة الجديدة', landmark: 'جنب الرحاب مول', floor: '4', apartment: '41', lat: 30.06474, lng: 31.48274, isDefault: true),
+      SavedAddress(id: 2, label: 'الشغل', address: 'شارع التسعين، التجمع الخامس', floor: '2', apartment: '7', lat: 30.0131, lng: 31.4086),
+    ];
+    await shot(t, 'request_form_saved_address', const RequestFormScreen(serviceName: 'شراء'), dark: true, h: 900);
+    await t.tap(find.byKey(const ValueKey('changeAddress')));
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/address_picker.png'));
+    session.logout();
   });
   testWidgets('admin home', (t) async {
     session.loginStaff(staffUsers.first);
