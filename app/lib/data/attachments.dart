@@ -89,11 +89,11 @@ Future<void> uploadAttachment(String ref, PickedAttachment f) async {
 /// Staff: asks the server for a short-lived link and opens the file (new tab on web).
 Future<void> openAttachment(String ref, AttachmentInfo f) async {
   final r = await api.post('/api/admin/requests/$ref/files/${f.id}/link') as Map;
-  final ok = await launchUrl(Uri.parse('${api.baseUrl}${r['url']}'), mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication);
+  final ok = await launchUrl(Uri.parse('${api.baseUrl}${r['url']}'), mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
   if (!ok) throw ApiException(0, 'تعذر فتح الملف / Could not open the file');
 }
 
 Future<void> openInMaps(double lat, double lng) async {
   await launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng'),
-      mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication);
+      mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
 }

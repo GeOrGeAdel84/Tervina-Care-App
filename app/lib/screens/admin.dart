@@ -7,6 +7,7 @@ import '../config/api_config.dart';
 import '../data/admin_sync.dart';
 import '../data/api_client.dart';
 import 'admin_customers.dart';
+import 'location_map.dart';
 import '../data/staff.dart';
 import '../data/attachments.dart';
 import 'admin_users.dart';
@@ -50,6 +51,7 @@ class AdminOrder {
       [this.price, this.paidOnline = false, this.cancelled = false, this.refund = RefundState.none,
       this.refundAmount, this.refundReason]);
   String? cancelReason;
+  String? mapAddress, mapAddressSource; // address looked up from the pin (real data)
   double? lat, lng; // saved location (real data, or demo)
   List<AttachmentInfo> files = [];
   String created = ''; // date placed (real data only)
@@ -59,6 +61,8 @@ class AdminOrder {
 final List<AdminOrder> mockOrders = [
   AdminOrder('A-1042', 'الحقن والمحاليل', 'Injections and IV fluids', 'الحاج محمود', '01000000001', 'الزيتون', 'El-Zeitoun',
       'اليوم ٦ مساءً', 'Today 6 PM', 'حقنة عضلي كل ٨ ساعات بروشتة من الطبيب', 'Intramuscular injection every 8 hours, doctor prescription', Stage.fresh)
+    ..mapAddress = 'شارع الحرية، المنطقة السادسة، مدينة نصر، القاهرة'
+    ..mapAddressSource = 'osm'
     ..lat = 30.0444
     ..lng = 31.2357
     ..files = [AttachmentInfo(1, 'prescription.jpg', 'image/jpeg', 312000), AttachmentInfo(2, 'tests.pdf', 'application/pdf', 845000)],
@@ -279,6 +283,30 @@ class AdminOrderScreen extends StatefulWidget {
 class _AdminOrderScreenState extends State<AdminOrderScreen> {
   late int pay = widget.order.paidOnline ? 1 : 0;
   bool fullRefund = true;
+  bool geoLoading = false;
+  String? geoError;
+
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.order;
+    if (useRealApi && o.lat != null && (o.mapAddress ?? '').isEmpty) _lookupAddress();
+  }
+
+  /// Asks the server to turn the pin into an address (stored on the request, so it is looked up once).
+  Future<void> _lookupAddress() async {
+    final o = widget.order;
+    setState(() { geoLoading = true; geoError = null; });
+    try {
+      final r = await api.post('/api/admin/requests/${o.id}/map-address') as Map;
+      o.mapAddress = r['map_address'] as String?;
+      o.mapAddressSource = r['map_address_source'] as String?;
+    } on ApiException catch (e) {
+      geoError = e.message;
+    } finally {
+      if (mounted) setState(() => geoLoading = false);
+    }
+  }
   int reason = 0;
   final TextEditingController partial = TextEditingController();
   late final TextEditingController price =
@@ -373,19 +401,48 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           ],
         ]),
         section(ar ? 'الموقع' : 'Location', Icons.location_on, [
-          Container(
-            height: 90, width: double.infinity,
-            decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Brand.medicalBlue.withValues(alpha: .4))),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(o.lat != null ? Icons.check_circle : Icons.location_off, color: o.lat != null ? Colors.green : Colors.grey, size: 30),
-              const SizedBox(height: 4),
-              Text(o.lat != null ? (ar ? 'العميل سجّل موقعه' : 'Customer saved a location') : (ar ? 'لم يسجّل العميل موقعه' : 'No location saved'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
-              if (o.lat != null) Text('${o.lat!.toStringAsFixed(5)}, ${o.lng!.toStringAsFixed(5)}',
-                  textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, color: Brand.navy)),
-            ]),
-          ),
+          if (o.lat != null) ...[
+            LocationMap(lat: o.lat!, lng: o.lng!),
+            const SizedBox(height: 6),
+            Text('${o.lat!.toStringAsFixed(5)}, ${o.lng!.toStringAsFixed(5)}',
+                textDirection: TextDirection.ltr, style: TextStyle(fontSize: 12, color: Brand.subtext(context))),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Brand.accent(context).withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(Icons.pin_drop, size: 18, color: Brand.accent(context)), const SizedBox(width: 6),
+                  Text(ar ? 'العنوان من الخريطة' : 'Address from the map', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  if (geoLoading)
+                    const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  else if (useRealApi)
+                    IconButton(visualDensity: VisualDensity.compact, tooltip: ar ? 'تحديث' : 'Refresh', icon: const Icon(Icons.refresh, size: 20), onPressed: _lookupAddress),
+                ]),
+                const SizedBox(height: 6),
+                if ((o.mapAddress ?? '').isNotEmpty)
+                  SelectableText(o.mapAddress!, style: const TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w600))
+                else
+                  Text(geoLoading ? (ar ? 'جاري تحويل الموقع لعنوان...' : 'Looking up the address...') : (geoError ?? (ar ? 'غير متاح' : 'Not available')),
+                      style: TextStyle(color: Brand.subtext(context))),
+                if ((o.mapAddress ?? '').isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                        ar ? 'تقريبي، حسب بيانات ${o.mapAddressSource == 'google' ? 'Google' : 'OpenStreetMap'}. راجع الدبوس على الخريطة قبل التوصيل.'
+                            : 'Approximate, from ${o.mapAddressSource == 'google' ? 'Google' : 'OpenStreetMap'} data. Check the pin on the map before delivery.',
+                        style: TextStyle(fontSize: 11.5, color: Brand.subtext(context))),
+                  ),
+              ]),
+            ),
+          ] else
+            Container(
+              height: 70, width: double.infinity, alignment: Alignment.center,
+              decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(14)),
+              child: Text(ar ? 'لم يسجّل العميل موقعه' : 'No location saved', style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.primary)),
+            ),
           const SizedBox(height: 10),
           TextFormField(initialValue: ar ? o.areaAr : o.areaEn, readOnly: true, decoration: _dec(ar ? 'العنوان' : 'Address', Icons.home)),
           const SizedBox(height: 10),

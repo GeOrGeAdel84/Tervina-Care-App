@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from .. import schemas
+from .. import geocode
 from ..config import get_settings
 from ..db import get_db
 from ..deps import current_staff, require_perm
@@ -136,6 +137,22 @@ def stats(u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
 @router.get("/requests/{ref}", response_model=schemas.AdminRequestOut)
 def get_request(ref: str, u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     return admin_request_out(_get(db, ref, include_deleted=u.can("delete")))
+
+
+@router.post("/requests/{ref}/map-address", response_model=schemas.AdminRequestOut)
+def refresh_map_address(ref: str, u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    """Turn the customer's saved coordinates into a readable address and store it on the request."""
+    r = _get(db, ref, include_deleted=u.can("delete"))
+    if r.lat is None or r.lng is None:
+        raise HTTPException(409, "العميل لم يسجل موقعه / The customer did not save a location")
+    addr, source = geocode.reverse(float(r.lat), float(r.lng))
+    if not addr:
+        raise HTTPException(502, "تعذر تحويل الموقع لعنوان الآن، حاول بعد قليل / Could not look up the address now, try again shortly")
+    r.map_address, r.map_address_source = addr, source
+    log_event(db, r, "staff", u.id, "map_address", {"source": source})
+    db.commit()
+    db.refresh(r)
+    return admin_request_out(r)
 
 
 @router.post("/requests/{ref}/quote", response_model=schemas.AdminRequestOut)

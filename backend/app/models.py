@@ -120,6 +120,8 @@ class ServiceRequest(Base):
     symptoms: Mapped[str] = mapped_column(Text, default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     preferred_time: Mapped[str] = mapped_column(String(120), default="")
+    map_address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # reverse-geocoded from lat/lng, stored once
+    map_address_source: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # osm | google
     status: Mapped[str] = mapped_column(
         Enum(*REQUEST_STATUSES, name="request_status", native_enum=False, length=20), default="new", index=True
     )

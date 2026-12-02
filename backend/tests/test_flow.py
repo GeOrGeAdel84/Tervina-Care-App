@@ -206,3 +206,24 @@ def test_files_encrypted_on_disk_and_key_required(client, monkeypatch):
     assert on_disk and not any(b"SECRET-PRESCRIPTION" in b for b in on_disk)
     monkeypatch.setattr(get_settings(), "files_key", "")
     assert client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png).status_code == 503
+
+
+def test_map_address_is_stored_once(client, monkeypatch):
+    from app import geocode
+    calls = []
+    monkeypatch.setattr(geocode, "reverse", lambda lat, lng: (calls.append((lat, lng)) or ("شارع التحرير، الدقي، الجيزة", "osm")))
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Geo Person", "phone": "01000000999", "password": "secret1"}).json()["token"]}
+    with_loc = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Geo Person", "phone": "01000000999",
+                                                              "address": "Dokki 1", "lat": 30.04, "lng": 31.21}).json()["id"]
+    no_loc = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Geo Person", "phone": "01000000999",
+                                                            "address": "Dokki 2"}).json()["id"]
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    assert client.post(f"/api/admin/requests/{no_loc}/map-address", headers=sa).status_code == 409
+    assert client.post(f"/api/admin/requests/{with_loc}/map-address", headers=c).status_code == 401
+    r = client.post(f"/api/admin/requests/{with_loc}/map-address", headers=sa)
+    assert r.status_code == 200 and r.json()["map_address"] == "شارع التحرير، الدقي، الجيزة" and r.json()["map_address_source"] == "osm"
+    # stored: reading the request later does not call the geocoder
+    assert client.get(f"/api/admin/requests/{with_loc}", headers=sa).json()["map_address"] == "شارع التحرير، الدقي، الجيزة"
+    assert len(calls) == 1
+    monkeypatch.setattr(geocode, "reverse", lambda lat, lng: (None, "osm"))
+    assert client.post(f"/api/admin/requests/{with_loc}/map-address", headers=sa).status_code == 502

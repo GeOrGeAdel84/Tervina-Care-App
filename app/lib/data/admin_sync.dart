@@ -42,6 +42,8 @@ AdminOrder orderFromJson(Map j) {
     (j['refund_amount'] as num?)?.toDouble(),
     j['refund_reason'] as String?,
   );
+  o.mapAddress = j['map_address'] as String?;
+  o.mapAddressSource = j['map_address_source'] as String?;
   o.lat = (j['lat'] as num?)?.toDouble();
   o.lng = (j['lng'] as num?)?.toDouble();
   o.files = [for (final f in (j['files'] as List? ?? const [])) AttachmentInfo.fromJson(f as Map)];

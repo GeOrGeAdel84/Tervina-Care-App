@@ -195,6 +195,8 @@ class RequestOut(BaseModel):
 
 class AdminRequestOut(RequestOut):
     customer_id: int
+    map_address: Optional[str] = None
+    map_address_source: Optional[str] = None
     customer_name: str
     lat: Optional[float]
     lng: Optional[float]

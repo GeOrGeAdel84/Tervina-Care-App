@@ -15,6 +15,7 @@ import 'package:tervena_care/screens/admin_users.dart';
 import 'package:tervena_care/preview.dart';
 import 'package:tervena_care/screens/admin.dart';
 import 'package:tervena_care/screens/admin_customers.dart';
+import 'package:tervena_care/screens/location_map.dart';
 import 'package:tervena_care/data/customers.dart';
 import 'package:tervena_care/theme.dart';
 
@@ -66,6 +67,7 @@ Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = f
 }
 
 void main() {
+  mapTilesEnabled = false;
   setUp(() => session.loginStaff(staffUsers.first));
   final repo = MockCareRepository();
   ServiceCategory cat(String id) => MockCareRepository.categoriesSeed.firstWhere((c) => c.id == id);

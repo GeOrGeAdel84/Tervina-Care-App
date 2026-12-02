@@ -71,7 +71,8 @@ def request_out(r: ServiceRequest) -> schemas.RequestOut:
 
 
 def admin_request_out(r: ServiceRequest) -> schemas.AdminRequestOut:
-    return schemas.AdminRequestOut(**_base(r), customer_id=r.customer_id, customer_name=r.customer.name,
+    return schemas.AdminRequestOut(**_base(r), customer_id=r.customer_id, map_address=r.map_address,
+                                   map_address_source=r.map_address_source, customer_name=r.customer.name,
                                    deleted=r.deleted_at is not None)
 
 

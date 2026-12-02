@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     # Key used to encrypt uploaded files on disk (Fernet). Generate: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     # Keep it in .env only. If you lose it, existing uploads cannot be opened.
     files_key: str = ""
+    # Address from the map pin. Empty key = free OpenStreetMap (Nominatim). With a Google key = better quality.
+    google_maps_api_key: str = ""
+    geocoder_contact: str = ""  # your email, sent to OpenStreetMap as part of the User-Agent (their rule)
     max_upload_mb: int = 8
     max_files_per_request: int = 5
 
