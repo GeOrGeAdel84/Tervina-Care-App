@@ -1,3 +1,4 @@
+import 'screens/home_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'config/api_config.dart';
@@ -66,7 +67,7 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       appBar: index == 0
           ? null
-          : AppBar(title: Text(titles[index])),
+          : TAppBar(title: Text(titles[index])),
       body: SafeArea(child: pages[index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,

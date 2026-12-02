@@ -1,3 +1,4 @@
+import 'home_button.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../data/repository.dart';
@@ -254,7 +255,7 @@ class CategoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton()),
+      appBar: TAppBar(leading: const BackButton()),
       body: FutureBuilder<List<ServiceItem>>(
         future: repo.servicesFor(category.id),
         builder: (context, snap) {
@@ -338,7 +339,7 @@ class ServiceDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton()),
+      appBar: TAppBar(leading: const BackButton()),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
