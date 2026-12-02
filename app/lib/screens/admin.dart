@@ -1,3 +1,4 @@
+import 'home_button.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../i18n.dart';
@@ -168,7 +169,7 @@ class _AdminOrdersListScreenState extends State<AdminOrdersListScreen> {
     final ar = i18n.isAr;
     final items = mockOrders.where(widget.test).toList();
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text('${widget.title} (${items.length})')),
+      appBar: TAppBar(leading: const BackButton(), title: Text('${widget.title} (${items.length})')),
       body: items.isEmpty
           ? Center(child: Text(ar ? 'لا توجد طلبات' : 'No orders', style: TextStyle(color: Brand.subtext(context))))
           : ListView(padding: const EdgeInsets.all(16), children: [
@@ -196,7 +197,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       initialIndex: widget.initialTab,
       length: Stage.values.length + 2,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: TAppBar(
           leading: const BackButton(),
           title: Text(ar ? 'لوحة الطلبات' : 'Orders board'),
           bottom: TabBar(
@@ -348,7 +349,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
         ? ['العميل غير راضٍ عن الخدمة', 'الخدمة غير مكتملة', 'خطأ في السعر', 'أخرى']
         : ['Customer not satisfied', 'Service incomplete', 'Wrong price', 'Other'];
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text('${ar ? 'طلب' : 'Order'} ${o.id}')),
+      appBar: TAppBar(leading: const BackButton(), title: Text('${ar ? 'طلب' : 'Order'} ${o.id}')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         // status stepper
         Row(children: [
@@ -805,7 +806,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: TAppBar(
         leading: const BackButton(),
         title: Text(ar ? 'إحصائيات $rangeLabel' : 'Stats: $rangeLabel'),
         actions: const [Padding(padding: EdgeInsetsDirectional.only(end: 12), child: UserAvatar(role: Role.admin, radius: 17))],

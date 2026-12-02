@@ -1,3 +1,4 @@
+import 'home_button.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../i18n.dart';
@@ -217,7 +218,7 @@ class InfoScreen extends StatelessWidget {
   const InfoScreen({super.key, required this.title, required this.body});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(leading: const BackButton(), title: Text(title)),
+        appBar: TAppBar(leading: const BackButton(), title: Text(title)),
         body: ListView(padding: const EdgeInsets.all(20), children: [
           Text(body, style: const TextStyle(height: 1.9, fontSize: 15)),
         ]),
@@ -275,7 +276,7 @@ class _SignInScreenState extends State<SignInScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton()),
+      appBar: TAppBar(leading: const BackButton()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           _logo(context),
@@ -374,7 +375,7 @@ class _OtpScreenState extends State<OtpScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton()),
+      appBar: TAppBar(leading: const BackButton()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           _logo(context),
@@ -451,7 +452,7 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
     final ordering = widget.serviceName.isNotEmpty;
     final ok = name.text.trim().isNotEmpty && phone.text.trim().isNotEmpty && pass.text.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton()),
+      appBar: TAppBar(leading: const BackButton()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: [
           _logo(context),

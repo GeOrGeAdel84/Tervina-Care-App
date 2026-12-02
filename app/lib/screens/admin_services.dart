@@ -1,3 +1,4 @@
+import 'home_button.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../data/api_client.dart';
@@ -74,7 +75,7 @@ class _ServicePricesScreenState extends State<ServicePricesScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(ar ? 'الخدمات والأسعار' : 'Services and prices')),
+      appBar: TAppBar(leading: const BackButton(), title: Text(ar ? 'الخدمات والأسعار' : 'Services and prices')),
       body: FutureBuilder<List<ServicePrice>>(
         future: _f,
         builder: (context, snap) {

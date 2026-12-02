@@ -1,3 +1,4 @@
+import 'home_button.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../config/api_config.dart';
@@ -28,7 +29,7 @@ class _StaffUsersScreenState extends State<StaffUsersScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(ar ? 'المستخدمين والصلاحيات' : 'Users and permissions')),
+      appBar: TAppBar(leading: const BackButton(), title: Text(ar ? 'المستخدمين والصلاحيات' : 'Users and permissions')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const StaffEditScreen()));
@@ -107,7 +108,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(isNew ? (ar ? 'مستخدم جديد' : 'New user') : (ar ? 'تعديل مستخدم' : 'Edit user'))),
+      appBar: TAppBar(leading: const BackButton(), title: Text(isNew ? (ar ? 'مستخدم جديد' : 'New user') : (ar ? 'تعديل مستخدم' : 'Edit user'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(controller: name, decoration: InputDecoration(labelText: ar ? 'الاسم' : 'Name', prefixIcon: const Icon(Icons.badge))),
         const SizedBox(height: 12),

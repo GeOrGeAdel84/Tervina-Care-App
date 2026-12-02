@@ -1,3 +1,4 @@
+import 'home_button.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../data/api_client.dart';
@@ -26,7 +27,7 @@ class _CustomersDashboardScreenState extends State<CustomersDashboardScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(ar ? 'العملاء' : 'Customers')),
+      appBar: TAppBar(leading: const BackButton(), title: Text(ar ? 'العملاء' : 'Customers')),
       body: FutureBuilder<List<CustomerInfo>>(
         future: _f,
         builder: (context, snap) {
@@ -173,7 +174,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(widget.title)),
+      appBar: TAppBar(leading: const BackButton(), title: Text(widget.title)),
       body: FutureBuilder<List<CustomerInfo>>(
         future: _f,
         builder: (context, snap) {
@@ -251,7 +252,7 @@ class CustomerDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(customer.name)),
+      appBar: TAppBar(leading: const BackButton(), title: Text(customer.name)),
       body: FutureBuilder<CustomerInfo>(
         future: loadCustomerDetail(customer),
         builder: (context, snap) {

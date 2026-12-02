@@ -1,3 +1,4 @@
+import 'home_button.dart';
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../config/api_config.dart';
@@ -95,7 +96,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(i18n.t('request_service'))),
+      appBar: TAppBar(title: Text(i18n.t('request_service'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.serviceName.isNotEmpty)
           Padding(
@@ -323,7 +324,7 @@ class RequestDetailScreen extends StatelessWidget {
     final ar = i18n.isAr;
     final quoted = request.status == RequestStatus.quoted;
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? request.serviceNameAr : request.serviceNameEn)),
+      appBar: TAppBar(title: Text(ar ? request.serviceNameAr : request.serviceNameEn)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
           child: Padding(
@@ -432,7 +433,7 @@ class ContactScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
     return Scaffold(
-      appBar: AppBar(title: Text(i18n.t('contact_us'))),
+      appBar: TAppBar(title: Text(i18n.t('contact_us'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
         ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phoneSecondary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
