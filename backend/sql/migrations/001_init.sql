@@ -150,4 +150,4 @@ CREATE TABLE request_events (
   CONSTRAINT fk_events_request FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO schema_migrations (version) VALUES ('001_init');
+INSERT IGNORE INTO schema_migrations (version) VALUES ('001_init');

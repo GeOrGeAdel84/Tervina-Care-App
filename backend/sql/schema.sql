@@ -156,7 +156,7 @@ CREATE TABLE request_events (
   CONSTRAINT fk_events_request FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO schema_migrations (version) VALUES ('001_init');
+INSERT IGNORE INTO schema_migrations (version) VALUES ('001_init');
 
 
 -- 002_seed_catalog: the nine service categories and 27 services from the app.
@@ -205,13 +205,28 @@ INSERT IGNORE INTO schema_migrations (version) VALUES ('002_seed_catalog');
 
 -- 003_customers: customer profile saved from orders, the "customers" permission, and a stats view.
 
-ALTER TABLE customers
-  ADD COLUMN address  TEXT NULL,
-  ADD COLUMN landmark VARCHAR(255) NULL,
-  ADD COLUMN lat      DECIMAL(10,7) NULL,
-  ADD COLUMN lng      DECIMAL(10,7) NULL;
+-- Safe to run more than once (each step checks first).
+SET @s := (SELECT IF(COUNT(*) = 0, 'ALTER TABLE customers ADD COLUMN address TEXT NULL', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'customers' AND column_name = 'address');
+PREPARE st FROM @s;
+EXECUTE st;
+DEALLOCATE PREPARE st;
+SET @s := (SELECT IF(COUNT(*) = 0, 'ALTER TABLE customers ADD COLUMN landmark VARCHAR(255) NULL', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'customers' AND column_name = 'landmark');
+PREPARE st FROM @s;
+EXECUTE st;
+DEALLOCATE PREPARE st;
+SET @s := (SELECT IF(COUNT(*) = 0, 'ALTER TABLE customers ADD COLUMN lat DECIMAL(10,7) NULL', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'customers' AND column_name = 'lat');
+PREPARE st FROM @s;
+EXECUTE st;
+DEALLOCATE PREPARE st;
+SET @s := (SELECT IF(COUNT(*) = 0, 'ALTER TABLE customers ADD COLUMN lng DECIMAL(10,7) NULL', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'customers' AND column_name = 'lng');
+PREPARE st FROM @s;
+EXECUTE st;
+DEALLOCATE PREPARE st;
 
-ALTER TABLE staff_permissions DROP CHECK ck_perm_name;
+SET @s := (SELECT IF(COUNT(*) > 0, 'ALTER TABLE staff_permissions DROP CHECK ck_perm_name', 'SELECT 1') FROM information_schema.table_constraints WHERE table_schema = DATABASE() AND table_name = 'staff_permissions' AND constraint_name = 'ck_perm_name');
+PREPARE st FROM @s;
+EXECUTE st;
+DEALLOCATE PREPARE st;
 ALTER TABLE staff_permissions
   ADD CONSTRAINT ck_perm_name CHECK (permission IN ('change_status','cancel','returns','delete','customers'));
 
@@ -228,4 +243,4 @@ SELECT c.id AS customer_id, c.name, c.phone,
 FROM customers c LEFT JOIN requests r ON r.customer_id = c.id
 GROUP BY c.id, c.name, c.phone;
 
-INSERT INTO schema_migrations (version) VALUES ('003_customers');
+INSERT IGNORE INTO schema_migrations (version) VALUES ('003_customers');

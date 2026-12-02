@@ -12,6 +12,8 @@ from sqlalchemy import text
 
 from .db import engine
 
+# If a version is recorded but its change is missing (e.g. a script stopped half way), re-apply it.
+VERIFY = {"003_customers": ("customers", "address")}
 MIGRATIONS = Path(__file__).resolve().parent.parent / "sql" / "migrations"
 
 
@@ -24,6 +26,11 @@ def main() -> None:
     with engine.begin() as conn:
         conn.execute(text("CREATE TABLE IF NOT EXISTS schema_migrations (version VARCHAR(100) NOT NULL PRIMARY KEY, "
                           "applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) DEFAULT CHARSET=utf8mb4"))
+        for version, (table, column) in VERIFY.items():
+            has_table = conn.execute(text("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :t"), {"t": table}).scalar()
+            has_col = conn.execute(text("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :t AND column_name = :c"), {"t": table, "c": column}).scalar()
+            if has_table and not has_col:
+                conn.execute(text("DELETE FROM schema_migrations WHERE version = :v"), {"v": version})
         done = {r[0] for r in conn.execute(text("SELECT version FROM schema_migrations"))}
     for f in sorted(MIGRATIONS.glob("*.sql")):
         version = f.stem
