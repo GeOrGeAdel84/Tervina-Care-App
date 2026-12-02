@@ -22,15 +22,26 @@ String formatVisit(DateTime d) {
 /// True when [d] is already in the past (a minute of slack).
 bool isPast(DateTime d, [DateTime? now]) => d.isBefore((now ?? DateTime.now()).subtract(const Duration(minutes: 1)));
 
+/// Earliest allowed visit: one hour from now, rounded up to the next 5 minutes.
+DateTime earliestVisit([DateTime? now]) {
+  final t = (now ?? DateTime.now()).add(const Duration(hours: 1));
+  final up = DateTime(t.year, t.month, t.day, t.hour, t.minute).add(Duration(minutes: (5 - t.minute % 5) % 5));
+  return up;
+}
+
+/// True when [d] is less than an hour away (or already past).
+bool tooSoon(DateTime d, [DateTime? now]) => d.isBefore(earliestVisit(now));
+
 /// Bottom sheet with a calendar and a time wheel. Returns the chosen text, or null if closed.
 /// Dates before today and times already passed today are refused.
 Future<String?> pickVisitTime(BuildContext context, {DateTime? now}) {
   final ar = i18n.isAr;
   final n = now ?? DateTime.now();
-  final today = DateTime(n.year, n.month, n.day);
-  var d = today;
-  var start = n.add(const Duration(hours: 1));
-  var t = DateTime(2000, 1, 1, start.hour, 0);
+  final min = earliestVisit(n);
+  final firstDay = DateTime(min.year, min.month, min.day);
+  var d = firstDay;
+  var t = DateTime(2000, 1, 1, min.hour, min.minute);
+  final minTime = ValueNotifier<DateTime?>(DateTime(2000, 1, 1, min.hour, min.minute));
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -43,20 +54,24 @@ Future<String?> pickVisitTime(BuildContext context, {DateTime? now}) {
             Text(ar ? 'اختر ميعاد الزيارة' : 'Choose the visit time', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             CalendarDatePicker(
               key: const ValueKey('visitCalendar'),
-              initialDate: today,
-              firstDate: today,
-              lastDate: today.add(const Duration(days: 365)),
-              onDateChanged: (v) => d = v,
+              initialDate: firstDay,
+              firstDate: firstDay,
+              lastDate: firstDay.add(const Duration(days: 365)),
+              onDateChanged: (v) {
+                d = v;
+                // The one-hour rule only applies on the first allowed day; later days take any time.
+                minTime.value = v == firstDay ? DateTime(2000, 1, 1, min.hour, min.minute) : null;
+              },
             ),
-            _TimeWheel(initial: t, onChanged: (v) => t = v),
+            _TimeWheel(initial: t, minTime: minTime, onChanged: (v) => t = v),
             const SizedBox(height: 8),
             ElevatedButton(
               key: const ValueKey('visitConfirm'),
               onPressed: () {
                 final chosen = DateTime(d.year, d.month, d.day, t.hour, t.minute);
-                if (isPast(chosen, now)) {
+                if (tooSoon(chosen, now)) {
                   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-                      content: Text(ar ? 'الميعاد ده عدّى. اختر وقت جاي.' : 'That time has passed. Choose a time in the future.')));
+                      content: Text(ar ? 'لازم الميعاد يكون بعد ساعة على الأقل من دلوقتي' : 'The visit must be at least one hour from now')));
                   return;
                 }
                 Navigator.pop(ctx, formatVisit(chosen));
@@ -109,7 +124,8 @@ class VisitTimeField extends StatelessWidget {
 class _TimeWheel extends StatefulWidget {
   final DateTime initial;
   final ValueChanged<DateTime> onChanged;
-  const _TimeWheel({required this.initial, required this.onChanged});
+  final ValueNotifier<DateTime?> minTime;
+  const _TimeWheel({required this.initial, required this.onChanged, required this.minTime});
   @override
   State<_TimeWheel> createState() => _TimeWheelState();
 }
@@ -122,9 +138,37 @@ class _TimeWheelState extends State<_TimeWheel> {
   late final mc = FixedExtentScrollController(initialItem: minute ~/ 5);
   late final pc = FixedExtentScrollController(initialItem: pm ? 1 : 0);
 
+  @override
+  void initState() {
+    super.initState();
+    widget.minTime.addListener(_snap);
+  }
+
+  @override
+  void dispose() {
+    widget.minTime.removeListener(_snap);
+    super.dispose();
+  }
+
+  DateTime get _value => DateTime(2000, 1, 1, (hour12 % 12) + (pm ? 12 : 0), minute);
+
+  /// Moves the wheels to the earliest allowed time when the picked time is too early.
+  void _snap() {
+    final m = widget.minTime.value;
+    if (m == null || !_value.isBefore(m)) return;
+    hour12 = m.hour % 12 == 0 ? 12 : m.hour % 12;
+    minute = m.minute;
+    pm = m.hour >= 12;
+    for (final x in [(hc, hour12 - 1), (mc, minute ~/ 5), (pc, pm ? 1 : 0)]) {
+      if (x.$1.hasClients) x.$1.animateToItem(x.$2, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
+    widget.onChanged(_value);
+  }
+
   void _emit() {
-    final h = (hour12 % 12) + (pm ? 12 : 0);
-    widget.onChanged(DateTime(2000, 1, 1, h, minute));
+    widget.onChanged(_value);
+    final m = widget.minTime.value;
+    if (m != null && _value.isBefore(m)) Future.delayed(const Duration(milliseconds: 200), () { if (mounted) _snap(); });
   }
 
   @override

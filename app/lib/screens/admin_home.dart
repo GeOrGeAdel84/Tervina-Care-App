@@ -8,6 +8,7 @@ import 'admin_customers.dart';
 import 'admin_services.dart';
 import 'admin_users.dart';
 import 'avatar.dart';
+import 'notifications.dart';
 
 /// Home for staff: a big Order management card with live counters, then one tile per feature.
 /// Everything is shown only when the user has the matching permission.
@@ -77,6 +78,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 style: TextStyle(fontSize: 12.5, color: Brand.subtext(context))),
           ]),
         ),
+        const NotificationBell(),
       ]),
       const SizedBox(height: 16),
       if (session.can(Perm.orders))

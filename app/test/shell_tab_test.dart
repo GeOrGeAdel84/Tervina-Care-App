@@ -109,4 +109,33 @@ void main() {
     // default is "now + 1 hour" today; after 23:00 that is tomorrow-less and may be refused, otherwise it fills the field
     expect(c.text.isNotEmpty || find.byKey(const ValueKey('visitConfirm')).evaluate().isNotEmpty, isTrue);
   });
+
+  test('earliest visit is one hour ahead, rounded up to 5 minutes', () {
+    final now = DateTime(2026, 12, 2, 13, 2);
+    expect(earliestVisit(now), DateTime(2026, 12, 2, 14, 5));
+    expect(tooSoon(DateTime(2026, 12, 2, 14, 0), now), isTrue);
+    expect(tooSoon(DateTime(2026, 12, 2, 13, 0), now), isTrue);
+    expect(tooSoon(DateTime(2026, 12, 2, 14, 5), now), isFalse);
+    // late evening: the earliest slot is tomorrow
+    expect(earliestVisit(DateTime(2026, 12, 2, 23, 30)), DateTime(2026, 12, 3, 0, 30));
+  });
+
+  testWidgets('visit time sheet starts at now + 1h and confirms it', (t) async {
+    i18n.setLocale('ar');
+    String? got;
+    await t.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const ValueKey('go'), onPressed: () async => got = await pickVisitTime(ctx, now: DateTime(2026, 12, 2, 13, 2)), child: const Text('x')))),
+    ));
+    await t.tap(find.byKey(const ValueKey('go')));
+    await t.pumpAndSettle();
+    // drag the period wheel to the other value (AM = earlier than the minimum): it must snap back
+    await t.drag(find.byKey(const ValueKey('wheelPeriod')), const Offset(0, 60));
+    await t.pumpAndSettle(const Duration(seconds: 1));
+    await t.tap(find.byKey(const ValueKey('visitConfirm')));
+    await t.pumpAndSettle();
+    expect(got, 'الأربعاء 2 ديسمبر - 2:05 مساءً');
+  });
 }

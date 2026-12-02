@@ -308,3 +308,26 @@ def test_visit_time_confirm_takes_requested_and_admin_can_change(client):
     b = order(preferred_time="Friday")
     r = client.post(f"/api/admin/requests/{b}/status", headers=sa, json={"status": "confirmed", "price": 100, "visit_time": "Friday 9 AM"})
     assert r.json()["visit_time"] == "Friday 9 AM"
+
+
+def test_notifications(client):
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Notif Cust", "phone": "01000000015", "password": "secret5"}).json()["token"]}
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    before = client.get("/api/admin/notifications", headers=sa).json()["unread"]
+    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Notif", "phone": "01000000015", "address": "Maadi", "preferred_time": "Today 5 PM"}).json()["id"]
+    a = client.get("/api/admin/notifications", headers=sa).json()
+    assert a["unread"] == before + 1 and a["items"][0]["request_ref"] == ref and a["items"][0]["kind"] == "new_order"
+    assert client.get("/api/notifications", headers=c).json()["unread"] == 0  # customers do not get staff alerts
+    client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "confirmed", "price": 100})
+    n = client.get("/api/notifications", headers=c).json()
+    assert n["unread"] == 1 and n["items"][0]["kind"] == "confirmed" and n["items"][0]["request_ref"] == ref
+    other = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Other Two", "phone": "01000000016", "password": "secret6"}).json()["token"]}
+    assert client.post(f"/api/notifications/{n['items'][0]['id']}/read", headers=other).status_code == 200
+    assert client.get("/api/notifications", headers=c).json()["unread"] == 1  # someone else cannot mark mine
+    client.post(f"/api/admin/requests/{ref}/visit-time", headers=sa, json={"visit_time": "Tomorrow 9 AM"})
+    assert client.get("/api/notifications", headers=c).json()["unread"] == 2
+    client.post(f"/api/notifications/{n['items'][0]['id']}/read", headers=c)
+    assert client.get("/api/notifications", headers=c).json()["unread"] == 1
+    client.post("/api/notifications/read-all", headers=c)
+    assert client.get("/api/notifications", headers=c).json()["unread"] == 0
+    assert client.get("/api/notifications").status_code == 401

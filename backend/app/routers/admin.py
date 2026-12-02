@@ -12,7 +12,7 @@ from .. import geocode
 from ..config import get_settings
 from ..db import get_db
 from ..deps import current_staff, require_perm
-from ..helpers import (admin_request_out, check_locked, log_event, register_failure, register_success,
+from ..helpers import (admin_request_out, check_locked, log_event, notify_customer, notify_staff, register_failure, register_success,
                        staff_out)
 from ..models import OtpChallenge, ServiceRequest, StaffUser, Quote
 from ..security import (check_totp, create_token, hash_secret, new_challenge_id, now_utc, verify_secret)
@@ -170,6 +170,7 @@ def send_quote(ref: str, body: schemas.QuoteIn, u: StaffUser = Depends(require_p
     r.price = body.price
     r.visit_time = body.visit_time.strip()
     log_event(db, r, "staff", u.id, "quoted", {"price": body.price, "visit_time": body.visit_time})
+    notify_customer(db, r, "quoted", f"وصلك عرض سعر للطلب {r.ref}", f"السعر {body.price:g} جنيه")
     db.commit()
     db.refresh(r)
     return admin_request_out(r)
@@ -205,6 +206,12 @@ def change_status(ref: str, body: schemas.StatusIn, u: StaffUser = Depends(requi
     if body.paid_online is not None:
         r.paid_online = body.paid_online
     log_event(db, r, "staff", u.id, "status", {"from": old, "to": body.status, "price": body.price})
+    if body.status == "confirmed":
+        notify_customer(db, r, "confirmed", f"تم تأكيد ميعاد الزيارة {r.ref}", r.visit_time or "")
+    elif body.status == "on_way":
+        notify_customer(db, r, "on_way", f"الممرض في الطريق {r.ref}", r.visit_time or "")
+    elif body.status == "done":
+        notify_customer(db, r, "done", f"تم إنهاء الطلب {r.ref}", "")
     db.commit()
     db.refresh(r)
     return admin_request_out(r)
@@ -219,6 +226,7 @@ def set_visit_time(ref: str, body: schemas.VisitTimeIn, u: StaffUser = Depends(r
     old = r.visit_time
     r.visit_time = body.visit_time.strip()
     log_event(db, r, "staff", u.id, "visit_time", {"from": old, "to": r.visit_time})
+    notify_customer(db, r, "visit_time", f"تم تعديل ميعاد الزيارة {r.ref}", r.visit_time or "")
     db.commit()
     db.refresh(r)
     return admin_request_out(r)
@@ -237,6 +245,7 @@ def cancel(ref: str, body: schemas.CancelIn, u: StaffUser = Depends(require_perm
         if q.state == "offered":
             q.state = "superseded"
     log_event(db, r, "staff", u.id, "cancelled", {"from": old, "reason": body.reason})
+    notify_customer(db, r, "cancelled", f"تم إلغاء الطلب {r.ref}", body.reason.strip())
     db.commit()
     db.refresh(r)
     return admin_request_out(r)
@@ -257,6 +266,10 @@ def refund(ref: str, body: schemas.RefundIn, u: StaffUser = Depends(require_perm
     r.refund_amount = body.amount
     r.refund_reason = body.reason.strip()
     log_event(db, r, "staff", u.id, "refund_" + body.action, {"amount": body.amount, "reason": body.reason})
+    if body.action == "refund":
+        notify_customer(db, r, "refunded", f"تم رد المبلغ للطلب {r.ref}", f"{body.amount:g} جنيه")
+    else:
+        notify_staff(db, r, "returns", "refund_requested", f"طلب مرتجع {r.ref}", f"{body.amount:g} جنيه", skip_id=u.id)
     db.commit()
     db.refresh(r)
     return admin_request_out(r)

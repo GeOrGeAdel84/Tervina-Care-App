@@ -270,3 +270,18 @@ assert set(PERMISSIONS) == set(Perm.__args__)
 
 
 CustomerDetail.model_rebuild()
+
+
+class NotificationOut(BaseModel):
+    id: int
+    kind: str
+    request_ref: Optional[str] = None
+    title: str
+    body: str = ""
+    created_at: datetime
+    read: bool
+
+
+class NotificationsOut(BaseModel):
+    unread: int
+    items: List[NotificationOut]

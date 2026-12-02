@@ -305,6 +305,13 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
   }
 
   /// Asks the server to turn the pin into an address (stored on the request, so it is looked up once).
+  /// After any action on the order: close this screen and land on Order Management.
+  void _toOrders() {
+    if (!mounted) return;
+    shellTab.value = 1;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
   Future<void> _lookupAddress() async {
     final o = widget.order;
     setState(() { geoLoading = true; geoError = null; });
@@ -430,6 +437,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                     }
                   }
                   setState(() => o.visitTime = v);
+                  _toOrders();
                 },
                 child: Text(ar ? 'حفظ الميعاد' : 'Save time'),
               ),
@@ -585,6 +593,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                       }
                     }
                     setState(() { o.refund = RefundState.requested; o.refundAmount = amt; o.refundReason = reasons[reason]; });
+                    _toOrders();
                   }
                 },
                 icon: const Icon(Icons.undo),
@@ -612,6 +621,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                         }
                       }
                       setState(() => o.refund = RefundState.refunded);
+                      _toOrders();
                     }
                   },
                   child: Text(ar ? 'تأكيد رد المبلغ' : 'Confirm money returned'),
@@ -648,6 +658,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
               }
               if (next.$2 == Stage.confirmed) o.visitTime = vt;
               setState(() => o.stage = next.$2);
+              _toOrders();
             },
             child: Text(next.$1),
           ),
@@ -664,7 +675,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                   return;
                 }
               }
-              if (r != null) setState(() { o.cancelled = true; o.cancelReason = r; });
+              if (r != null) {
+                setState(() { o.cancelled = true; o.cancelReason = r; });
+                _toOrders();
+              }
             },
             icon: const Icon(Icons.cancel_outlined),
             style: OutlinedButton.styleFrom(foregroundColor: Brand.heartRed, minimumSize: const Size.fromHeight(48)),
@@ -685,7 +699,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                   }
                 }
                 mockOrders.remove(o);
-                if (context.mounted) Navigator.pop(context);
+                _toOrders();
               }
             },
             icon: const Icon(Icons.delete_outline),

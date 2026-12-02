@@ -149,7 +149,8 @@ void main() {
     await shot(t, 'visit_field', Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: VisitTimeField(controller: TextEditingController(text: 'الخميس 3 ديسمبر - 6:00 مساءً'), label: 'ميعاد الزيارة المؤكد'))), dark: true, h: 860);
     await t.tap(find.byKey(const ValueKey('visitField')));
     await t.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/visit_sheet.png'));
+    // no golden: the sheet starts at the current time + 1 hour, so its pixels change every hour
+    expect(find.byKey(const ValueKey('visitCalendar')), findsOneWidget);
   });
   testWidgets('admin home', (t) async {
     session.loginStaff(staffUsers.first);

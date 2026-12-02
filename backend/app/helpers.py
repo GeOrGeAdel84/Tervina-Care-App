@@ -5,7 +5,8 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .models import Category, RequestEvent, Service, ServiceRequest, StaffUser
+from sqlalchemy import select
+from .models import Category, Notification, RequestEvent, Service, ServiceRequest, StaffUser
 from . import schemas
 from .security import now_utc
 
@@ -80,3 +81,17 @@ def log_event(db: Session, req: ServiceRequest, actor_type: str, actor_id: Optio
               details: Optional[dict] = None) -> None:
     db.add(RequestEvent(request_id=req.id, actor_type=actor_type, actor_id=actor_id, action=action,
                         details=details))
+
+
+def notify_customer(db: Session, req: ServiceRequest, kind: str, title: str, body: str = "") -> None:
+    db.add(Notification(user_type="customer", user_id=req.customer_id, kind=kind, request_ref=req.ref,
+                        title=title, body=body[:255]))
+
+
+def notify_staff(db: Session, req: ServiceRequest, perm: str, kind: str, title: str, body: str = "",
+                 skip_id: Optional[int] = None) -> None:
+    """One row for every active staff user who holds `perm` (super admins hold everything)."""
+    for u in db.scalars(select(StaffUser).where(StaffUser.active.is_(True))):
+        if u.id != skip_id and u.can(perm):
+            db.add(Notification(user_type="staff", user_id=u.id, kind=kind, request_ref=req.ref,
+                                title=title, body=body[:255]))

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..db import get_db
 from ..deps import current_customer
-from ..helpers import (check_locked, log_event, register_failure, register_success, request_out)
+from ..helpers import (check_locked, log_event, notify_staff, register_failure, register_success, request_out)
 from ..models import Customer, Service, ServiceRequest
 from ..security import create_token, hash_secret, verify_secret
 from ..config import get_settings
@@ -90,6 +90,7 @@ def create_request(body: schemas.RequestIn, c: Customer = Depends(current_custom
     if not c.name.strip():
         c.name = body.patient_name.strip()
     log_event(db, r, "customer", c.id, "created")
+    notify_staff(db, r, "orders", "new_order", f"طلب جديد {r.ref}", f"{svc.name_ar} - {body.patient_name.strip()}")
     db.commit()
     db.refresh(r)
     return request_out(r)
@@ -121,6 +122,8 @@ def respond_to_quote(ref: str, body: schemas.QuoteRespondIn, c: Customer = Depen
     q.state = "accepted" if body.accept else "declined"
     r.status = "confirmed" if body.accept else "declined"
     log_event(db, r, "customer", c.id, "quote_accepted" if body.accept else "quote_declined", {"quote_id": q.id})
+    notify_staff(db, r, "orders", "quote_accepted" if body.accept else "quote_declined",
+                 f"العميل وافق على العرض {r.ref}" if body.accept else f"العميل رفض العرض {r.ref}", r.patient_name)
     db.commit()
     db.refresh(r)
     return request_out(r)

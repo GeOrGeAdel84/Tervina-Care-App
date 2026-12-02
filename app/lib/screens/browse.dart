@@ -5,6 +5,7 @@ import '../data/repository.dart';
 import '../i18n.dart';
 import 'account.dart';
 import 'avatar.dart';
+import 'notifications.dart';
 import '../session.dart';
 
 /// One scrim for every photo surface, so white text always has the same contrast.
@@ -68,6 +69,7 @@ class BrandHeader extends StatelessWidget {
               style: TextStyle(fontSize: 11, color: Brand.subtext(context))),
         ]),
       ),
+      const NotificationBell(),
       ListenableBuilder(
         listenable: session,
         builder: (context, _) => session.role != Role.patient
