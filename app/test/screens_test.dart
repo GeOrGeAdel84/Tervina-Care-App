@@ -147,7 +147,7 @@ void main() {
   testWidgets('admin home', (t) async {
     session.loginStaff(staffUsers.first);
     shellTab.value = 0;
-    await shot(t, 'admin_home', MainShell(repo: repo));
+    await shot(t, 'admin_home', MainShell(repo: repo), dark: true, h: 900);
     session.logout();
   });
   testWidgets('home light', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_light', MainShell(repo: repo)); });
