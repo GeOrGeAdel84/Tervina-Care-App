@@ -35,4 +35,17 @@ The app is built in one of two modes, chosen when building:
 - Demo mode (default): sample data, no server needed.
 - Real mode: `--dart-define=API_MODE=real --dart-define=API_BASE_URL=<your server address>`
 
+Push notifications (Android, Firebase Cloud Messaging) are off unless the build passes all five values:
+
+```
+--dart-define=PUSH_ENABLED=true
+--dart-define=FIREBASE_API_KEY=<apiKey>
+--dart-define=FIREBASE_APP_ID=<app id, starts with 1:>
+--dart-define=FIREBASE_SENDER_ID=<project number>
+--dart-define=FIREBASE_PROJECT_ID=<project id>
+```
+
+`google-services.json` is not needed: the Firebase values are passed at build time.
+On the server, push stays silent until `FCM_SERVICE_ACCOUNT_FILE` and `FCM_PROJECT_ID` are set in `.env`.
+
 Deployment and server setup are not documented in this repository.
