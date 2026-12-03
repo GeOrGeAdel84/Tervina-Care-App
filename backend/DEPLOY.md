@@ -91,7 +91,7 @@ server {
 8. جرّب التطبيق الفعلي من موبايل على بيانات الموبايل (مش واي فاي الشركة).
 
 ## تركيب MySQL مباشرة على Alma (بدون Docker) ببورت مخصص
-استبدل `PORT` برقم البورت اللي هتختاره (من 1024 لـ65535 بس. الرقم 89007 مش صالح). مثال: 33907.
+البورت المختار: **8907** (بدل 3306 الافتراضي).
 
 1. التركيب (Alma 9: `mysql8.0` من ريبو النظام، أو MySQL Community من ريبو mysql.com):
    ```
@@ -104,21 +104,21 @@ server {
 2. البورت والربط: في `/etc/my.cnf.d/tervina.cnf`:
    ```
    [mysqld]
-   port=PORT
+   port=8907
    bind-address=127.0.0.1
    character-set-server=utf8mb4
    collation-server=utf8mb4_unicode_ci
    ```
    - لو الـAPI مش في Docker (systemd على نفس الجهاز): `127.0.0.1` كفاية وده الأأمن.
-   - لو الـAPI في Docker: خلي `bind-address=172.17.0.1` (عنوان جسر Docker) بدل 127.0.0.1، وفي `.env` حط `DB_HOST=host.docker.internal` و`DB_PORT=PORT`، وشغّل الـAPI بس: `docker compose up -d --build api --no-deps`.
+   - لو الـAPI في Docker: خلي `bind-address=172.17.0.1` (عنوان جسر Docker) بدل 127.0.0.1، وفي `.env` حط `DOCKER_DB_HOST=host.docker.internal` و`DOCKER_DB_PORT=8907` (دول اللي compose بيستخدمهم للـAPI وبيغلبوا `DB_HOST/DB_PORT`)، وشغّل الـAPI بس: `docker compose up -d --build api --no-deps`. ما تشغّلش خدمة `db` بتاعة compose (دي MySQL تاني في Docker).
    - **ما تحطش 0.0.0.0** ولا تفتح البورت في الفايروول للخارج.
 3. SELinux (لازم وإلا MySQL ما يشتغلش على بورت غير 3306):
    ```
    sudo dnf install -y policycoreutils-python-utils
-   sudo semanage port -a -t mysqld_port_t -p tcp PORT
+   sudo semanage port -a -t mysqld_port_t -p tcp 8907
    ```
-4. firewalld: **ما تفتحش البورت للإنترنت.** لو الـAPI في Docker وحصل رفض اتصال، اسمح لمنطقة docker بس: `sudo firewall-cmd --permanent --zone=docker --add-port=PORT/tcp && sudo firewall-cmd --reload`.
-5. إعادة التشغيل: `sudo systemctl restart mysqld` وتأكد: `sudo ss -ltnp | grep PORT` لازم يظهر 127.0.0.1 (أو 172.17.0.1) مش 0.0.0.0.
+4. firewalld: **ما تفتحش البورت للإنترنت.** لو الـAPI في Docker وحصل رفض اتصال، اسمح لمنطقة docker بس: `sudo firewall-cmd --permanent --zone=docker --add-port=8907/tcp && sudo firewall-cmd --reload`.
+5. إعادة التشغيل: `sudo systemctl restart mysqld` وتأكد: `sudo ss -ltnp | grep 8907` لازم يظهر 127.0.0.1 (أو 172.17.0.1) مش 0.0.0.0.
 6. قاعدة البيانات ومستخدم التطبيق (مش root):
    ```
    sudo mysql -e "CREATE DATABASE tervina CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -126,10 +126,10 @@ server {
    GRANT ALL ON tervina.* TO 'tervina_app'@'127.0.0.1'; FLUSH PRIVILEGES;"
    ```
    (لو Docker: المستخدم بـ`'tervina_app'@'172.17.%'`.) الباسورد يتكتب على السيرفر نفسه ويتحط في `.env`، مش في شات.
-7. `.env`: `DB_HOST=127.0.0.1` `DB_PORT=PORT` `DB_NAME=tervina` `DB_USER=tervina_app` `DB_PASSWORD=...`
-8. الجداول: `python -m app.migrate` ثم `python -m app.seed` (أو `mysql -P PORT -u tervina_app -p tervina < sql/schema.sql` ثم migrate). التفاصيل بدون Docker في القسم اللي بعده.
-9. الباك أب (mysqldump) لازم يستخدم `-P PORT -h 127.0.0.1`.
-10. اختبار الأمان من جهاز بره الشركة: `nmap -p PORT prod.esmartsoft.net` لازم يطلع closed/filtered.
+7. `.env`: `DB_HOST=127.0.0.1` `DB_8907=8907` `DB_NAME=tervina` `DB_USER=tervina_app` `DB_PASSWORD=...`
+8. الجداول: `python -m app.migrate` ثم `python -m app.seed` (أو `mysql -P 8907 -u tervina_app -p tervina < sql/schema.sql` ثم migrate). التفاصيل بدون Docker في القسم اللي بعده.
+9. الباك أب (mysqldump) لازم يستخدم `-P 8907 -h 127.0.0.1`.
+10. اختبار الأمان من جهاز بره الشركة: `nmap -p 8907 prod.esmartsoft.net` لازم يطلع closed/filtered.
 
 ## تشغيل بدون Docker (بديل)
 MySQL 8 (الخطوات فوق)، Python 3.12 وvenv، وخدمة systemd تشغّل `uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2` بمستخدم غير root. باقي الخطوات (nginx، certbot، SELinux، الباك أب، الفحوصات) زي ما هي. Docker أسهل في التحديث والرجوع.
