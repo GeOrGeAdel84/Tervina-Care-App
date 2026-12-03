@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # Auth
     jwt_secret: str = ""
     customer_token_hours: int = 24 * 30
-    staff_token_hours: int = 12
+    staff_token_hours: int = 48  # admin session length; the app keeps the sign-in on the device until then
     otp_mode: str = "dev"  # dev (fixed code, for testing) | totp (authenticator app)
     dev_otp: str = "123456"
     otp_ttl_minutes: int = 5

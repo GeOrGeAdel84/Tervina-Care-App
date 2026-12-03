@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'config/api_config.dart';
 import 'data/repository.dart';
+import 'data/saved_session.dart';
 import 'i18n.dart';
 import 'session.dart';
 import 'screens/browse.dart';
@@ -14,8 +15,10 @@ import 'data/staff.dart';
 import 'preview.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   appRepo = useRealApi ? ApiCareRepository(apiBaseUrl) : MockCareRepository();
+  await restoreStaffSession(); // real mode: back in without retyping if the saved 48 h session is still valid
   runApp(TervenaApp(repo: appRepo));
 }
 

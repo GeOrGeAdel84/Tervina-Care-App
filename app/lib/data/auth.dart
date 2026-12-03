@@ -2,6 +2,7 @@ import 'staff.dart';
 import '../session.dart';
 import 'api_client.dart';
 import 'admin_sync.dart';
+import 'saved_session.dart';
 
 class StaffChallenge {
   final String id;
@@ -35,6 +36,7 @@ class ApiAuth {
   Future<void> verifyStaffOtp(StaffChallenge ch, String code) async {
     final r = await api.post('/api/admin/verify-otp', {'challenge_id': ch.id, 'code': code});
     api.token = r['token'] as String;
+    await saveStaffSession(api.token!);
     final u = staffFromJson(r['staff'] as Map);
     session.loginStaff(u);
     await loadAdminOrders();
