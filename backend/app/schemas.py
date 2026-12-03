@@ -22,7 +22,8 @@ class _Phone(BaseModel):
 class RegisterIn(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     phone: str
-    password: str = Field(min_length=6, max_length=128)
+    # Customer passwords: anything goes, 4 characters is enough (digits only is fine).
+    password: str = Field(min_length=4, max_length=128)
 
     @field_validator("phone")
     @classmethod
@@ -45,6 +46,7 @@ class CustomerOut(BaseModel):
     id: int
     name: str
     phone: str
+    must_change_password: bool = False
     address: Optional[str] = None
     landmark: Optional[str] = None
     lat: Optional[float] = None
@@ -101,6 +103,7 @@ class StaffOut(BaseModel):
     female: bool
     active: bool
     permissions: List[str]
+    must_change_password: bool = False
 
 
 class StaffTokenOut(BaseModel):
@@ -314,3 +317,43 @@ class AddressOut(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     is_default: bool
+
+
+# ---- forgotten passwords (no SMS / WhatsApp / email: the request shows on the dashboard) ----
+class ForgotPasswordIn(BaseModel):
+    phone: str
+
+    @field_validator("phone")
+    @classmethod
+    def _p(cls, v):
+        return _Phone._norm(v)
+
+
+class CustomerPasswordIn(BaseModel):
+    current_password: Optional[str] = None  # not asked for when the password was set by an admin
+    new_password: str = Field(min_length=4, max_length=128)  # 4 is enough, no complexity rule
+
+
+class TempPasswordOut(BaseModel):
+    user_type: str
+    user_id: int
+    name: str
+    phone: str = ""
+    username: str = ""
+    temp_password: str  # shown once, on the admin's screen only
+
+
+class PasswordRequestOut(BaseModel):
+    id: int
+    user_type: str
+    user_id: int
+    name: str
+    phone: str = ""
+    username: str = ""
+    created_at: datetime
+
+
+# ---- push notifications (Android) ----
+class PushTokenIn(BaseModel):
+    token: str = Field(min_length=10, max_length=255)
+    platform: str = "android"

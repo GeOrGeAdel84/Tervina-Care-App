@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # Auth
     jwt_secret: str = ""
     customer_token_hours: int = 24 * 30
-    staff_token_hours: int = 48  # admin session length; the app keeps the sign-in on the device until then
+    staff_token_hours: int = 720  # 30 days: the admin signs in once per device and stays signed in until they log out
     otp_mode: str = "dev"  # dev (fixed code, for testing) | totp (authenticator app)
     dev_otp: str = "123456"
     otp_ttl_minutes: int = 5
@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     max_files_per_request: int = 5
 
     cors_origins: str = "*"  # comma separated list, or *
+
+    # Android push (Firebase Cloud Messaging). Leave both empty to keep push off.
+    # Put the service account JSON file on the server (outside the repo) and point this at it.
+    fcm_service_account_file: str = ""
+    fcm_project_id: str = ""
 
     @field_validator("app_env", "otp_mode")
     @classmethod

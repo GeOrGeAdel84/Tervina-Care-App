@@ -11,6 +11,7 @@ import '../data/staff.dart';
 import 'avatar.dart';
 import 'flow.dart';
 import 'addresses.dart';
+import 'password_reset.dart';
 
 /// Order entry point: guests register (mock) first, members go straight to the form.
 void startOrder(BuildContext context, String serviceName, {String serviceId = ''}) {
@@ -159,6 +160,12 @@ class MoreScreen extends StatelessWidget {
         ]),
         if (session.role == Role.patient)
           group([row(Icons.location_on_rounded, ar ? 'عناويني' : 'My addresses', key: const ValueKey('myAddressesRow'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyAddressesScreen())))]),
+        if (session.isAdmin && (session.can(Perm.customers) || session.can(Perm.users)))
+          group([
+            row(Icons.key_rounded, ar ? 'طلبات كلمة المرور' : 'Password requests',
+                key: const ValueKey('passwordRequestsRow'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PasswordRequestsScreen())))
+          ]),
         group([
           row(Icons.star_rounded, ar ? 'تقييم التطبيق' : 'Rate the app', onTap: () => _toast(context, ar ? 'هيفتح صفحة التقييم في المتجر' : 'Opens the store rating page')),
           row(Icons.share, ar ? 'مشاركة التطبيق' : 'Share the app', onTap: () => _toast(context, ar ? 'هيفتح قائمة المشاركة' : 'Opens the share sheet')),
@@ -333,15 +340,28 @@ class _SignInScreenState extends State<SignInScreen> {
               onDone: () {
                 shellTab.value = 0;
                 Navigator.popUntil(context, (r) => r.isFirst);
+                if (session.mustChangePassword) {
+                  Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+                    builder: (_) => SetPasswordScreen(staff: true, currentPassword: pass.text),
+                    fullscreenDialog: true,
+                  ));
+                }
               },
             ),
           ),
         );
       } else {
-        await apiAuth.loginCustomer(phone: id.text.trim(), password: pass.text);
+        final mustChange = await apiAuth.loginCustomer(phone: id.text.trim(), password: pass.text);
         if (!mounted) return;
+        session.mustChangePassword = mustChange;
         shellTab.value = 0;
         Navigator.popUntil(context, (r) => r.isFirst);
+        if (mustChange) {
+          Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+            builder: (_) => SetPasswordScreen(staff: false, currentPassword: pass.text),
+            fullscreenDialog: true,
+          ));
+        }
       }
     } on ApiException catch (e) {
       if (mounted) _toast(context, e.message);
@@ -425,6 +445,14 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Text(ar ? 'دخول' : 'Sign in'),
           ),
           const SizedBox(height: 8),
+          if (!isStaff)
+            Center(
+              child: TextButton(
+                key: const ValueKey('forgotPasswordButton'),
+                onPressed: () => showForgotPasswordSheet(context),
+                child: Text(ar ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
+              ),
+            ),
           Center(
             child: TextButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterToOrderScreen())),
@@ -572,7 +600,7 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
             decoration: InputDecoration(
               labelText: ar ? 'كلمة المرور' : 'Password',
               helperText: useRealApi
-                  ? (ar ? '٦ حروف أو أرقام على الأقل' : 'At least 6 characters')
+                  ? (ar ? '٤ حروف أو أرقام كفاية' : 'At least 4 characters')
                   : (ar ? 'أي كلمة مرور، ممكن تكون رقم موبايلك' : 'Any password, it can be your mobile number'),
               prefixIcon: const Icon(Icons.lock),
               suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => hide = !hide)),

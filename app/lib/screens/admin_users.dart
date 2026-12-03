@@ -4,6 +4,9 @@ import '../config/brand.dart';
 import '../config/api_config.dart';
 import '../data/admin_sync.dart';
 import '../data/staff.dart';
+import '../data/password_reset.dart';
+import 'password_reset.dart';
+import 'otp_setup.dart';
 import '../i18n.dart';
 import '../session.dart';
 
@@ -182,15 +185,22 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
                     return;
                   }
                   if (useRealApi) {
+                    String? otpUri;
                     try {
-                      await apiSaveStaff(widget.user,
+                      otpUri = await apiSaveStaff(widget.user,
                           username: uname, name: name.text.trim(), password: pass.text, female: female, active: active, perms: perms);
                     } catch (e) {
                       if (context.mounted) showApiError(context, e);
                       return;
                     }
                     session.refresh();
-                    if (context.mounted) Navigator.pop(context);
+                    if (context.mounted) {
+                      final nav = Navigator.of(context);
+                      nav.pop(context);
+                      if (otpUri != null && otpUri.isNotEmpty) {
+                        nav.push(MaterialPageRoute(builder: (_) => OtpSetupScreen(uri: otpUri!, username: uname)));
+                      }
+                    }
                     return;
                   }
                   final u = widget.user ?? StaffUser(name: '', username: '');
@@ -208,6 +218,42 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
                 },
           child: Text(ar ? 'حفظ' : 'Save'),
         ),
+        if (!isNew && useRealApi && session.can(Perm.users) && widget.user!.id != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('resetOtpButton'),
+            onPressed: () async {
+              try {
+                final uri = await apiResetStaffOtp(widget.user!.id!);
+                if (!context.mounted) return;
+                if (uri.isEmpty) {
+                  showApiError(context, 'OTP reset returned nothing');
+                  return;
+                }
+                Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => OtpSetupScreen(uri: uri, username: widget.user!.username)));
+              } catch (e) {
+                if (context.mounted) showApiError(context, e);
+              }
+            },
+            icon: const Icon(Icons.qr_code_2, size: 18),
+            label: Text(ar ? 'إعادة تعيين OTP (QR)' : 'Reset OTP (QR)'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('tempPasswordButton'),
+            onPressed: () async {
+              try {
+                final pw = await apiPasswordReset.tempForStaff(widget.user!.id!);
+                if (context.mounted) await showTempPasswordDialog(context, pw, widget.user!.name);
+              } catch (e) {
+                if (context.mounted) showApiError(context, e);
+              }
+            },
+            icon: const Icon(Icons.key, size: 18),
+            label: Text(ar ? 'كلمة مرور مؤقتة' : 'Temporary password'),
+          ),
+        ],
         if (!isNew && !isSelf) ...[
           const SizedBox(height: 8),
           TextButton.icon(

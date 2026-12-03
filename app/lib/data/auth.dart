@@ -16,9 +16,12 @@ class ApiAuth {
     _customer(r);
   }
 
-  Future<void> loginCustomer({required String phone, required String password}) async {
+  /// Returns true when the customer must set a new password before using the app
+  /// (an admin gave them a temporary one).
+  Future<bool> loginCustomer({required String phone, required String password}) async {
     final r = await api.post('/api/auth/login', {'phone': phone, 'password': password});
     _customer(r);
+    return (r['customer'] as Map)['must_change_password'] == true;
   }
 
   void _customer(dynamic r) {

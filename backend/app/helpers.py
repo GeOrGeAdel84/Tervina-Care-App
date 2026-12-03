@@ -6,17 +6,22 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from sqlalchemy import select
+from . import push
 from .models import Category, Notification, RequestEvent, Service, ServiceRequest, StaffUser
 from . import schemas
 from .security import now_utc
 
 
 def check_locked(user) -> None:
+    if isinstance(user, StaffUser):
+        return  # staff and admins are never locked out: they would be stuck with no way back in
     if user.locked_until and user.locked_until > now_utc():
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many failed attempts. Try again later.")
 
 
 def register_failure(db: Session, user) -> None:
+    if isinstance(user, StaffUser):
+        return  # no lockout for staff; the per-IP rate limit and the OTP still apply
     s = get_settings()
     user.failed_logins = (user.failed_logins or 0) + 1
     if user.failed_logins >= s.max_failed_logins:
@@ -44,7 +49,8 @@ def service_out(s: Service) -> schemas.ServiceOut:
 
 def staff_out(u: StaffUser) -> schemas.StaffOut:
     return schemas.StaffOut(id=u.id, username=u.username, name=u.name, is_super=u.is_super, female=u.female,
-                            active=u.active, permissions=u.perm_names)
+                            active=u.active, permissions=u.perm_names,
+                            must_change_password=bool(u.must_change_password))
 
 
 def _f(v) -> Optional[float]:
@@ -86,12 +92,18 @@ def log_event(db: Session, req: ServiceRequest, actor_type: str, actor_id: Optio
 def notify_customer(db: Session, req: ServiceRequest, kind: str, title: str, body: str = "") -> None:
     db.add(Notification(user_type="customer", user_id=req.customer_id, kind=kind, request_ref=req.ref,
                         title=title, body=body[:255]))
+    # Same message to the phone (no-op unless Firebase is set up on the server).
+    push.notify_users(db, "customer", [req.customer_id], title, body, {"kind": kind, "ref": req.ref or ""})
 
 
 def notify_staff(db: Session, req: ServiceRequest, perm: str, kind: str, title: str, body: str = "",
                  skip_id: Optional[int] = None) -> None:
     """One row for every active staff user who holds `perm` (super admins hold everything)."""
+    ids = []
     for u in db.scalars(select(StaffUser).where(StaffUser.active.is_(True))):
         if u.id != skip_id and u.can(perm):
             db.add(Notification(user_type="staff", user_id=u.id, kind=kind, request_ref=req.ref,
                                 title=title, body=body[:255]))
+            ids.append(u.id)
+    if ids:
+        push.notify_users(db, "staff", ids, title, body, {"kind": kind, "ref": req.ref or ""})

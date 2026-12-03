@@ -4,6 +4,7 @@ import 'data/admin_sync.dart';
 import 'data/api_client.dart';
 import 'data/saved_session.dart';
 import 'data/staff.dart';
+import 'data/push.dart';
 
 enum Role { guest, patient, admin }
 
@@ -14,6 +15,8 @@ class Session extends ChangeNotifier {
   String name = '';
   String phone = '';
   StaffUser? staff;
+  /// True when the password was set by an admin and must be replaced before using the app.
+  bool mustChangePassword = false;
   bool get staffFemale => staff?.female ?? false;
   bool get isSuper => staff?.isSuper ?? false;
   bool can(Perm p) => staff?.can(p) ?? false;
@@ -26,6 +29,7 @@ class Session extends ChangeNotifier {
     if (phoneNumber != null && phoneNumber.isNotEmpty) phone = phoneNumber;
     if (fullName != null && fullName.isNotEmpty) name = fullName;
     if (name.isEmpty) name = 'محمد أحمد';
+    registerPushToken(); // Android push: the phone starts receiving this account's notifications
     notifyListeners();
   }
 
@@ -34,6 +38,8 @@ class Session extends ChangeNotifier {
     staff = u;
     name = u.name;
     phone = '';
+    mustChangePassword = u.mustChangePassword;
+    registerPushToken();
     notifyListeners();
   }
 
@@ -41,12 +47,14 @@ class Session extends ChangeNotifier {
 
   void logout() {
     if (useRealApi) {
+      unregisterPushToken();
       api.token = null;
       clearSavedSession();
       clearAdminData();
     }
     role = Role.guest;
     staff = null;
+    mustChangePassword = false;
     name = '';
     phone = '';
     notifyListeners();

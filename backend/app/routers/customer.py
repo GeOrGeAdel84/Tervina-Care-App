@@ -1,4 +1,5 @@
 """Customer side: sign up / sign in with phone + password (no OTP), place and follow requests."""
+from datetime import timedelta
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -10,9 +11,9 @@ from .. import schemas
 from ..db import get_db
 from ..deps import current_customer
 from ..helpers import (check_locked, log_event, notify_staff, register_failure, register_success, request_out)
-from ..models import Customer, CustomerAddress, Service, ServiceRequest
+from ..models import Customer, CustomerAddress, PasswordReset, Service, ServiceRequest
 from .addresses import add_address, find_address
-from ..security import create_token, hash_secret, verify_secret
+from ..security import create_token, hash_secret, now_utc, verify_secret
 from ..config import get_settings
 
 router = APIRouter(prefix="/api", tags=["customer"])
@@ -51,6 +52,40 @@ def login(body: schemas.LoginIn, db: Session = Depends(get_db)):
     register_success(db, c)
     token = create_token(c.id, "customer", get_settings().customer_token_hours)
     return schemas.TokenOut(token=token, customer=schemas.CustomerOut.model_validate(c))
+
+
+@router.post("/auth/forgot-password", status_code=202)
+def forgot_password(body: schemas.ForgotPasswordIn, db: Session = Depends(get_db)):
+    """A customer asks for help with a forgotten password.
+
+    Nothing is sent by SMS, WhatsApp or email: the request shows on the admin dashboard, an admin
+    issues a temporary password, and the customer is told by phone. The answer is the same whether
+    the number exists or not, so this cannot be used to find out who is registered.
+    """
+    c = db.scalar(select(Customer).where(Customer.phone == body.phone))
+    if c is not None and c.active:
+        since = now_utc() - timedelta(hours=1)
+        already = db.scalar(select(PasswordReset).where(PasswordReset.user_type == "customer",
+                           PasswordReset.user_id == c.id, PasswordReset.status == "open",
+                           PasswordReset.created_at >= since))
+        if already is None:
+            db.add(PasswordReset(user_type="customer", user_id=c.id, phone=c.phone))
+            db.commit()
+    return {"ok": True}
+
+
+@router.post("/auth/password", status_code=204)
+def change_password(body: schemas.CustomerPasswordIn, c: Customer = Depends(current_customer),
+                    db: Session = Depends(get_db)):
+    """Set a new password. A temporary password from an admin needs no current password (the
+    session proves it was just used); a normal change does."""
+    if not c.must_change_password and not verify_secret(body.current_password or "", c.password_hash):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Current password is wrong")
+    c.password_hash = hash_secret(body.new_password)
+    c.must_change_password = False
+    c.failed_logins = 0
+    c.locked_until = None
+    db.commit()
 
 
 @router.get("/me", response_model=schemas.CustomerOut)

@@ -70,6 +70,7 @@ StaffUser staffFromJson(Map j) {
     female: j['female'] == true,
     isSuper: j['is_super'] == true,
     active: j['active'] != false,
+    mustChangePassword: j['must_change_password'] == true,
     perms: perms,
   );
 }
@@ -155,10 +156,13 @@ Future<void> apiRefund(AdminOrder o, {required bool done, required double amount
 
 Future<void> apiDeleteOrder(AdminOrder o) => api.delete('/api/admin/requests/${o.id}');
 
-Future<void> apiSaveStaff(StaffUser? existing, {required String username, required String name, required String password, required bool female, required bool active, required Set<Perm> perms}) async {
+/// Returns the authenticator setup link when a new staff user was created, else null.
+Future<String?> apiSaveStaff(StaffUser? existing, {required String username, required String name, required String password, required bool female, required bool active, required Set<Perm> perms}) async {
   final keys = perms.map(permKey).toList();
+  String? otpUri;
   if (existing == null || existing.id == null) {
-    await api.post('/api/admin/staff', {'username': username, 'name': name, 'password': password, 'female': female, 'permissions': keys});
+    final r = await api.post('/api/admin/staff', {'username': username, 'name': name, 'password': password, 'female': female, 'permissions': keys});
+    otpUri = (r is Map ? r['otp_provisioning_uri'] : null) as String?;
   } else {
     await api.patch('/api/admin/staff/${existing.id}', {
       'name': name,
@@ -169,6 +173,13 @@ Future<void> apiSaveStaff(StaffUser? existing, {required String username, requir
     });
   }
   await loadStaffUsers();
+  return otpUri;
+}
+
+/// New authenticator secret for a staff user; returns the setup link to show as a QR code.
+Future<String> apiResetStaffOtp(int staffId) async {
+  final r = await api.post('/api/admin/staff/$staffId/otp/reset');
+  return ((r as Map)['otp_provisioning_uri'] ?? '') as String;
 }
 
 Future<void> apiDeleteStaff(StaffUser u) async {

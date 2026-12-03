@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'config/api_config.dart';
 import 'data/repository.dart';
 import 'data/saved_session.dart';
+import 'data/push.dart';
 import 'i18n.dart';
 import 'session.dart';
 import 'screens/browse.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   appRepo = useRealApi ? ApiCareRepository(apiBaseUrl) : MockCareRepository();
   await restoreStaffSession(); // real mode: back in without retyping if the saved 48 h session is still valid
+  await initPush(); // Android system notifications; no-op unless the Firebase values are passed at build time
   runApp(TervenaApp(repo: appRepo));
 }
 

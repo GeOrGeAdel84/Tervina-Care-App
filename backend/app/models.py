@@ -20,6 +20,8 @@ class Customer(Base):
     name: Mapped[str] = mapped_column(String(160), default="")
     password_hash: Mapped[str] = mapped_column(String(255))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # True after an admin issued a temporary password: the user must pick a new one first.
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
@@ -40,6 +42,8 @@ class StaffUser(Base):
     is_super: Mapped[bool] = mapped_column(Boolean, default=False)
     female: Mapped[bool] = mapped_column(Boolean, default=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # True after an admin issued a temporary password: the user must pick a new one first.
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     otp_secret: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
@@ -216,3 +220,29 @@ class CustomerAddress(Base):
     lng: Mapped[Optional[float]] = mapped_column(Numeric(10, 7), nullable=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class PasswordReset(Base):
+    """A forgotten-password request. No message is sent anywhere: it shows on the dashboard,
+    an admin issues a temporary password, and the user must change it on the next sign-in."""
+    __tablename__ = "password_resets"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_type: Mapped[str] = mapped_column(String(10))  # customer | staff
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    phone: Mapped[str] = mapped_column(String(20), default="")
+    status: Mapped[str] = mapped_column(String(10), default="open")  # open | done
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    handled_by: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    handled_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class DeviceToken(Base):
+    """One row per phone that agreed to receive push notifications."""
+    __tablename__ = "device_tokens"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_type: Mapped[str] = mapped_column(String(10))  # customer | staff
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    token: Mapped[str] = mapped_column(String(255), unique=True)
+    platform: Mapped[str] = mapped_column(String(20), default="android")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    last_seen: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

@@ -87,6 +87,9 @@ def change_password(body: schemas.PasswordChangeIn, u: StaffUser = Depends(curre
     if not verify_secret(body.current_password, u.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Current password is wrong")
     u.password_hash = hash_secret(body.new_password)
+    u.must_change_password = False
+    u.failed_logins = 0
+    u.locked_until = None
     db.commit()
 
 

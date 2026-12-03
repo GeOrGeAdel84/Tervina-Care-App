@@ -17,6 +17,7 @@ class StaffUser {
   int? id; // backend id (null for the offline demo users)
   String name, username, password;
   bool female, isSuper, active;
+  bool mustChangePassword;
   Set<Perm> perms;
   StaffUser({
     this.id,
@@ -26,6 +27,7 @@ class StaffUser {
     this.female = false,
     this.isSuper = false,
     this.active = true,
+    this.mustChangePassword = false,
     Set<Perm>? perms,
   }) : perms = perms ?? {};
 

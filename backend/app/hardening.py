@@ -13,7 +13,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .config import get_settings
 
-_AUTH_PATHS = {"/api/auth/login", "/api/auth/register", "/api/admin/login", "/api/admin/verify-otp"}
+_AUTH_PATHS = {"/api/auth/login", "/api/auth/register", "/api/auth/forgot-password",
+               "/api/admin/login", "/api/admin/verify-otp"}
 _NO_CSP_PREFIXES = ("/docs", "/openapi.json", "/api/files/dl")  # docs page needs scripts; PDF viewer needs its own
 
 

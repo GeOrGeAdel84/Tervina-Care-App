@@ -1,6 +1,6 @@
 from typing import Callable
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,15 @@ from .security import decode_token
 
 _bearer = HTTPBearer(auto_error=False)
 
+# While a temporary password is in place only these stay open, so the user has to set a real one.
+_PASSWORD_CHANGE_PATHS = {"/api/auth/password", "/api/admin/me/password", "/api/me", "/api/admin/me"}
+
+
+def _force_password_change(user, request: Request) -> None:
+    if getattr(user, "must_change_password", False) and request.url.path not in _PASSWORD_CHANGE_PATHS:
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            "Password change required / لازم تغيّر كلمة المرور الأول")
+
 
 def _token(creds: HTTPAuthorizationCredentials | None) -> str:
     if creds is None or not creds.credentials:
@@ -18,22 +27,24 @@ def _token(creds: HTTPAuthorizationCredentials | None) -> str:
 
 
 def current_customer(
-    creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
+    request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
 ) -> Customer:
     uid = decode_token(_token(creds), "customer")
     user = db.get(Customer, uid) if uid else None
     if user is None or not user.active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired session")
+    _force_password_change(user, request)
     return user
 
 
 def current_staff(
-    creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
+    request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
 ) -> StaffUser:
     uid = decode_token(_token(creds), "staff")
     user = db.get(StaffUser, uid) if uid else None
     if user is None or not user.active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired session")
+    _force_password_change(user, request)
     return user
 
 

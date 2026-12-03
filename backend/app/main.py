@@ -11,7 +11,8 @@ settings = get_settings()
 settings.check()
 
 from .db import Base, engine  # noqa: E402  (after settings check on purpose)
-from .routers import admin, admin_customers, addresses, admin_services, customer, files, notifications, public, staff  # noqa: E402
+from .routers import (admin, admin_customers, addresses, admin_services, customer, files, notifications,
+                       password_resets, public, push as push_router, staff)  # noqa: E402
 
 
 @asynccontextmanager
@@ -54,3 +55,5 @@ app.include_router(files.router)
 app.include_router(notifications.router)
 app.include_router(addresses.router)
 app.include_router(admin_services.router)
+app.include_router(password_resets.router)
+app.include_router(push_router.router)
