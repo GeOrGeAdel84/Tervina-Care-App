@@ -1,64 +1,38 @@
-# Tervena Home Care — تيرفينا للرعاية الطبية
+# Tervena Home Care
 
-تطبيق خدمات صحية وتمريض منزلي (الزيتون، القاهرة). Flutter + FastAPI.
+Home healthcare and private nursing app. A Flutter mobile app for customers and staff, and a FastAPI backend with a MySQL database.
 
-Home healthcare and private nursing app (El-Zeitoun, Cairo). Flutter patient app + FastAPI backend.
+تطبيق خدمات صحية وتمريض منزلي: تطبيق موبايل للعملاء والموظفين، وسيرفر يدير الطلبات.
 
-## Structure
+## What the program does
 
-```
-app/          Flutter patient app (Arabic first, RTL, English toggle, dark mode)
-api/          Old phase-0 FastAPI skeleton (superseded by backend/)
-backend/      Phase 2 backend: FastAPI + MySQL 8, see backend/README.md
-screenshots/  Rendered screenshots of every screen (light + dark home)
-```
+**Customers** can browse the service catalog (nursing, lab tests at home, physiotherapy and more), see prices, register with phone and password, save delivery addresses with a map pin, send a request with photos or a prescription, follow its status, accept or decline a quote, and receive notifications.
 
-## Branding — كل الهوية في ملف واحد
+**Staff** sign in with username, password and a one-time code. They see incoming requests, send a quote or confirm with a price, move a request through its stages (new, quoted, confirmed, on the way, done), cancel or refund, and view customers and their order history. Each staff member only sees and does what their permissions allow.
 
-`app/lib/config/brand.dart` — the name (Arabic + English), tagline, phones,
-address, coverage and all colours. Change this one file and the whole app follows.
+**The super admin** creates staff accounts and sets each person's permissions, and manages the service catalog and prices.
 
-## Run the app — تشغيل التطبيق
+The app is Arabic first with an English toggle, right-to-left layout and dark mode. It also has a demo mode with sample data and no server.
 
-1. Install Flutter (stable) and Android Studio, or VS Code with the Flutter extension.
-2. ```
-   cd app
-   flutter pub get
-   flutter run
-   ```
-3. Screenshots regenerate with: `flutter test --update-goldens test/screens_test.dart`
-
-The app runs on mock data (`MockCareRepository`) behind a repository
-interface. `ApiCareRepository` is the stub that will talk to the backend;
-swapping it in is a one-line change in `main.dart`.
-
-## Run the API — تشغيل السيرفر
-
-1. Install Python 3.12+ (and MySQL, or XAMPP on Windows).
-2. ```
-   cd api
-   pip install -r requirements.txt
-   uvicorn app.main:app --reload
-   ```
-3. Docs at http://127.0.0.1:8000/docs
-
-Defaults to SQLite for zero-setup local runs. For MySQL:
+## How it is built
 
 ```
-set DATABASE_URL=mysql+pymysql://user:password@localhost:3306/tervena
+app/          Flutter app (customer and staff screens in one app)
+backend/      FastAPI API, MySQL schema and migrations, tests
+api/          Early prototype, superseded by backend/
+docs/         Architecture diagram (docs/ARCHITECTURE.md)
+screenshots/  Screens of the app
 ```
 
-Endpoints: categories, services, auth (request/verify code), requests
-(create, list by phone, detail), quote respond (accept/decline).
-Seeds the five real services on first run.
+- Uploaded files are encrypted on the server and served through short-lived links.
+- Sign-in has per-account lockout and per-IP rate limits; the API sets standard security headers.
+- Branding (name, colors, contact details) lives in one file: `app/lib/config/brand.dart`.
 
-## Notes
+## Build settings for the app
 
-- Login code is a dev stub (`1234`) until the SMS/WhatsApp provider is chosen.
-- Location pin and photo upload are UI placeholders until maps and storage land.
-- Safety line shown in-app: the app organises medical service requests and
-  gives no automated diagnosis; emergencies call 123.
+The app is built in one of two modes, chosen when building:
 
-## Phase 2 backend and the app
+- Demo mode (default): sample data, no server needed.
+- Real mode: `--dart-define=API_MODE=real --dart-define=API_BASE_URL=<your server address>`
 
-See `backend/README.md`. The app runs in demo mode by default; real mode: `--dart-define=API_MODE=real` (default server https://prod.esmartsoft.net; for a local backend add `--dart-define=API_BASE_URL=http://localhost:8000`).
+Deployment and server setup are not documented in this repository.

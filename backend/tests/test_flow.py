@@ -455,7 +455,7 @@ def test_security_check_grade_and_key_rotation(client, tmp_path):
     from app.config import Settings
     import secrets
     good = Settings(jwt_secret=secrets.token_urlsafe(48), rate_limit_auth_per_min=20, app_env="production", otp_mode="totp", cors_origins="https://x.example",
-                    files_key=Fernet.generate_key().decode(), upload_dir="/var/tervina", db_user="tervina_app", superadmin_password="")
+                    files_key=Fernet.generate_key().decode(), upload_dir="/var/tervina", db_user="app_user", superadmin_password="")
     assert security_check.grade(security_check.config_checks(good))[0] == "A"
     weak = Settings(jwt_secret="short", app_env="dev", otp_mode="dev", cors_origins="*", files_key="", db_user="root")
     letter, _ = security_check.grade(security_check.config_checks(weak))
