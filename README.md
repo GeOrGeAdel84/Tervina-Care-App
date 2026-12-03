@@ -61,4 +61,4 @@ Seeds the five real services on first run.
 
 ## Phase 2 backend and the app
 
-See `backend/README.md`. The app runs in demo mode by default; real mode: `--dart-define=API_MODE=real --dart-define=API_BASE_URL=http://localhost:8000`.
+See `backend/README.md`. The app runs in demo mode by default; real mode: `--dart-define=API_MODE=real` (default server https://prod.esmartsoft.net; for a local backend add `--dart-define=API_BASE_URL=http://localhost:8000`).
