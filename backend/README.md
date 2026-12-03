@@ -126,3 +126,8 @@ Every admin feature has its own grantable permission (users screen): `orders` (s
   `uv pip compile --python-version 3.12 --generate-hashes --no-header requirements-dev.txt -o requirements-dev.lock`
 - GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request, and weekly: backend tests, Flutter analyze and tests, `pip-audit` on the lockfiles, and Semgrep. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests.
 - Images: uploads are resized to at most 1600 px and saved as WebP, with a 320 px thumbnail (needs the `Pillow` package: run `pip install -r requirements.txt` after pulling). PDFs are stored as they are.
+
+## الأمان
+- فحص ذاتي: `python -m app.security_check` (أو `--url http://localhost:8000`)، تقرير عربي وتقدير A-F.
+- متغيرات جديدة: `RATE_LIMIT_AUTH_PER_MIN` (20)، `RATE_LIMIT_UPLOAD_PER_MIN` (30)، `TRUST_PROXY` (false).
+- خطوات الطوارئ وتغيير المفاتيح: [SECURITY.md](SECURITY.md).

@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     otp_ttl_minutes: int = 5
     max_failed_logins: int = 5
     lockout_minutes: int = 15
+    # Per-IP request limits (per minute). 429 when exceeded. Sign in / register / OTP are the sensitive ones.
+    rate_limit_auth_per_min: int = 20
+    rate_limit_upload_per_min: int = 30
+    # Only true behind your own reverse proxy (nginx, Caddy, Cloudflare): then the real IP comes from X-Forwarded-For.
+    trust_proxy: bool = False
 
     # First super admin, created by `python -m app.seed`
     superadmin_username: str = "admin"

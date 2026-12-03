@@ -1,3 +1,4 @@
+from pathlib import Path
 import pytest
 
 
@@ -426,3 +427,44 @@ def test_catalog_is_cached_with_etag_and_cleared_on_price_change(client):
     sa = staff_login(client, "root", "Sup3rSecret!")
     client.patch("/api/admin/services/n1", headers=sa, json={"default_price": 123})
     assert cache._store == {}
+
+
+def test_security_headers_and_rate_limit(client, monkeypatch):
+    from app.config import get_settings
+    r = client.get("/api/categories")
+    for h in ("x-content-type-options", "x-frame-options", "referrer-policy", "content-security-policy", "permissions-policy"):
+        assert h in r.headers, h
+    assert r.headers["x-frame-options"] == "DENY"
+    assert client.get("/api/health").headers["x-content-type-options"] == "nosniff"
+    me = client.get("/api/me")
+    assert me.headers["cache-control"] == "no-store"
+    assert "max-age" in r.headers["cache-control"]  # the catalog keeps its own caching
+    # sensitive files are not served
+    for p in ("/.env", "/.git/config", "/backup.sql", "/app/config.py"):
+        assert client.get(p).status_code == 404
+    # per-IP limit on sign in
+    monkeypatch.setattr(get_settings(), "rate_limit_auth_per_min", 3)
+    codes = [client.post("/api/auth/login", json={"phone": "01099999999", "password": "wrongpass"}).status_code for _ in range(6)]
+    assert codes.count(429) >= 2 and "Retry-After" in client.post("/api/auth/login", json={"phone": "01099999999", "password": "x"}).headers
+
+
+def test_security_check_grade_and_key_rotation(client, tmp_path):
+    import importlib.util
+    from cryptography.fernet import Fernet
+    from app import security_check
+    from app.config import Settings
+    import secrets
+    good = Settings(jwt_secret=secrets.token_urlsafe(48), rate_limit_auth_per_min=20, app_env="production", otp_mode="totp", cors_origins="https://x.example",
+                    files_key=Fernet.generate_key().decode(), upload_dir="/var/tervina", db_user="tervina_app", superadmin_password="")
+    assert security_check.grade(security_check.config_checks(good))[0] == "A"
+    weak = Settings(jwt_secret="short", app_env="dev", otp_mode="dev", cors_origins="*", files_key="", db_user="root")
+    letter, _ = security_check.grade(security_check.config_checks(weak))
+    assert letter == "F" and "مشكلة" in security_check.report(security_check.config_checks(weak))
+    spec = importlib.util.spec_from_file_location("rot", Path(__file__).resolve().parents[1] / "scripts" / "rotate_files_key.py")
+    rot = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rot)
+    old, new = Fernet.generate_key().decode(), Fernet.generate_key().decode()
+    (tmp_path / "a.webp").write_bytes(Fernet(old.encode()).encrypt(b"secret-bytes"))
+    (tmp_path / "bad.webp").write_bytes(b"not encrypted")
+    assert rot.rotate(tmp_path, old, new) == (1, 1)
+    assert Fernet(new.encode()).decrypt((tmp_path / "a.webp").read_bytes()) == b"secret-bytes"
