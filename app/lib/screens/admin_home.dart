@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/admin_sync.dart';
 import '../config/brand.dart';
 import '../data/staff.dart';
 import '../i18n.dart';
@@ -45,7 +46,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         _Tile('dashboard', ar ? 'لوحة التحكم' : 'Dashboard', Icons.insights_rounded, const Color(0xFF2D9CDB), null, () => _open(const AdminStatsScreen())),
       if (session.can(Perm.customers))
         _Tile('customers', ar ? 'إدارة العملاء' : 'Customers', Icons.groups_rounded, const Color(0xFF10B981),
-            ar ? '${mockOrders.map((o) => o.phone).toSet().length} عميل' : '${mockOrders.map((o) => o.phone).toSet().length} customers',
+            adminOrdersHasMore ? null : (ar ? '${mockOrders.map((o) => o.phone).toSet().length} عميل' : '${mockOrders.map((o) => o.phone).toSet().length} customers'),
             () => _open(const CustomersDashboardScreen())),
       if (session.can(Perm.services))
         _Tile('services', ar ? 'الخدمات والأسعار' : 'Services & prices', Icons.sell_rounded, const Color(0xFF8B5CF6), null, () => _open(const ServicePricesScreen())),
@@ -60,7 +61,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(color: Colors.black.withValues(alpha: .22), borderRadius: BorderRadius.circular(14)),
             child: Column(children: [
-              Text('$v', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, height: 1.1)),
+              Text('$v${adminOrdersHasMore ? '+' : ''}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, height: 1.1)),
               Text(l, style: const TextStyle(fontSize: 11, color: Colors.white70)),
             ]),
           ),

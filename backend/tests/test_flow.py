@@ -147,6 +147,14 @@ def test_customers_and_overview(client):
     assert len(client.get("/api/admin/stats/overview?range=day", headers=sa).json()["bars"]) == 8
 
 
+def real_image(fmt="PNG", size=(40, 30)):
+    import io
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new("RGB", size, (200, 30, 30)).save(out, fmt)
+    return out.getvalue()
+
+
 def test_request_files_and_location(client):
     import io  # noqa: F401
     r = client.post("/api/auth/register", json={"name": "Files Person", "phone": "01000000556", "password": "secret1"})
@@ -158,10 +166,10 @@ def test_request_files_and_location(client):
     assert r.status_code == 201 and r.json()["lat"] == 30.0444
     ref = r.json()["id"]
     assert client.get("/api/me", headers=c).json()["lat"] == 30.0444
-    png = b"\x89PNG\r\n\x1a\n" + b"0" * 200
+    png = real_image()
     pdf = b"%PDF-1.4\n" + b"0" * 200
     up = client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png)
-    assert up.status_code == 201 and up.json()["mime"] == "image/png" and up.json()["name"] == "rx.png"
+    assert up.status_code == 201 and up.json()["mime"] == "image/webp" and up.json()["name"] == "rx.webp"
     fid = up.json()["id"]
     assert client.post(f"/api/requests/{ref}/files?name=a.pdf", headers=c, content=pdf).status_code == 201
     # wrong type (a script renamed to .jpg), empty body, other customer, no login
@@ -183,12 +191,12 @@ def test_request_files_and_location(client):
     assert client.post(f"/api/requests/{ref}/files/{fid}/link").status_code == 401
     url = client.post(f"/api/requests/{ref}/files/{fid}/link", headers=c).json()["url"]
     d = client.get(url)
-    assert d.status_code == 200 and d.content == png and d.headers["content-type"] == "image/png"
+    assert d.status_code == 200 and d.content[:4] == b"RIFF" and d.headers["content-type"] == "image/webp"
     assert d.headers["x-content-type-options"] == "nosniff"
     assert client.get("/api/files/dl?t=garbage").status_code == 404
     sa = staff_login(client, "root", "Sup3rSecret!")
     url2 = client.post(f"/api/admin/requests/{ref}/files/{fid}/link", headers=sa).json()["url"]
-    assert client.get(url2).content == png
+    assert client.get(url2).content[:4] == b"RIFF"
     assert client.post(f"/api/admin/requests/{ref}/files/{fid}/link", headers=c).status_code == 401
     adm = client.get(f"/api/admin/requests/{ref}", headers=sa).json()
     assert len(adm["files"]) == 5 and adm["lat"] == 30.0444
@@ -200,10 +208,10 @@ def test_files_encrypted_on_disk_and_key_required(client, monkeypatch):
     c = {"Authorization": "Bearer " + r.json()["token"]}
     ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Enc Person",
                                                          "phone": "01000000888", "address": "Somewhere 2"}).json()["id"]
-    png = b"\x89PNG\r\n\x1a\n" + b"SECRET-PRESCRIPTION" * 20
+    png = real_image()
     assert client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png).status_code == 201
     on_disk = [p.read_bytes() for p in get_settings().upload_path.iterdir()]
-    assert on_disk and not any(b"SECRET-PRESCRIPTION" in b for b in on_disk)
+    assert on_disk and all(b.startswith(b"gAAAA") for b in on_disk)  # Fernet tokens only, no readable image
     monkeypatch.setattr(get_settings(), "files_key", "")
     assert client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png).status_code == 503
 
@@ -369,3 +377,52 @@ def test_saved_addresses(client):
     left = client.get("/api/addresses", headers=c).json()
     assert len(left) == 1 and left[0]["is_default"]
     assert client.get("/api/addresses").status_code == 401
+
+
+def test_image_is_compressed_with_thumbnail(client):
+    import io
+    from PIL import Image
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Img Person", "phone": "01000000611", "password": "secret1"}).json()["token"]}
+    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Img Person", "phone": "01000000611", "address": "x 1"}).json()["id"]
+    big = real_image("JPEG", (4000, 3000))
+    up = client.post(f"/api/requests/{ref}/files?name=photo.jpg", headers=c, content=big)
+    assert up.status_code == 201 and up.json()["mime"] == "image/webp" and up.json()["size"] < len(big)
+    fid = up.json()["id"]
+    full = Image.open(io.BytesIO(client.get(client.post(f"/api/requests/{ref}/files/{fid}/link", headers=c).json()["url"]).content))
+    assert max(full.size) == 1600
+    th = client.post(f"/api/requests/{ref}/files/{fid}/link?thumb=true", headers=c).json()["url"]
+    assert th.endswith("&thumb=1")
+    t = client.get(th)
+    assert t.status_code == 200 and max(Image.open(io.BytesIO(t.content)).size) == 320
+    # a PDF is stored as is, a broken image is refused
+    assert client.post(f"/api/requests/{ref}/files?name=a.pdf", headers=c, content=b"%PDF-1.4\n" + b"0" * 50).status_code == 201
+    assert client.post(f"/api/requests/{ref}/files?name=bad.png", headers=c, content=b"\x89PNG\r\n\x1a\n" + b"0" * 50).status_code == 415
+
+
+def test_requests_are_paged(client):
+    c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Page Person", "phone": "01000000612", "password": "secret1"}).json()["token"]}
+    for i in range(23):
+        assert client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Page Person", "phone": "01000000612", "address": f"Somewhere {i}"}).status_code == 201
+    p1 = client.get("/api/requests", headers=c).json()
+    p2 = client.get("/api/requests?offset=20", headers=c).json()
+    assert len(p1) == 20 and len(p2) == 3
+    assert {r["id"] for r in p1}.isdisjoint({r["id"] for r in p2})
+    assert len(client.get("/api/requests?limit=5", headers=c).json()) == 5
+    assert client.get("/api/requests?limit=500", headers=c).status_code == 422
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    a1 = client.get("/api/admin/requests", headers=sa).json()
+    a2 = client.get("/api/admin/requests?offset=20", headers=sa).json()
+    assert len(a1) == 20 and len(a2) >= 3
+
+
+def test_catalog_is_cached_with_etag_and_cleared_on_price_change(client):
+    r = client.get("/api/categories")
+    assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
+    etag = r.headers["etag"]
+    assert client.get("/api/categories", headers={"If-None-Match": etag}).status_code == 304
+    assert client.get("/api/categories/specialists/services").json() == client.get("/api/categories/specialists/services").json()
+    assert client.get("/api/categories/nope/services").status_code == 404
+    from app import cache
+    sa = staff_login(client, "root", "Sup3rSecret!")
+    client.patch("/api/admin/services/n1", headers=sa, json={"default_price": 123})
+    assert cache._store == {}

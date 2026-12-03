@@ -1,7 +1,7 @@
 """Customer side: sign up / sign in with phone + password (no OTP), place and follow requests."""
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -116,10 +116,12 @@ def create_request(body: schemas.RequestIn, c: Customer = Depends(current_custom
 
 
 @router.get("/requests", response_model=List[schemas.RequestOut])
-def my_requests(c: Customer = Depends(current_customer), db: Session = Depends(get_db)):
+def my_requests(limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                c: Customer = Depends(current_customer), db: Session = Depends(get_db)):
+    """Newest first, one page at a time (default 20). Ask for the next page with offset."""
     rows = db.scalars(select(ServiceRequest).where(ServiceRequest.customer_id == c.id,
                                                    ServiceRequest.deleted_at.is_(None))
-                      .order_by(ServiceRequest.id.desc()))
+                      .order_by(ServiceRequest.id.desc()).limit(limit).offset(offset))
     return [request_out(r) for r in rows.unique()]
 
 

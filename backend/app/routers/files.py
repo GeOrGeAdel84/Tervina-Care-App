@@ -5,6 +5,7 @@ with the file bytes as the body. Files are encrypted (Fernet, key FILES_KEY from
 names. Nobody gets a public URL: the owner or staff ask for a short-lived link (5 minutes), which is
 then used to view or download.
 """
+import io
 import re
 import uuid
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi.responses import Response
+from PIL import Image, ImageOps
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -39,6 +41,35 @@ def sniff(data: bytes) -> str | None:
     if data[:5] == b"%PDF-":
         return "application/pdf"
     return None
+
+
+IMAGE_MAX_PX = 1600   # longest side kept for the stored picture
+THUMB_PX = 320        # small preview shown in lists
+Image.MAX_IMAGE_PIXELS = 40_000_000  # refuse decompression bombs
+
+
+def compress_image(data: bytes) -> tuple[bytes, bytes]:
+    """Original photo -> (WebP at most 1600 px, WebP thumbnail 320 px). Raises ValueError on a broken image."""
+    try:
+        im = Image.open(io.BytesIO(data))
+        im = ImageOps.exif_transpose(im)
+        im.load()
+    except Exception as e:  # noqa: BLE001 - Pillow raises many kinds
+        raise ValueError("bad image") from e
+    im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+
+    def _webp(img: Image.Image, px: int, quality: int) -> bytes:
+        img = img.copy()
+        img.thumbnail((px, px))
+        out = io.BytesIO()
+        img.save(out, "WEBP", quality=quality, method=4)
+        return out.getvalue()
+
+    return _webp(im, IMAGE_MAX_PX, 80), _webp(im, THUMB_PX, 70)
+
+
+def _thumb_name(stored: str) -> str:
+    return stored.rsplit(".", 1)[0] + "_t.webp"
 
 
 def _fernet() -> Fernet:
@@ -96,12 +127,23 @@ async def upload(ref: str, request: Request, name: str = Query(default="", max_l
     mime = sniff(data)
     if not data or mime is None:
         raise HTTPException(415, "النوع غير مدعوم: صور (JPG, PNG, WEBP) أو PDF فقط / Only JPG, PNG, WEBP or PDF")
+    thumb = None
+    if mime.startswith("image/"):
+        try:
+            data, thumb = compress_image(data)  # smaller file, WebP, plus a thumbnail
+        except ValueError:
+            raise HTTPException(415, "الصورة تالفة أو غير مدعومة / The image is damaged or not supported")
+        mime = "image/webp"
     folder: Path = s.upload_path
     folder.mkdir(parents=True, exist_ok=True)
     stored = uuid.uuid4().hex + _TYPES[mime]
     (folder / stored).write_bytes(fernet.encrypt(data))
-    f = RequestFile(request_id=r.id, original_name=_clean_name(name, _TYPES[mime]), stored_name=stored,
-                    mime=mime, size=len(data))
+    if thumb is not None:
+        (folder / _thumb_name(stored)).write_bytes(fernet.encrypt(thumb))
+    shown = _clean_name(name, _TYPES[mime])
+    if mime == "image/webp" and not shown.lower().endswith(".webp"):
+        shown = (shown.rsplit(".", 1)[0] if "." in shown else shown) + ".webp"
+    f = RequestFile(request_id=r.id, original_name=shown, stored_name=stored, mime=mime, size=len(data))
     db.add(f)
     log_event(db, r, "customer", c.id, "file_added", {"name": f.original_name})
     db.commit()
@@ -109,25 +151,32 @@ async def upload(ref: str, request: Request, name: str = Query(default="", max_l
     return schemas.FileOut(id=f.id, name=f.original_name, mime=f.mime, size=f.size)
 
 
-def _link(f: RequestFile) -> dict:
-    return {"url": f"/api/files/dl?t={create_token(f.id, 'file', 5 / 60)}", "expires_in_seconds": 300}
+def _link(f: RequestFile, thumb: bool = False) -> dict:
+    return {"url": f"/api/files/dl?t={create_token(f.id, 'file', 5 / 60)}" + ("&thumb=1" if thumb else ""),
+            "expires_in_seconds": 300}
 
 
 @router.post("/requests/{ref}/files/{fid}/link")
-def customer_link(ref: str, fid: int, c: Customer = Depends(current_customer), db: Session = Depends(get_db)):
-    return _link(_file(db, ref, fid, c.id))
+def customer_link(ref: str, fid: int, thumb: bool = False, c: Customer = Depends(current_customer),
+                  db: Session = Depends(get_db)):
+    return _link(_file(db, ref, fid, c.id), thumb)
 
 
 @router.post("/admin/requests/{ref}/files/{fid}/link")
-def staff_link(ref: str, fid: int, u: StaffUser = Depends(require_perm("orders")), db: Session = Depends(get_db)):
-    return _link(_file(db, ref, fid))
+def staff_link(ref: str, fid: int, thumb: bool = False, u: StaffUser = Depends(require_perm("orders")),
+               db: Session = Depends(get_db)):
+    return _link(_file(db, ref, fid), thumb)
 
 
 @router.get("/files/dl")
-def download(t: str, db: Session = Depends(get_db)):
+def download(t: str, thumb: bool = False, db: Session = Depends(get_db)):
     fid = decode_token(t, "file")
     f = db.get(RequestFile, fid) if fid else None
     path = get_settings().upload_path / f.stored_name if f else None
+    if f is not None and thumb:  # small preview when one exists, else the file itself
+        tp = get_settings().upload_path / _thumb_name(f.stored_name)
+        if tp.is_file():
+            path = tp
     if f is None or path is None or not path.is_file():
         raise HTTPException(404, "File not found or link expired")
     try:
@@ -137,4 +186,5 @@ def download(t: str, db: Session = Depends(get_db)):
     from urllib.parse import quote
     return Response(data, media_type=f.mime, headers={
         "Content-Disposition": "inline; filename*=UTF-8''" + quote(f.original_name),
-        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, max-age=300" if thumb else "private, no-store"})

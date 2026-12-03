@@ -3,6 +3,7 @@ import 'visit_picker.dart';
 import 'addresses.dart';
 import 'location_map.dart';
 import 'package:flutter/material.dart';
+import '../widgets/skeleton.dart';
 import '../config/brand.dart';
 import '../config/api_config.dart';
 import '../data/api_client.dart';
@@ -247,7 +248,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             contentPadding: EdgeInsets.zero,
             leading: files[i].isPdf
                 ? const Icon(Icons.picture_as_pdf, color: Colors.redAccent)
-                : ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(files[i].bytes, width: 40, height: 40, fit: BoxFit.cover)),
+                : ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(files[i].bytes, width: 40, height: 40, fit: BoxFit.cover, cacheWidth: 120, gaplessPlayback: true)),
             title: Text(files[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(sizeLabel(files[i].size)),
             trailing: IconButton(icon: const Icon(Icons.close), onPressed: sending ? null : () => setState(() => files.removeAt(i))),
@@ -362,50 +363,102 @@ class MyRequestsScreen extends StatefulWidget {
 }
 
 class _MyRequestsScreenState extends State<MyRequestsScreen> {
-  late Future<List<ServiceRequest>> _f = widget.repo.myRequests();
-  void _reload() => setState(() => _f = widget.repo.myRequests());
+  static const _page = 20;
+  final _scroll = ScrollController();
+  final _items = <ServiceRequest>[];
+  Object? _error;
+  bool _first = true, _busy = false, _more = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (_scroll.hasClients && _scroll.position.extentAfter < 400) _next();
+    });
+    _next();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Loads the next 20 requests (called at the start and when the list is nearly at its end).
+  Future<void> _next() async {
+    if (_busy || !_more) return;
+    setState(() => _busy = true);
+    try {
+      final page = await widget.repo.myRequests(offset: _items.length, limit: _page);
+      if (!mounted) return;
+      final known = _items.map((r) => r.id).toSet();
+      setState(() {
+        _items.addAll(page.where((r) => !known.contains(r.id)));
+        _more = page.length == _page;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() { _busy = false; _first = false; });
+    }
+  }
+
+  /// Fresh first page (pull to refresh, or coming back from a request). Keeps the list on screen while it loads.
+  Future<void> _reload() async {
+    try {
+      final page = await widget.repo.myRequests(offset: 0, limit: _page);
+      if (!mounted) return;
+      setState(() {
+        _items..clear()..addAll(page);
+        _more = page.length == _page;
+        _error = null;
+      });
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
-    return FutureBuilder<List<ServiceRequest>>(
-      future: _f,
-      builder: (context, snap) {
-        if (snap.hasError) {
-          final e = snap.error;
-          return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(e is ApiException ? e.message : '$e', textAlign: TextAlign.center)));
-        }
-        final reqs = snap.data ?? const <ServiceRequest>[];
-        if (snap.hasData && reqs.isEmpty) {
-          return Center(child: Text(i18n.t('empty_requests')));
-        }
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: reqs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
-          itemBuilder: (context, i) {
-            final r = reqs[i];
-            return Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(14),
-                title: Text(ar ? r.serviceNameAr : r.serviceNameEn,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${r.patientName} · ${r.createdLabel}'),
-                trailing: Chip(
-                  label: Text(statusLabel(r.status),
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                  backgroundColor: statusColor(r.status),
-                  padding: EdgeInsets.zero,
-                ),
-                onTap: () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => RequestDetailScreen(request: r)));
-                  if (mounted) _reload();
-                },
+    if (_error != null && _items.isEmpty) {
+      final e = _error;
+      return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(e is ApiException ? e.message : '$e', textAlign: TextAlign.center)));
+    }
+    if (_first) return const SkeletonList(itemHeight: 76);
+    if (_items.isEmpty) return Center(child: Text(i18n.t('empty_requests')));
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: ListView.separated(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: _items.length + (_more ? 1 : 0),
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, i) {
+          if (i == _items.length) {
+            return _error != null
+                ? OutlinedButton(onPressed: _next, child: Text(ar ? 'حاول تاني' : 'Try again'))
+                : const Shimmer(child: SkeletonBox(height: 76, radius: 18));
+          }
+          final r = _items[i];
+          return Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(14),
+              title: Text(ar ? r.serviceNameAr : r.serviceNameEn, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${r.patientName} · ${r.createdLabel}'),
+              trailing: Chip(
+                label: Text(statusLabel(r.status), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                backgroundColor: statusColor(r.status),
+                padding: EdgeInsets.zero,
               ),
-            );
-          },
-        );
-      },
+              onTap: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => RequestDetailScreen(request: r)));
+                if (mounted) _reload();
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 }

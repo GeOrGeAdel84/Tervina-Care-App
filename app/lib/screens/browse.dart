@@ -1,5 +1,6 @@
 import 'home_button.dart';
 import 'package:flutter/material.dart';
+import '../widgets/skeleton.dart';
 import '../config/brand.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
@@ -143,6 +144,7 @@ class HomeScreen extends StatelessWidget {
       FutureBuilder<List<ServiceCategory>>(
         future: repo.categories(),
         builder: (context, snap) {
+          if (!snap.hasData && !snap.hasError) return const SkeletonGrid();
           final l = snap.data ?? const <ServiceCategory>[];
           Widget pair(int i) => Row(children: [
                 Expanded(child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i]))),
@@ -302,7 +304,7 @@ class CategoryScreen extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(children: [
+              child: !snap.hasData && !snap.hasError ? const SkeletonCards() : Column(children: [
                 for (final s in items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),

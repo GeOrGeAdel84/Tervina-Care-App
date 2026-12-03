@@ -117,3 +117,12 @@ Android emulator: `http://10.0.2.2:8000`. Real phone: your PC's LAN IP. Without 
 
 ## Permissions (migration 007)
 Every admin feature has its own grantable permission (users screen): `orders` (see and work the orders board), `change_status`, `cancel`, `returns`, `delete`, `customers`, `services`, `users` (manage staff). Super admin has all. The server checks each call. Only a super admin can grant `users` or edit someone who has it or is super. Migration 007 gives `orders` once to existing non-super staff so nobody loses access.
+
+## Pinned dependencies and CI
+
+- `requirements.txt` lists what the app needs. `requirements.lock` (and `requirements-dev.lock` for tests) pin every package, including the indirect ones, with hashes, for Python 3.12. Docker and CI install from the lockfiles.
+- Refresh the lockfiles after changing `requirements.txt` (needs [uv](https://docs.astral.sh/uv/)):
+  `uv pip compile --python-version 3.12 --generate-hashes --no-header requirements.txt -o requirements.lock`
+  `uv pip compile --python-version 3.12 --generate-hashes --no-header requirements-dev.txt -o requirements-dev.lock`
+- GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request, and weekly: backend tests, Flutter analyze and tests, `pip-audit` on the lockfiles, and Semgrep. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests.
+- Images: uploads are resized to at most 1600 px and saved as WebP, with a 320 px thumbnail (needs the `Pillow` package: run `pip install -r requirements.txt` after pulling). PDFs are stored as they are.

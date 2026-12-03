@@ -1,5 +1,6 @@
 import 'home_button.dart';
 import 'package:flutter/material.dart';
+import '../widgets/skeleton.dart';
 import '../config/brand.dart';
 import '../data/api_client.dart';
 import '../data/customers.dart';
@@ -32,7 +33,7 @@ class _CustomersDashboardScreenState extends State<CustomersDashboardScreen> {
         future: _f,
         builder: (context, snap) {
           if (snap.hasError) return _error(snap.error);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const SkeletonList();
           final all = snap.data!;
           final now = DateTime.now();
           bool within(DateTime? d, int days) => d != null && now.difference(d).inDays < days;
@@ -179,7 +180,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
         future: _f,
         builder: (context, snap) {
           if (snap.hasError) return _error(snap.error);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const SkeletonList();
           final q = search.text.trim().toLowerCase();
           final items = snap.data!
               .where(widget.test)
@@ -257,7 +258,7 @@ class CustomerDetailScreen extends StatelessWidget {
         future: loadCustomerDetail(customer),
         builder: (context, snap) {
           if (snap.hasError) return _error(snap.error);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const SkeletonList();
           final c = snap.data!;
           Widget stat(String label, String value) => Expanded(
                 child: Column(children: [

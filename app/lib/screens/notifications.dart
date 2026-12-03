@@ -93,14 +93,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (ref == null) return;
     try {
       if (session.isAdmin) {
-        var i = mockOrders.indexWhere((o) => o.id == ref);
-        if (i < 0 && useRealApi) {
-          await loadAdminOrders();
-          i = mockOrders.indexWhere((o) => o.id == ref);
-        }
-        if (i < 0) throw Exception('missing');
+        var order = mockOrders.where((o) => o.id == ref).firstOrNull;
+        if (order == null && useRealApi) order = await fetchAdminOrder(ref);
+        if (order == null) throw Exception('missing');
         if (!mounted) return;
-        await Navigator.push(context, MaterialPageRoute(builder: (_) => AdminOrderScreen(order: mockOrders[i])));
+        final opened = order;
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => AdminOrderScreen(order: opened)));
       } else {
         final r = await appRepo.request(ref);
         if (!mounted) return;

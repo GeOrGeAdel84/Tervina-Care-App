@@ -49,7 +49,8 @@ abstract class CareRepository {
   Future<List<ServiceCategory>> categories();
   Future<List<ServiceItem>> servicesFor(String categoryId);
   Future<ServiceItem> service(String id);
-  Future<List<ServiceRequest>> myRequests();
+  /// Newest first, one page at a time (20 by default). Ask for the next page with [offset].
+  Future<List<ServiceRequest>> myRequests({int offset = 0, int limit = 20});
   Future<ServiceRequest> request(String id);
   Future<String> submitRequest(Map<String, String> fields);
   Future<void> respondToQuote(String requestId, bool accept);
@@ -87,28 +88,49 @@ class ApiCareRepository implements CareRepository {
     api.baseUrl = baseUrl;
   }
 
+  // Catalog changes rarely: keep it in memory for 10 minutes (the server also caches it and sends ETags).
+  // If the network fails while we hold an older copy, show the old copy instead of an error.
+  static const _catalogTtl = Duration(minutes: 10);
+  final _cache = <String, ({DateTime at, Object data})>{};
+
+  Future<T> _cached<T extends Object>(String key, Future<T> Function() load) async {
+    final hit = _cache[key];
+    if (hit != null && DateTime.now().difference(hit.at) < _catalogTtl) return hit.data as T;
+    try {
+      final data = await load();
+      _cache[key] = (at: DateTime.now(), data: data);
+      return data;
+    } catch (_) {
+      if (hit != null) return hit.data as T;
+      rethrow;
+    }
+  }
+
+  /// Forget the cached catalog (pull to refresh, or after an admin changes prices).
+  void clearCatalogCache() => _cache.clear();
+
   ServiceItem _service(Map j) => ServiceItem(j['id'] as String, j['category_id'] as String, j['name_ar'] as String,
       j['name_en'] as String, j['desc_ar'] as String, j['desc_en'] as String, (j['image'] as String).isEmpty ? null : j['image'] as String);
 
   @override
-  Future<List<ServiceCategory>> categories() async {
-    final list = await api.get('/api/categories') as List;
-    return [
-      for (final j in list.cast<Map>())
-        ServiceCategory(j['id'] as String, j['name_ar'] as String, j['name_en'] as String, j['desc_ar'] as String,
-            j['desc_en'] as String, _iconByName[j['icon']] ?? Icons.medical_services,
-            imagePath: j['image'] as String),
-    ];
-  }
+  Future<List<ServiceCategory>> categories() => _cached('categories', () async {
+        final list = await api.get('/api/categories') as List;
+        return [
+          for (final j in list.cast<Map>())
+            ServiceCategory(j['id'] as String, j['name_ar'] as String, j['name_en'] as String, j['desc_ar'] as String,
+                j['desc_en'] as String, _iconByName[j['icon']] ?? Icons.medical_services,
+                imagePath: j['image'] as String),
+        ];
+      });
 
   @override
-  Future<List<ServiceItem>> servicesFor(String categoryId) async {
-    final list = await api.get('/api/categories/$categoryId/services') as List;
-    return [for (final j in list.cast<Map>()) _service(j)];
-  }
+  Future<List<ServiceItem>> servicesFor(String categoryId) => _cached('cat:$categoryId', () async {
+        final list = await api.get('/api/categories/$categoryId/services') as List;
+        return [for (final j in list.cast<Map>()) _service(j)];
+      });
 
   @override
-  Future<ServiceItem> service(String id) async => _service(await api.get('/api/services/$id') as Map);
+  Future<ServiceItem> service(String id) => _cached('svc:$id', () async => _service(await api.get('/api/services/$id') as Map));
 
   ServiceRequest _request(Map j) {
     final visit = j['visit_time'] as String?;
@@ -139,9 +161,9 @@ class ApiCareRepository implements CareRepository {
   }
 
   @override
-  Future<List<ServiceRequest>> myRequests() async {
+  Future<List<ServiceRequest>> myRequests({int offset = 0, int limit = 20}) async {
     if (api.token == null) return const [];
-    final list = await api.get('/api/requests') as List;
+    final list = await api.get('/api/requests', {'limit': '$limit', 'offset': '$offset'}) as List;
     return [for (final j in list.cast<Map>()) _request(j)];
   }
 
@@ -238,7 +260,8 @@ class MockCareRepository implements CareRepository {
   @override
   Future<ServiceItem> service(String id) async => servicesSeed.firstWhere((s) => s.id == id);
   @override
-  Future<List<ServiceRequest>> myRequests() async => requestsSeed;
+  Future<List<ServiceRequest>> myRequests({int offset = 0, int limit = 20}) async =>
+      requestsSeed.skip(offset).take(limit).toList();
   @override
   Future<ServiceRequest> request(String id) async => requestsSeed.firstWhere((r) => r.id == id);
   @override

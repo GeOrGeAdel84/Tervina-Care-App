@@ -1,5 +1,6 @@
 import 'home_button.dart';
 import 'package:flutter/material.dart';
+import '../widgets/skeleton.dart';
 import '../config/brand.dart';
 import '../data/api_client.dart';
 import '../data/service_prices.dart';
@@ -83,7 +84,7 @@ class _ServicePricesScreenState extends State<ServicePricesScreen> {
             final e = snap.error;
             return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(e is ApiException ? e.message : '$e', textAlign: TextAlign.center)));
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const SkeletonList();
           final items = snap.data!;
           final cats = <String, List<ServicePrice>>{};
           for (final s in items) { cats.putIfAbsent(s.categoryId, () => []).add(s); }

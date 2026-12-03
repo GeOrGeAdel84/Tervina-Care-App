@@ -13,6 +13,8 @@ import 'location_map.dart';
 import 'admin_services.dart';
 import '../data/staff.dart';
 import '../data/attachments.dart';
+import '../widgets/attachment_thumb.dart';
+import '../widgets/skeleton.dart';
 import 'admin_users.dart';
 
 /// Admin / dispatcher designs. Design preview only: mock data, no backend,
@@ -179,7 +181,47 @@ class _AdminOrdersListScreenState extends State<AdminOrdersListScreen> {
                 adminOrderCard(context, o, ar,
                     o.cancelled ? (ar ? 'ملغي' : 'Cancelled') : stageLabel(o.stage, ar),
                     o.cancelled ? Colors.red : stageColor(o.stage), () => setState(() {})),
+              if (adminOrdersHasMore) LoadMoreOrders(onLoaded: () => setState(() {})),
             ]),
+    );
+  }
+}
+
+/// "Load more" button at the end of an order list: fetches the next 20 orders.
+class LoadMoreOrders extends StatefulWidget {
+  final VoidCallback onLoaded;
+  const LoadMoreOrders({super.key, required this.onLoaded});
+  @override
+  State<LoadMoreOrders> createState() => _LoadMoreOrdersState();
+}
+
+class _LoadMoreOrdersState extends State<LoadMoreOrders> {
+  bool busy = false;
+
+  Future<void> _go() async {
+    setState(() => busy = true);
+    try {
+      await loadMoreAdminOrders();
+      widget.onLoaded();
+    } catch (e) {
+      if (mounted) showApiError(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (busy) return const Padding(padding: EdgeInsets.only(bottom: 12), child: SkeletonBox(height: 84, radius: 18));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OutlinedButton.icon(
+        key: const ValueKey('loadMoreOrders'),
+        onPressed: _go,
+        icon: const Icon(Icons.expand_more),
+        label: Text(i18n.isAr ? 'تحميل المزيد' : 'Load more'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+      ),
     );
   }
 }
@@ -196,6 +238,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
+    final more = adminOrdersHasMore ? '+' : '';
     return DefaultTabController(
       initialIndex: widget.initialTab,
       length: Stage.values.length + 2,
@@ -209,9 +252,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             tabAlignment: TabAlignment.start,
             tabs: [
               for (final s in Stage.values)
-                Tab(text: '${stageLabel(s, ar)} ${mockOrders.where((o) => !o.cancelled && o.stage == s).length}'),
-              Tab(text: '${ar ? 'ملغي' : 'Cancelled'} ${mockOrders.where((o) => o.cancelled).length}'),
-              Tab(text: '${ar ? 'مرتجع' : 'Returns'} ${mockOrders.where((o) => o.refund != RefundState.none).length}'),
+                Tab(text: '${stageLabel(s, ar)} ${mockOrders.where((o) => !o.cancelled && o.stage == s).length}$more'),
+              Tab(text: '${ar ? 'ملغي' : 'Cancelled'} ${mockOrders.where((o) => o.cancelled).length}$more'),
+              Tab(text: '${ar ? 'مرتجع' : 'Returns'} ${mockOrders.where((o) => o.refund != RefundState.none).length}$more'),
             ],
           ),
         ),
@@ -230,7 +273,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         : s == null
         ? mockOrders.where((o) => o.refund != RefundState.none).toList()
         : mockOrders.where((o) => !o.cancelled && o.stage == s).toList();
-    if (items.isEmpty) {
+    if (items.isEmpty && !adminOrdersHasMore) {
       return Center(child: Text(ar ? 'لا توجد طلبات هنا' : 'No orders here', style: TextStyle(color: Brand.subtext(context))));
     }
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -239,6 +282,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             cancelledTab ? (ar ? 'ملغي' : 'Cancelled') : s == null ? refundLabel(o.refund, ar) : stageLabel(o.stage, ar),
             cancelledTab ? Colors.red : s == null ? _refundColor(o.refund) : stageColor(o.stage),
             () => setState(() {})),
+      if (adminOrdersHasMore) LoadMoreOrders(onLoaded: () => setState(() {})),
     ]);
   }
 }
@@ -544,7 +588,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(f.isPdf ? Icons.picture_as_pdf : Icons.image, color: f.isPdf ? Colors.redAccent : Brand.medicalBlue),
+                leading: AttachmentThumb(orderRef: o.id, file: f),
                 title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text(sizeLabel(f.size)),
                 trailing: const Icon(Icons.open_in_new, size: 18),

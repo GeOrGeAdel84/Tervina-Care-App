@@ -74,11 +74,41 @@ StaffUser staffFromJson(Map j) {
   );
 }
 
+/// Orders come 20 at a time, newest first. [adminOrdersHasMore] says another page may exist.
+const adminPageSize = 20;
+bool adminOrdersHasMore = false;
+int _adminOffset = 0;
+
 Future<void> loadAdminOrders() async {
-  final list = await api.get('/api/admin/requests', {'limit': '500'}) as List;
+  final list = await api.get('/api/admin/requests', {'limit': '$adminPageSize'}) as List;
   mockOrders
     ..clear()
     ..addAll(list.map((e) => orderFromJson(e as Map)));
+  _adminOffset = list.length;
+  adminOrdersHasMore = list.length == adminPageSize;
+}
+
+/// Appends the next page (skips orders already loaded, in case new ones arrived meanwhile).
+Future<void> loadMoreAdminOrders() async {
+  if (!adminOrdersHasMore) return;
+  final list = await api.get('/api/admin/requests', {'limit': '$adminPageSize', 'offset': '$_adminOffset'}) as List;
+  final known = mockOrders.map((o) => o.id).toSet();
+  mockOrders.addAll(list.map((e) => orderFromJson(e as Map)).where((o) => !known.contains(o.id)));
+  _adminOffset += list.length;
+  adminOrdersHasMore = list.length == adminPageSize;
+}
+
+/// One order by reference, even when it is on a page that is not loaded yet (used by notifications).
+Future<AdminOrder?> fetchAdminOrder(String ref) async {
+  final i = mockOrders.indexWhere((o) => o.id == ref);
+  if (i >= 0) return mockOrders[i];
+  try {
+    final o = orderFromJson(await api.get('/api/admin/requests/$ref') as Map);
+    mockOrders.add(o);
+    return o;
+  } catch (_) {
+    return null;
+  }
 }
 
 Future<void> loadStaffUsers() async {
@@ -91,6 +121,8 @@ Future<void> loadStaffUsers() async {
 void clearAdminData() {
   mockOrders.clear();
   staffUsers.clear();
+  adminOrdersHasMore = false;
+  _adminOffset = 0;
 }
 
 String _stageKey(Stage s) => switch (s) {

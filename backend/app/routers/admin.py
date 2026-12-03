@@ -106,7 +106,7 @@ def list_requests(
     status_: Optional[str] = Query(default=None, alias="status"),
     q: Optional[str] = Query(default=None, max_length=80),
     include_deleted: bool = False,
-    limit: int = Query(default=100, ge=1, le=500),
+    limit: int = Query(default=20, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     u: StaffUser = Depends(require_perm("orders")),
     db: Session = Depends(get_db),

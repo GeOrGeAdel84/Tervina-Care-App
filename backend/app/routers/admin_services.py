@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import cache
 from ..db import get_db
 from ..deps import require_perm
 from ..helpers import log_event  # noqa: F401  (kept for symmetry with other admin routers)
@@ -51,4 +52,5 @@ def set_price(code: str, body: ServicePriceIn, u: StaffUser = Depends(require_pe
     s.default_price = body.default_price
     db.commit()
     db.refresh(s)
+    cache.clear()
     return _out(s)
