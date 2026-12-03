@@ -126,7 +126,7 @@ server {
    GRANT ALL ON tervina.* TO 'tervina_app'@'127.0.0.1'; FLUSH PRIVILEGES;"
    ```
    (لو Docker: المستخدم بـ`'tervina_app'@'172.17.%'`.) الباسورد يتكتب على السيرفر نفسه ويتحط في `.env`، مش في شات.
-7. `.env`: `DB_HOST=127.0.0.1` `DB_8907=8907` `DB_NAME=tervina` `DB_USER=tervina_app` `DB_PASSWORD=...`
+7. `.env`: `DB_HOST=127.0.0.1` `DB_PORT=8907` `DB_NAME=tervina` `DB_USER=tervina_app` `DB_PASSWORD=...`
 8. الجداول: `python -m app.migrate` ثم `python -m app.seed` (أو `mysql -P 8907 -u tervina_app -p tervina < sql/schema.sql` ثم migrate). التفاصيل بدون Docker في القسم اللي بعده.
 9. الباك أب (mysqldump) لازم يستخدم `-P 8907 -h 127.0.0.1`.
 10. اختبار الأمان من جهاز بره الشركة: `nmap -p 8907 prod.esmartsoft.net` لازم يطلع closed/filtered.
