@@ -119,8 +119,31 @@ WantedBy=multi-user.target
 5. **جرّب الاسترجاع مرة على جهاز تاني قبل اللايف.**
 
 ## 1.8 أمان السيرفر (من غير تعريض)
-- firewalld: **ما تفتحش 8907 ولا 8000**. شوف `sudo firewall-cmd --list-all` وسجل اللي مفتوح أصلاً (8443 وغيره).
-- SSH بمفتاح فقط. `sudo dnf install -y dnf-automatic && sudo systemctl enable --now dnf-automatic-install.timer`.
+- firewalld: **ما تفتحش 8907 ولا 8000**. بما إن Sophos بيمرّر Any service، لازم firewalld يسمح فقط بـ80 و443 وبورتات الريبوزيتوري (8443، 49595) وSSH 30288، وكل الباقي drop. شوف `sudo firewall-cmd --list-all` وسجل اللي مفتوح أصلاً (8443 وغيره).
+- SSH: شوف 1.8.1 (بورت 30288). `sudo dnf install -y dnf-automatic && sudo systemctl enable --now dnf-automatic-install.timer`.
+
+## 1.8.1 SSH على بورت 30288
+1. SELinux: `sudo semanage port -l | grep ssh_port_t` لو 30288 مش موجود: `sudo semanage port -a -t ssh_port_t -p tcp 30288`.
+2. firewalld: `sudo firewall-cmd --permanent --add-port=30288/tcp && sudo firewall-cmd --reload`. اتأكد إن البورت ده شغال قبل ما تقفل أي حاجة تانية. لو عايزه من IP محدد بس: `sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=<IP-بتاعك>/32 port port=30288 protocol=tcp accept'` وتشيل الإضافة العامة.
+3. `/etc/ssh/sshd_config.d/tervina.conf`:
+   ```
+   Port 30288
+   PermitRootLogin no
+   PasswordAuthentication no
+   PubkeyAuthentication yes
+   MaxAuthTries 3
+   ```
+   **قبل ما تقفل الباسورد**: ضيف مفتاحك (`ssh-copy-id -p 30288 tervina_admin@prod.esmartsoft.net`) وجرّب دخول بالمفتاح في نافذة تانية. بعدين `sudo sshd -t && sudo systemctl reload sshd`. ما تقفلش الجلسة الحالية قبل التجربة.
+4. fail2ban: `sudo dnf install -y epel-release fail2ban` ثم `/etc/fail2ban/jail.d/sshd.local`:
+   ```
+   [sshd]
+   enabled = true
+   port = 30288
+   maxretry = 4
+   bantime = 1h
+   ```
+   `sudo systemctl enable --now fail2ban` و`sudo fail2ban-client status sshd`.
+5. شيل بورت 22 من firewalld لو كان مفتوح: `sudo firewall-cmd --permanent --remove-service=ssh`.
 
 ## 1.9 اختبار محلي قبل ما نفتح (على السيرفر)
 - `curl http://127.0.0.1:8000/api/health` يرجع ok.
@@ -169,10 +192,13 @@ server {
 - لو الـrepository app نفسه على نفس السيرفر وفيه server block لنفس الدومين على 443: كل server_name+port لازم يكون فريد. لو متعارض، استخدم الدومين الفرعي (2.2).
 - firewalld: `sudo firewall-cmd --permanent --add-service=http --add-service=https` (أو `--add-port=8444/tcp`) ثم `--reload`. ده بس، من غير 8907 و8000.
 
-## 2.4 Sophos
-1. NAT rule (DNAT): من WAN، الـIP العام `41.131.49.42` (أو الجديد) بورت 80 و443 (أو 8444) إلى IP السيرفر الداخلي نفس البورتات. ما تغيّرش قاعدة 8443 الموجودة.
-2. Firewall rule: Allow من WAN إلى السيرفر لنفس البورتات دي بس. يفضل السيرفر في DMZ/VLAN.
-3. فعّل IPS على القاعدة لو متاح. ما تفتحش 8907 ولا 8000 ولا SSH للنت.
+## 2.4 Sophos (الوضع الفعلي عند George)
+الموجود أصلًا: قاعدة DNAT اسمها **ProdServer**: أي خدمة على `41.131.49.42` تتحول لـ`192.168.0.53` (السيرفر). وقاعدة الفايروول **#5** بتسمح **Any service** من الـWAN. وفي قواعد loopback لـ8443 و49595 وPING وTELNET.
+1. **مش محتاج DNAT جديد.** 80 و443 (أو 8444) هيوصلوا للسيرفر بالفعل.
+2. ده معناه: **السيرفر كله مكشوف على الـIP ده، والحماية الفعلية هي firewalld على السيرفر.** لازم نظبطه قبل أي حاجة (القسمين 1.8 و1.8.1).
+3. **توصية (بعد ما نخلص الاختبار):** عدّل قاعدة #5 من Any service لبورتات محددة بس: `80, 443, 8443, 49595` (+ `30288` للـSSH مقيّد بـIP مصدر معروف). ما تشيلش بورت من القاعدة قبل ما تتأكد إنه مش مستخدم (راجع الريبوزيتوري app). جرّب بنافذة صيانة والـrollback جاهز.
+4. شيل قاعدة TELNET لو مش لازمة (بروتوكول غير مشفر). وPING اتركه لو محتاجه للمراقبة.
+5. فعّل IPS و Web/App protection على القاعدة لو متاح. ما تفتحش 8907 ولا 8000.
 
 ## 2.5 اختبارات بعد الفتح (من بره الشركة، مثلا موبايل بداتا)
 1. `https://prod.esmartsoft.net/api/health` (أو `:8444`) يفتح بشهادة سليمة.
