@@ -196,3 +196,8 @@ Future<void> clearSavedLogin() async {
   await _delete(_kLoginId);
   await _delete(_kLoginPass);
 }
+
+/// Small non-secret app preferences (display choices). Same storage rules as above:
+/// keystore on the phone, memory only on the web.
+Future<String?> readPref(String key) => _read('pref_$key');
+Future<void> writePref(String key, String value) => _write('pref_$key', value);

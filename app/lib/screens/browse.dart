@@ -7,6 +7,8 @@ import '../i18n.dart';
 import 'account.dart';
 import 'avatar.dart';
 import 'notifications.dart';
+import '../data/services_layout.dart';
+import 'orbit_services.dart';
 import '../session.dart';
 
 /// One scrim for every photo surface, so white text always has the same contrast.
@@ -147,11 +149,14 @@ class HomeScreen extends StatelessWidget {
       const SizedBox(height: 20),
       Text(i18n.t('our_services'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 12),
-      FutureBuilder<List<ServiceCategory>>(
+      ValueListenableBuilder<ServicesLayout>(
+        valueListenable: servicesLayout,
+        builder: (context, layout, _) => FutureBuilder<List<ServiceCategory>>(
         future: repo.categories(),
         builder: (context, snap) {
           if (!snap.hasData && !snap.hasError) return const SkeletonGrid();
           final l = snap.data ?? const <ServiceCategory>[];
+          if (layout == ServicesLayout.orbit && l.isNotEmpty) return OrbitServices(repo: repo, cats: l);
           Widget pair(int i) => Row(children: [
                 Expanded(child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i]))),
                 const SizedBox(width: 12),
@@ -184,7 +189,7 @@ class HomeScreen extends StatelessWidget {
           }
           return Column(children: rows);
         },
-      ),
+      )),
       const SizedBox(height: 16),
       const SizedBox(height: 16),
       Row(children: [

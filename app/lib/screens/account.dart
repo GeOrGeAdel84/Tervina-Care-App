@@ -14,6 +14,7 @@ import 'addresses.dart';
 import 'password_reset.dart';
 import '../data/biometric_auth.dart';
 import '../data/saved_session.dart';
+import 'services_layout_screen.dart';
 
 /// Order entry point: guests register (mock) first, members go straight to the form.
 void startOrder(BuildContext context, String serviceName, {String serviceId = ''}) {
@@ -160,6 +161,8 @@ class MoreScreen extends StatelessWidget {
             ]),
           ),
         ]),
+        if (!session.isAdmin)
+          group([row(Icons.grid_view_rounded, ar ? 'شكل الخدمات' : 'Services style', key: const ValueKey('servicesLayoutRow'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesLayoutScreen())))]),
         if (!session.isGuest) const _SecurityRows(),
         if (session.role == Role.patient)
           group([row(Icons.location_on_rounded, ar ? 'عناويني' : 'My addresses', key: const ValueKey('myAddressesRow'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyAddressesScreen())))]),

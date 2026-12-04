@@ -6,6 +6,7 @@ import 'data/repository.dart';
 import 'data/saved_session.dart';
 import 'data/biometric_auth.dart';
 import 'data/push.dart';
+import 'data/services_layout.dart';
 import 'i18n.dart';
 import 'session.dart';
 import 'screens/lock_screen.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
   appRepo = useRealApi ? ApiCareRepository(apiBaseUrl) : MockCareRepository();
   await restoreSavedSessions(); // staff or customer: back in without retyping if the saved session is still valid
   lockOnStart = restoredFromStorage && await biometricLockEnabled() && await biometricAvailable();
+  await loadServicesLayout(); // the customer's chosen home layout (Classic unless changed)
   await initPush(); // Android system notifications; no-op unless the Firebase values are passed at build time
   runApp(TervenaApp(repo: appRepo));
 }
