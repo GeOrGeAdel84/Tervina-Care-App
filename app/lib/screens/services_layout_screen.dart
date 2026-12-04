@@ -29,7 +29,7 @@ class ServicesLayoutScreen extends StatelessWidget {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: _card(context, ServicesLayout.classic, ar ? 'الكلاسيكي' : 'Classic', ar ? 'صور كبيرة في شبكة' : 'Big photos in a grid', cur, const _ClassicPreview())),
             const SizedBox(width: 12),
-            Expanded(child: _card(context, ServicesLayout.orbit, ar ? 'المدار' : 'Orbit', ar ? 'لف الحلقة واختار' : 'Turn the ring to choose', cur, const _OrbitPreview())),
+            Expanded(child: _card(context, ServicesLayout.orbit, ar ? 'دائري' : 'Orbit', ar ? 'لف الحلقة واختار' : 'Turn the ring to choose', cur, const _OrbitPreview())),
           ]),
         ]),
       ),
