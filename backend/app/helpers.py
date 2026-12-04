@@ -62,7 +62,7 @@ def _base(r: ServiceRequest) -> dict:
         id=r.ref or str(r.id), service_id=r.service.code, service_name_ar=r.service.name_ar,
         service_name_en=r.service.name_en, category_id=r.service.category.code,
         patient_name=r.patient_name, phone=r.phone, address=r.address, landmark=r.landmark, floor=r.floor or "", apartment=r.apartment or "",
-        symptoms=r.symptoms, notes=r.notes, preferred_time=r.preferred_time, status=r.status,
+        symptoms=r.symptoms, notes=r.notes, preferred_time=r.preferred_time, caregiver_gender=r.caregiver_gender, status=r.status,
         price=_f(r.price), visit_time=r.visit_time, paid_online=r.paid_online,
         cancel_reason=r.cancel_reason, cancelled_by=r.cancelled_by,
         refund_state=r.refund_state, refund_amount=_f(r.refund_amount),

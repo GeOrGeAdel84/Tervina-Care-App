@@ -12,13 +12,13 @@ def staff_login(client, username, password, code="123456"):
 
 def test_catalog(client):
     cats = client.get("/api/categories").json()
-    assert len(cats) == 8 and cats[0]["id"] == "visit" and cats[0]["has_children"] is True
+    assert len(cats) == 7 and cats[0]["id"] == "visit" and cats[0]["has_children"] is True
     subs = client.get("/api/categories/visit/children").json()
     assert [c["id"] for c in subs] == ["visit_specialist", "visit_consultant"]
     svcs = client.get("/api/categories/visit_specialist/services").json()
-    assert len(svcs) == 11 and svcs[0]["category_id"] == "visit_specialist" and svcs[0]["name_ar"].startswith("أخصائي ")
+    assert len(svcs) == 10 and svcs[0]["category_id"] == "visit_specialist" and svcs[0]["name_ar"].startswith("أخصائي ")
     cons = client.get("/api/categories/visit_consultant/services").json()
-    assert len(cons) == 16 and all(x["name_ar"].startswith("استشاري ") for x in cons)
+    assert len(cons) == 15 and all(x["name_ar"].startswith("استشاري ") for x in cons)
     assert not {x["id"] for x in svcs} & {x["id"] for x in cons}
     assert client.get("/api/services/n1").json()["name_en"] == "Injections and IV fluids"
 
@@ -32,7 +32,7 @@ def test_full_flow(client):
     c = {"Authorization": "Bearer " + client.post("/api/auth/login", json={"phone": "01000000001", "password": "secret1"}).json()["token"]}
 
     r = client.post("/api/requests", headers=c, json={
-        "service_id": "n1", "patient_name": "Hag Mahmoud", "phone": "01000000001", "address": "El-Zeitoun, Cairo"})
+        "service_id": "l1", "patient_name": "Hag Mahmoud", "phone": "01000000001", "address": "El-Zeitoun, Cairo"})
     assert r.status_code == 201, r.text
     ref = r.json()["id"]
     assert ref.startswith("A-") and r.json()["status"] == "new"
@@ -93,10 +93,10 @@ def test_full_flow(client):
 def test_cancel_and_decline(client):
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Sara Ali", "phone": "01100000002", "password": "secret2"}).json()["token"]}
     sa = staff_login(client, "root", "Sup3rSecret!")
-    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
+    ref = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
     client.post(f"/api/admin/requests/{ref}/quote", headers=sa, json={"price": 400, "visit_time": "Today 8 PM"})
     assert client.post(f"/api/requests/{ref}/quote/respond", headers=c, json={"accept": False}).json()["status"] == "declined"
-    ref2 = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
+    ref2 = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
     r = client.post(f"/api/admin/requests/{ref2}/cancel", headers=sa, json={"reason": "no nurse available"})
     assert r.json()["status"] == "cancelled" and r.json()["cancel_reason"] == "no nurse available"
     assert client.get("/api/admin/stats", headers=sa).json()["by_status"]["cancelled"] >= 1
@@ -129,7 +129,7 @@ def test_customers_and_overview(client):
     sa = staff_login(client, "root", "Sup3rSecret!")
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Vip Client", "phone": "01011112222", "password": "secret5"}).json()["token"]}
     for i in range(2):
-        ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Vip", "phone": "01011112222",
+        ref = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Vip", "phone": "01011112222",
                           "address": "Zeitoun 5", "landmark": "near metro", "lat": 30.1, "lng": 31.3}).json()["id"]
         client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "confirmed", "price": 300})
         client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "on_way"})
@@ -167,7 +167,7 @@ def test_request_files_and_location(client):
     c = {"Authorization": "Bearer " + r.json()["token"]}
     r2 = client.post("/api/auth/register", json={"name": "Other Person", "phone": "01000000778", "password": "secret1"})
     other = {"Authorization": "Bearer " + r2.json()["token"]}
-    r = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Files Person", "phone": "01000000556",
+    r = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Files Person", "phone": "01000000556",
                                                        "address": "Somewhere 1", "lat": 30.0444, "lng": 31.2357})
     assert r.status_code == 201 and r.json()["lat"] == 30.0444
     ref = r.json()["id"]
@@ -212,7 +212,7 @@ def test_files_encrypted_on_disk_and_key_required(client, monkeypatch):
     from app.config import get_settings
     r = client.post("/api/auth/register", json={"name": "Enc Person", "phone": "01000000888", "password": "secret1"})
     c = {"Authorization": "Bearer " + r.json()["token"]}
-    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Enc Person",
+    ref = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Enc Person",
                                                          "phone": "01000000888", "address": "Somewhere 2"}).json()["id"]
     png = real_image()
     assert client.post(f"/api/requests/{ref}/files?name=rx.png", headers=c, content=png).status_code == 201
@@ -227,9 +227,9 @@ def test_map_address_is_stored_once(client, monkeypatch):
     calls = []
     monkeypatch.setattr(geocode, "reverse", lambda lat, lng: (calls.append((lat, lng)) or ("شارع التحرير، الدقي، الجيزة", "osm")))
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Geo Person", "phone": "01000000999", "password": "secret1"}).json()["token"]}
-    with_loc = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Geo Person", "phone": "01000000999",
+    with_loc = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Geo Person", "phone": "01000000999",
                                                               "address": "Dokki 1", "lat": 30.04, "lng": 31.21}).json()["id"]
-    no_loc = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Geo Person", "phone": "01000000999",
+    no_loc = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Geo Person", "phone": "01000000999",
                                                             "address": "Dokki 2"}).json()["id"]
     sa = staff_login(client, "root", "Sup3rSecret!")
     assert client.post(f"/api/admin/requests/{no_loc}/map-address", headers=sa).status_code == 409
@@ -247,7 +247,7 @@ def test_default_price_confirm_rule_and_floor(client):
     sa = staff_login(client, "root", "Sup3rSecret!")
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Price Person", "phone": "01000000555", "password": "secret1"}).json()["token"]}
 
-    def order(svc="n2", **extra):
+    def order(svc="x2", **extra):
         return client.post("/api/requests", headers=c, json={"service_id": svc, "patient_name": "Price Person", "phone": "01000000555",
                                                               "address": "Zamalek 5", **extra})
     o = order(floor="3", apartment="12")
@@ -265,9 +265,9 @@ def test_default_price_confirm_rule_and_floor(client):
     assert client.get("/api/admin/services", headers=sam).status_code == 403
     svcs = client.get("/api/admin/services", headers=sa).json()
     assert len(svcs) == 42 and svcs[0]["default_price"] is None
-    r = client.patch("/api/admin/services/n2", headers=sa, json={"default_price": 250})
+    r = client.patch("/api/admin/services/x2", headers=sa, json={"default_price": 250})
     assert r.status_code == 200 and r.json()["default_price"] == 250
-    assert client.patch("/api/admin/services/n2", headers=sa, json={"default_price": -5}).status_code == 422
+    assert client.patch("/api/admin/services/x2", headers=sa, json={"default_price": -5}).status_code == 422
     assert client.patch("/api/admin/services/nope", headers=sa, json={"default_price": 5}).status_code == 404
     # default used when confirming without a price; the default itself is untouched
     r = client.post(f"/api/admin/requests/{ref}/status", headers=sa, json={"status": "confirmed"})
@@ -276,9 +276,9 @@ def test_default_price_confirm_rule_and_floor(client):
     ref2 = order().json()["id"]
     r = client.post(f"/api/admin/requests/{ref2}/status", headers=sa, json={"status": "confirmed", "price": 300})
     assert r.json()["price"] == 300
-    assert [s for s in client.get("/api/admin/services", headers=sa).json() if s["id"] == "n2"][0]["default_price"] == 250
+    assert [s for s in client.get("/api/admin/services", headers=sa).json() if s["id"] == "x2"][0]["default_price"] == 250
     # clearing
-    assert client.patch("/api/admin/services/n2", headers=sa, json={"default_price": None}).json()["default_price"] is None
+    assert client.patch("/api/admin/services/x2", headers=sa, json={"default_price": None}).json()["default_price"] is None
 
 
 def test_orders_and_users_permissions(client):
@@ -310,7 +310,7 @@ def test_visit_time_confirm_takes_requested_and_admin_can_change(client):
     sa = staff_login(client, "root", "Sup3rSecret!")
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Time Person", "phone": "01000000557", "password": "secret1"}).json()["token"]}
     def order(**extra):
-        return client.post("/api/requests", headers=c, json={"service_id": "n2", "patient_name": "Time Person", "phone": "01000000557",
+        return client.post("/api/requests", headers=c, json={"service_id": "x2", "patient_name": "Time Person", "phone": "01000000557",
                                                               "address": "Zamalek 5", **extra}).json()["id"]
     a = order(preferred_time="Tomorrow 6 PM")
     r = client.post(f"/api/admin/requests/{a}/status", headers=sa, json={"status": "confirmed", "price": 100})
@@ -328,7 +328,7 @@ def test_notifications(client):
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Notif Cust", "phone": "01000000015", "password": "secret5"}).json()["token"]}
     sa = staff_login(client, "root", "Sup3rSecret!")
     before = client.get("/api/admin/notifications", headers=sa).json()["unread"]
-    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Notif", "phone": "01000000015", "address": "Maadi", "preferred_time": "Today 5 PM"}).json()["id"]
+    ref = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Notif", "phone": "01000000015", "address": "Maadi", "preferred_time": "Today 5 PM"}).json()["id"]
     a = client.get("/api/admin/notifications", headers=sa).json()
     assert a["unread"] == before + 1 and a["items"][0]["request_ref"] == ref and a["items"][0]["kind"] == "new_order"
     assert client.get("/api/notifications", headers=c).json()["unread"] == 0  # customers do not get staff alerts
@@ -351,7 +351,7 @@ def test_saved_addresses(client):
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Addr Cust", "phone": "01000000017", "password": "secret7"}).json()["token"]}
     other = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Addr Other", "phone": "01000000018", "password": "secret8"}).json()["token"]}
     assert client.get("/api/addresses", headers=c).json() == []
-    base = {"service_id": "n1", "patient_name": "Addr", "phone": "01000000017"}
+    base = {"service_id": "l1", "patient_name": "Addr", "phone": "01000000017"}
     # first order: its address is saved automatically as the default
     r = client.post("/api/requests", headers=c, json={**base, "address": "Rehab 1", "floor": "4", "apartment": "41", "lat": 30.06, "lng": 31.48})
     assert r.status_code == 201, r.text
@@ -389,7 +389,7 @@ def test_image_is_compressed_with_thumbnail(client):
     import io
     from PIL import Image
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Img Person", "phone": "01000000611", "password": "secret1"}).json()["token"]}
-    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Img Person", "phone": "01000000611", "address": "x 1"}).json()["id"]
+    ref = client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Img Person", "phone": "01000000611", "address": "x 1"}).json()["id"]
     big = real_image("JPEG", (4000, 3000))
     up = client.post(f"/api/requests/{ref}/files?name=photo.jpg", headers=c, content=big)
     assert up.status_code == 201 and up.json()["mime"] == "image/webp" and up.json()["size"] < len(big)
@@ -408,7 +408,7 @@ def test_image_is_compressed_with_thumbnail(client):
 def test_requests_are_paged(client):
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Page Person", "phone": "01000000612", "password": "secret1"}).json()["token"]}
     for i in range(23):
-        assert client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Page Person", "phone": "01000000612", "address": f"Somewhere {i}"}).status_code == 201
+        assert client.post("/api/requests", headers=c, json={"service_id": "l1", "patient_name": "Page Person", "phone": "01000000612", "address": f"Somewhere {i}"}).status_code == 201
     p1 = client.get("/api/requests", headers=c).json()
     p2 = client.get("/api/requests?offset=20", headers=c).json()
     assert len(p1) == 20 and len(p2) == 3

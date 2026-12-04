@@ -8,6 +8,7 @@ import 'account.dart';
 import 'avatar.dart';
 import 'notifications.dart';
 import '../data/services_layout.dart';
+import '../data/care_gender.dart';
 import 'orbit_services.dart';
 import '../session.dart';
 
@@ -175,6 +176,12 @@ class HomeScreen extends StatelessWidget {
               if (i > 0) rows.add(const SizedBox(height: 12));
               rows.add(seq[i]);
             }
+          } else if (l.length == 7) {
+            final seq = <Widget>[pair(0), wide(2), pair(3), pair(5)];
+            for (var i = 0; i < seq.length; i++) {
+              if (i > 0) rows.add(const SizedBox(height: 12));
+              rows.add(seq[i]);
+            }
           } else if (l.length == 9) {
             final seq = <Widget>[pair(0), wide(2), pair(3), pair(5), pair(7)];
             for (var i = 0; i < seq.length; i++) {
@@ -288,6 +295,47 @@ class SubCategoryScreen extends StatelessWidget {
   final ServiceCategory category;
   const SubCategoryScreen({super.key, required this.repo, required this.category});
 
+  /// Care types first ask for the caregiver gender, then open the type.
+  /// A type with one service opens that service; the rest open their list.
+  Future<void> _open(BuildContext context, ServiceCategory sc) async {
+    if (category.id == 'careteam') {
+      final g = await showModalBottomSheet<String>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(i18n.isAr ? 'عايز مقدم الرعاية ذكر ولا أنثى؟' : 'Caregiver gender',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 14),
+              Row(children: [
+                for (final g in const ['male', 'female']) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: ValueKey('gender_$g'),
+                      onPressed: () => Navigator.pop(ctx, g),
+                      icon: Icon(g == 'male' ? Icons.man : Icons.woman),
+                      label: Text(careGenderLabel(g, i18n.isAr)),
+                    ),
+                  ),
+                  if (g == 'male') const SizedBox(width: 12),
+                ],
+              ]),
+            ]),
+          ),
+        ),
+      );
+      if (g == null || !context.mounted) return;
+      careGender.value = g;
+    }
+    final items = await repo.servicesFor(sc.id);
+    if (!context.mounted) return;
+    Navigator.push(context, MaterialPageRoute(
+        builder: (_) => items.length == 1 && category.id == 'careteam'
+            ? ServiceDetailScreen(repo: repo, service: items.first, category: sc)
+            : CategoryScreen(repo: repo, category: sc)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
@@ -300,7 +348,7 @@ class SubCategoryScreen extends StatelessWidget {
           return ListView(padding: const EdgeInsets.all(16), children: [
             Text(category.name(ar), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text(ar ? 'اختار نوع الطبيب' : 'Choose the doctor type',
+            Text(category.id == 'careteam' ? (ar ? 'اختار نوع الرعاية' : 'Choose the care type') : (ar ? 'اختار نوع الطبيب' : 'Choose the doctor type'),
                 style: TextStyle(fontSize: 13, color: Brand.subtext(context))),
             const SizedBox(height: 16),
             if (!snap.hasData && !snap.hasError) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
@@ -310,7 +358,7 @@ class SubCategoryScreen extends StatelessWidget {
                 child: InkWell(
                   key: ValueKey('sub_${sc.id}'),
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryScreen(repo: repo, category: sc))),
+                  onTap: () => _open(context, sc),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(20),
                     child: SizedBox(
@@ -323,8 +371,14 @@ class SubCategoryScreen extends StatelessWidget {
                         _scrim,
                         Positioned(
                           bottom: 14, right: 16, left: 16,
-                          child: Text(sc.name(ar),
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 22)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            Text(sc.name(ar),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 22)),
+                            if (category.id == 'careteam') ...[
+                              const SizedBox(height: 2),
+                              Text(sc.desc(ar), style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.4)),
+                            ],
+                          ]),
                         ),
                       ]),
                     ),

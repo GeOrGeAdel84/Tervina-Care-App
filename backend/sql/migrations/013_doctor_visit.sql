@@ -36,12 +36,14 @@ INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,im
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'cs7',id,'استشاري صدر','Consultant Chest','طلب كشف منزلي','Request a home visit','assets/images/ai/s7.jpg',7 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'cs8',id,'استشاري جراحة مخ وأعصاب','Consultant Neurosurgery','طلب كشف منزلي','Request a home visit','assets/images/ai/s8.jpg',8 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'cs9',id,'استشاري جراحة المسالك البولية','Consultant Urology surgery','طلب كشف منزلي','Request a home visit','assets/images/ai/s9.jpg',9 FROM categories WHERE code='visit_consultant';
-INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'cs10',id,'استشاري جلدية','Consultant Dermatology','طلب كشف منزلي','Request a home visit','assets/images/ai/s10.jpg',10 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'cs11',id,'استشاري أنف وأذن وحنجرة','Consultant Ear, nose and throat','طلب كشف منزلي','Request a home visit','assets/images/ai/s11.jpg',11 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'c1',id,'استشاري جراحة القلب والصدر','Consultant Cardiothoracic surgery','استشاري فقط','Consultant only','assets/images/ai/cat_specialists.jpg',12 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'c2',id,'استشاري جراحة الأوعية الدموية','Consultant Vascular surgery','استشاري فقط','Consultant only','assets/images/ai/cat_specialists.jpg',13 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'c3',id,'استشاري الأورام','Consultant Oncology','استشاري فقط','Consultant only','assets/images/ai/cat_specialists.jpg',14 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'c4',id,'استشاري جراحة التجميل والحروق','Consultant Plastic and burns surgery','استشاري فقط','Consultant only','assets/images/ai/cat_specialists.jpg',15 FROM categories WHERE code='visit_consultant';
 INSERT IGNORE INTO services (code,category_id,name_ar,name_en,desc_ar,desc_en,image,sort_order) SELECT 'c5',id,'استشاري أمراض الدم','Consultant Hematology','استشاري فقط','Consultant only','assets/images/ai/cat_specialists.jpg',16 FROM categories WHERE code='visit_consultant';
+
+-- dermatology is not offered: hidden (not deleted) so any old order that points to it still opens
+UPDATE services SET active = 0 WHERE code IN ('s10','cs10');
 
 INSERT IGNORE INTO schema_migrations (version) VALUES ('013_doctor_visit');

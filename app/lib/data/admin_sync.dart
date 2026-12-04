@@ -17,7 +17,9 @@ AdminOrder orderFromJson(Map j) {
   };
   final symptoms = (j['symptoms'] ?? '') as String;
   final notes = (j['notes'] ?? '') as String;
-  final note = [symptoms, notes].where((s) => s.trim().isNotEmpty).join(' - ');
+  final cg = (j['caregiver_gender'] ?? '') as String;
+  final cgText = cg == 'male' ? 'مقدم الرعاية: ذكر' : cg == 'female' ? 'مقدم الرعاية: أنثى' : '';
+  final note = [cgText, symptoms, notes].where((s) => s.trim().isNotEmpty).join(' - ');
   final when = (j['preferred_time'] ?? '') as String;
   final address = (j['address'] ?? '') as String;
   final refund = switch (j['refund_state']) {

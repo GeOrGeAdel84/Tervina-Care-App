@@ -37,13 +37,15 @@ class ServiceRequest {
   final String refundState, cancelReason; // refundState: none | requested | refunded
   /// Who cancelled: 'staff' or 'customer'. Empty when nobody cancelled.
   final String cancelledBy;
+  /// For care-team orders: 'male' or 'female'. Empty otherwise.
+  final String caregiverGender;
   const ServiceRequest({
     required this.id, required this.serviceNameAr, required this.serviceNameEn,
     required this.patientName, required this.phone, required this.address,
     required this.status, required this.createdLabel,
     this.price, this.visitTimeAr, this.visitTimeEn,
     this.landmark = '', this.floor = '', this.apartment = '', this.preferredTime = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
-    this.stage = '', this.refundState = 'none', this.cancelReason = '', this.cancelledBy = '',
+    this.stage = '', this.refundState = 'none', this.cancelReason = '', this.cancelledBy = '', this.caregiverGender = '',
   });
 }
 
@@ -171,6 +173,7 @@ class ApiCareRepository implements CareRepository {
       floor: (j['floor'] ?? '') as String,
       apartment: (j['apartment'] ?? '') as String,
       symptoms: (j['symptoms'] ?? '') as String,
+      caregiverGender: (j['caregiver_gender'] ?? '') as String,
       notes: (j['notes'] ?? '') as String,
       hasLocation: j['lat'] != null && j['lng'] != null,
       fileNames: [for (final f in (j['files'] as List? ?? const [])) ((f as Map)['name'] ?? '') as String],
@@ -217,9 +220,8 @@ class ApiCareRepository implements CareRepository {
 class MockCareRepository implements CareRepository {
   static const categoriesSeed = <ServiceCategory>[
     ServiceCategory('visit', 'زيارة طبيب', 'Doctor visit', 'كشف منزلي بطبيب أخصائي أو استشاري', 'Home visit by a specialist or consultant', Icons.medical_information, imagePath: 'assets/images/ai/cat_gp.jpg', hasChildren: true),
-    ServiceCategory('nursing', 'تمريض منزلي خاص', 'Private home nursing', 'تمريض محترف في البيت، زيارة أو إقامة', 'Professional nursing at home, visits or stays', Icons.medical_services, imagePath: 'assets/images/ai/cat_nursing.jpg'),
-    ServiceCategory('elderly', 'رعاية المرضى وكبار السن', 'Patient and elderly care', 'خدمات الرعاية التمريضية للمرضى وكبار السن', 'Nursing care for patients and seniors', Icons.elderly, imagePath: 'assets/images/ai/cat_elderly.jpg'),
     ServiceCategory('radiology', 'الأشعة', 'Radiology', 'X-ray، سونار، إيكو، دوبلر', 'X-ray, ultrasound, echo, Doppler', Icons.radar, imagePath: 'assets/images/ai/cat_radiology.jpg'),
+    ServiceCategory('careteam', 'فريق رعاية طبية', 'Medical care team', 'مرافق، مساعد تمريض، تمريض، أو تمريض رعاية مركزة في البيت', 'Companion, nursing assistant, nurse or intensive-care nurse at home', Icons.medical_services, imagePath: 'assets/images/ai/cat_nursing.jpg', hasChildren: true),
     ServiceCategory('homeexams', 'الفحوصات المنزلية', 'Home examinations', 'رسم قلب في المنزل', 'ECG at home', Icons.home_work, imagePath: 'assets/images/ai/cat_homeexams.jpg'),
     ServiceCategory('lab', 'المعمل والتحاليل', 'Lab and tests', 'سحب تحاليل وعينات من المنزل', 'Lab tests and samples collected at home', Icons.science, imagePath: 'assets/images/ai/cat_lab.jpg'),
     ServiceCategory('physio', 'العلاج الطبيعي', 'Physiotherapy', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and mobility rehabilitation sessions', Icons.accessibility_new, imagePath: 'assets/images/ai/cat_physio.jpg'),
@@ -229,15 +231,21 @@ class MockCareRepository implements CareRepository {
   static const subcategoriesSeed = <ServiceCategory>[
     ServiceCategory('visit_specialist', 'أخصائي', 'Specialist', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s1.jpg'),
     ServiceCategory('visit_consultant', 'استشاري', 'Consultant', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s6.jpg'),
+    ServiceCategory('care_companion', 'مرافق أو جليس', 'Companion or sitter', 'مرافقة ومتابعة ومساعدة يومية، من غير إجراءات تمريضية', 'Company, follow-up and daily help, no nursing procedures', Icons.elderly, imagePath: 'assets/images/ai/el1.jpg'),
+    ServiceCategory('care_assistant', 'مساعد تمريض', 'Nursing assistant', 'رعاية شخصية ومتابعة العلامات الحيوية وإعطاء الدواء بالفم', 'Personal care, vital signs and oral medication', Icons.medical_services, imagePath: 'assets/images/ai/cat_elderly.jpg'),
+    ServiceCategory('care_nurse', 'تمريض', 'Nursing', 'الحقن والمحاليل، الجروح والغرز، تمريض الأطفال، القسطرة وغيرها', 'Injections, IV, wounds, pediatric nursing, catheters and more', Icons.medical_services, imagePath: 'assets/images/ai/cat_nursing.jpg'),
+    ServiceCategory('care_icu', 'تمريض رعاية مركزة', 'Intensive-care nursing', 'رعاية الحالات الحرجة والمتصلين بأجهزة في البيت', 'Care for critical patients and those on devices at home', Icons.monitor_heart, imagePath: 'assets/images/ai/n5.jpg'),
   ];
 
   static const servicesSeed = <ServiceItem>[
-    ServiceItem('n1', 'nursing', 'الحقن والمحاليل', 'Injections and IV fluids', 'تركيب كانيولا، محلول وريدي، حقن عضلي ووريدي، اختبار حساسية', 'Cannula placement, IV fluids, intramuscular and intravenous injections, allergy tests', 'assets/images/ai/n1.jpg'),
-    ServiceItem('n2', 'nursing', 'الجروح والغرز', 'Wounds and stitches', 'غيار، فك غرز، غيارات القدم السكري، تنظيف بجهاز الفاكيوم', 'Dressings, stitch removal, diabetic foot dressings, vacuum-device cleaning', 'assets/images/ai/n2.jpg'),
-    ServiceItem('n3', 'nursing', 'تمريض الأطفال', 'Pediatric nursing', 'تشفيط البلغم، تنظيف الأنف', 'Phlegm suction, nasal cleaning', 'assets/images/ai/n3.jpg'),
-    ServiceItem('n4', 'nursing', 'تركيب القسطرة البولية', 'Urinary catheter placement', 'تحت إشراف طبيب متخصص', 'Under the supervision of a specialist doctor', 'assets/images/ai/n4.jpg'),
-    ServiceItem('n5', 'nursing', 'خدمات تمريضية أخرى', 'Other nursing services', 'تشفيط، تغيير أنبوبة التغذية، جلسة نيبوليزر، جلسة أكسجين، مساج ليمفاوي', 'Suction, feeding tube change, nebulizer session, oxygen session, lymphatic massage', 'assets/images/ai/n5.jpg'),
-    ServiceItem('el1', 'elderly', 'الرعاية التمريضية للمرضى وكبار السن', 'Nursing care for patients and seniors', 'رعاية تمريضية للمرضى وكبار السن في البيت', 'Nursing care for patients and seniors at home', 'assets/images/ai/el1.jpg'),
+    ServiceItem('n1', 'care_nurse', 'الحقن والمحاليل', 'Injections and IV fluids', 'تركيب كانيولا، محلول وريدي، حقن عضلي ووريدي، اختبار حساسية', 'Cannula placement, IV fluids, intramuscular and intravenous injections, allergy tests', 'assets/images/ai/n1.jpg'),
+    ServiceItem('n2', 'care_nurse', 'الجروح والغرز', 'Wounds and stitches', 'غيار، فك غرز، غيارات القدم السكري، تنظيف بجهاز الفاكيوم', 'Dressings, stitch removal, diabetic foot dressings, vacuum-device cleaning', 'assets/images/ai/n2.jpg'),
+    ServiceItem('n3', 'care_nurse', 'تمريض الأطفال', 'Pediatric nursing', 'تشفيط البلغم، تنظيف الأنف', 'Phlegm suction, nasal cleaning', 'assets/images/ai/n3.jpg'),
+    ServiceItem('n4', 'care_nurse', 'تركيب القسطرة البولية', 'Urinary catheter placement', 'تحت إشراف طبيب متخصص', 'Under the supervision of a specialist doctor', 'assets/images/ai/n4.jpg'),
+    ServiceItem('n5', 'care_nurse', 'خدمات تمريضية أخرى', 'Other nursing services', 'تشفيط، تغيير أنبوبة التغذية، جلسة نيبوليزر، جلسة أكسجين، مساج ليمفاوي', 'Suction, feeding tube change, nebulizer session, oxygen session, lymphatic massage', 'assets/images/ai/n5.jpg'),
+    ServiceItem('cc1', 'care_companion', 'مرافق أو جليس', 'Companion or sitter', 'يرافق المريض أو كبير السن ويفضل جنبه:\n• الجلوس والمؤانسة ومتابعة حالته\n• مساعدته في الأكل والشرب والحركة داخل البيت\n• تذكيره بمواعيد الدواء\n• مرافقته للمستشفى أو العيادة أو الفحوصات\n• لا يقوم بإجراءات تمريضية', 'Keeps the patient or senior company: sitting and follow-up, help with eating, drinking and moving around, medicine reminders, going with them to hospital or clinic. No nursing procedures.', 'assets/images/ai/el1.jpg'),
+    ServiceItem('ca1', 'care_assistant', 'مساعد تمريض', 'Nursing assistant', 'رعاية شخصية ومتابعة بسيطة تحت إشراف الطبيب:\n• المساعدة في الاستحمام والنظافة الشخصية وتغيير الملابس\n• تغيير وضع المريض للوقاية من قرح الفراش\n• قياس الضغط والنبض والحرارة والسكر وتسجيلها\n• إعطاء الأدوية بالفم حسب الجدول\n• مساعدة التمريض في الرعاية اليومية', 'Personal care and simple follow-up under the doctor: bathing and hygiene, repositioning to prevent bed sores, blood pressure, pulse, temperature and sugar readings, oral medicine on schedule.', 'assets/images/ai/cat_elderly.jpg'),
+    ServiceItem('ci1', 'care_icu', 'تمريض رعاية مركزة', 'Intensive-care nursing', 'رعاية الحالات الحرجة في البيت:\n• متابعة جهاز التنفس والأكسجين وتغيير الأجهزة\n• الشفط والتغذية بالأنبوبة والقسطرة\n• مراقبة مستمرة للعلامات الحيوية والمحاليل والحقن الوريدية\n• التعامل مع الطوارئ بالتنسيق مع الطبيب المعالج\n• رعاية ما بعد العمليات والمرضى المتصلين بأجهزة', 'Care for critical patients at home: ventilator and oxygen follow-up, suction, tube feeding and catheters, continuous monitoring of vitals and IV therapy, emergencies with the treating doctor.', 'assets/images/ai/n5.jpg'),
     ServiceItem('l1', 'lab', 'سحب تحاليل وعينات من المنزل', 'Home lab sampling', 'سحب التحاليل والعينات من المنزل', 'Lab tests and samples collected at home', 'assets/images/ai/l1.jpg'),
     ServiceItem('p1', 'physio', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and rehab sessions', 'جلسات علاج طبيعي وتأهيل حركي في البيت', 'Physiotherapy and mobility rehab sessions at home', 'assets/images/ai/p1.jpg'),
     ServiceItem('s1', 'visit_specialist', 'أخصائي باطنة عامة', 'Specialist General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s1.jpg'),
@@ -249,7 +257,6 @@ class MockCareRepository implements CareRepository {
     ServiceItem('s7', 'visit_specialist', 'أخصائي صدر', 'Specialist Chest', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s7.jpg'),
     ServiceItem('s8', 'visit_specialist', 'أخصائي جراحة مخ وأعصاب', 'Specialist Neurosurgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s8.jpg'),
     ServiceItem('s9', 'visit_specialist', 'أخصائي جراحة المسالك البولية', 'Specialist Urology surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s9.jpg'),
-    ServiceItem('s10', 'visit_specialist', 'أخصائي جلدية', 'Specialist Dermatology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s10.jpg'),
     ServiceItem('s11', 'visit_specialist', 'أخصائي أنف وأذن وحنجرة', 'Specialist Ear, nose and throat', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s11.jpg'),
     ServiceItem('cs1', 'visit_consultant', 'استشاري باطنة عامة', 'Consultant General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s1.jpg'),
     ServiceItem('cs2', 'visit_consultant', 'استشاري جراحة عامة', 'Consultant General surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s2.jpg'),
@@ -260,7 +267,6 @@ class MockCareRepository implements CareRepository {
     ServiceItem('cs7', 'visit_consultant', 'استشاري صدر', 'Consultant Chest', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s7.jpg'),
     ServiceItem('cs8', 'visit_consultant', 'استشاري جراحة مخ وأعصاب', 'Consultant Neurosurgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s8.jpg'),
     ServiceItem('cs9', 'visit_consultant', 'استشاري جراحة المسالك البولية', 'Consultant Urology surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s9.jpg'),
-    ServiceItem('cs10', 'visit_consultant', 'استشاري جلدية', 'Consultant Dermatology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s10.jpg'),
     ServiceItem('cs11', 'visit_consultant', 'استشاري أنف وأذن وحنجرة', 'Consultant Ear, nose and throat', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s11.jpg'),
     ServiceItem('c1', 'visit_consultant', 'استشاري جراحة القلب والصدر', 'Consultant Cardiothoracic surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
     ServiceItem('c2', 'visit_consultant', 'استشاري جراحة الأوعية الدموية', 'Consultant Vascular surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
@@ -300,7 +306,7 @@ class MockCareRepository implements CareRepository {
   @override
   Future<List<ServiceCategory>> categories() async => categoriesSeed;
   @override
-  Future<List<ServiceCategory>> subcategories(String categoryId) async => categoryId == 'visit' ? subcategoriesSeed : const [];
+  Future<List<ServiceCategory>> subcategories(String categoryId) async => subcategoriesSeed.where((c) => categoryId == 'visit' ? c.id.startsWith('visit_') : categoryId == 'careteam' ? c.id.startsWith('care_') : false).toList();
   @override
   Future<List<ServiceItem>> servicesFor(String categoryId) async =>
       servicesSeed.where((s) => s.categoryId == categoryId).toList();

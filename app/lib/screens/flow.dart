@@ -10,6 +10,7 @@ import '../data/api_client.dart';
 import '../data/contact.dart';
 import '../data/addresses.dart';
 import '../data/attachments.dart';
+import '../data/care_gender.dart';
 import '../data/location.dart';
 import '../data/repository.dart';
 import '../i18n.dart';
@@ -34,6 +35,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   final symptoms = TextEditingController();
   final notes = TextEditingController();
   bool sending = false;
+  String? gender = careGender.value;
   bool locating = false;
   double? lat, lng;
   final List<PickedAttachment> files = [];
@@ -92,6 +94,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     final digits = phone.text.replaceAll(RegExp(r'[^0-9٠-٩]'), '');
     if (digits.length < 10) return ar ? 'اكتب رقم موبايل صحيح' : 'Enter a valid phone number';
     if (chosen == null && address.text.trim().length < 3) return ar ? 'اكتب العنوان (٣ حروف على الأقل)' : 'Enter the address (at least 3 characters)';
+    if (isCareService(widget.serviceId) && gender == null) return ar ? 'اختار نوع مقدم الرعاية: ذكر أو أنثى' : 'Choose the caregiver gender';
     return null;
   }
 
@@ -142,6 +145,23 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             child: Text(widget.serviceName,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Brand.heading(context))),
           ),
+        if (isCareService(widget.serviceId)) Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(ar ? 'مقدم الرعاية *' : 'Caregiver *', style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              key: const ValueKey('care_gender'),
+              emptySelectionAllowed: true,
+              segments: [
+                ButtonSegment(value: 'male', icon: const Icon(Icons.man), label: Text(careGenderLabel('male', ar))),
+                ButtonSegment(value: 'female', icon: const Icon(Icons.woman), label: Text(careGenderLabel('female', ar))),
+              ],
+              selected: {if (gender != null) gender!},
+              onSelectionChanged: (v) => setState(() => gender = v.isEmpty ? null : v.first),
+            ),
+          ]),
+        ),
         field('patient_name', Icons.person, c: name),
         field('phone_number', Icons.phone, c: phone, kt: TextInputType.phone),
         if (chosen != null) ...[
@@ -273,6 +293,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
               try {
                 final ref = await appRepo.submitRequest({
                   'service_id': widget.serviceId,
+                  if (isCareService(widget.serviceId) && gender != null) 'caregiver_gender': gender!,
                   'patient_name': name.text.trim(),
                   'phone': phone.text.trim(),
                   'address': chosen?.address ?? address.text.trim(),
@@ -602,6 +623,7 @@ class RequestDetailScreen extends StatelessWidget {
                 (ar ? 'الدور' : 'Floor', request.floor),
                 (ar ? 'رقم الشقة' : 'Apartment', request.apartment),
                 (ar ? 'علامة مميزة' : 'Landmark', request.landmark),
+                if (request.caregiverGender.isNotEmpty) (ar ? 'مقدم الرعاية' : 'Caregiver', careGenderLabel(request.caregiverGender, ar)),
                 (ar ? 'الأعراض' : 'Symptoms', request.symptoms),
                 (ar ? 'ملاحظات' : 'Notes', request.notes),
                 (ar ? 'تاريخ الطلب' : 'Sent on', request.createdLabel),

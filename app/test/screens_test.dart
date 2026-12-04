@@ -177,9 +177,9 @@ void main() {
   testWidgets('home light', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_light', MainShell(repo: repo)); });
   testWidgets('home dark', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_dark', MainShell(repo: repo), dark: true); });
   testWidgets('category', (t) async => shot(t, 'category',
-      CategoryScreen(repo: repo, category: cat('nursing'))));
+      CategoryScreen(repo: repo, category: MockCareRepository.subcategoriesSeed.firstWhere((c) => c.id == 'care_nurse'))));
   testWidgets('service detail', (t) async => shot(t, 'service_detail',
-      ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.first, category: cat('nursing'))));
+      ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.first, category: MockCareRepository.subcategoriesSeed.firstWhere((c) => c.id == 'care_nurse'))));
   testWidgets('request form', (t) async => shot(t, 'request_form', const RequestFormScreen()));
     testWidgets('my requests', (t) async {
     i18n.setLocale('ar');

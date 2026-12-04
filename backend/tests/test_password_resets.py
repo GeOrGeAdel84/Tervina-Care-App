@@ -128,7 +128,7 @@ def test_push_is_off_without_firebase(client):
     # a notification still works and never fails when push is not configured
     cid, c = _register(client, phone="01200000042", password="secret7")
     r = client.post("/api/requests", headers=c, json={
-        "service_id": "n1", "patient_name": "Push Test", "phone": "01200000042", "address": "Cairo"})
+        "service_id": "l1", "patient_name": "Push Test", "phone": "01200000042", "address": "Cairo"})
     assert r.status_code == 201
     assert client.get("/api/notifications", headers=c).status_code == 200
 

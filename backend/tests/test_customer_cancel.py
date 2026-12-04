@@ -10,7 +10,7 @@ def _register(client, phone="01200000301", password="secret1"):
 
 def _new(client, h, phone="01200000301"):
     r = client.post("/api/requests", headers=h,
-                    json={"service_id": "n1", "patient_name": "Cancel Me", "phone": phone, "address": "Nasr City"})
+                    json={"service_id": "l1", "patient_name": "Cancel Me", "phone": phone, "address": "Nasr City"})
     assert r.status_code == 201, r.text
     return r.json()["id"]
 
