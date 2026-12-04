@@ -56,6 +56,30 @@ Future<String?> askCaregiverGender(BuildContext context) {
   );
 }
 
+/// Three short points per care type for the hover card: [Arabic, English].
+const _hoverBullets = <String, List<List<String>>>{
+  'care_companion': [
+    ['جلوس ومؤانسة ومتابعة', 'Company and follow-up'],
+    ['مساعدة في الأكل والحركة', 'Help eating and moving'],
+    ['مرافقة للمستشفى والعيادة', 'Goes with them to clinic'],
+  ],
+  'care_assistant': [
+    ['نظافة شخصية واستحمام', 'Bathing and hygiene'],
+    ['قياس الضغط والسكر والحرارة', 'Vitals and blood sugar'],
+    ['إعطاء الدواء بالفم', 'Oral medication'],
+  ],
+  'care_nurse': [
+    ['حقن ومحاليل', 'Injections and IV'],
+    ['جروح وغرز وقسطرة', 'Wounds, stitches, catheter'],
+    ['تمريض أطفال وخدمات أخرى', 'Pediatric and more'],
+  ],
+  'care_icu': [
+    ['متابعة جهاز التنفس والأكسجين', 'Ventilator and oxygen'],
+    ['شفط وتغذية بالأنبوبة', 'Suction and tube feeding'],
+    ['مراقبة مستمرة للحالة', 'Continuous monitoring'],
+  ],
+};
+
 /// Desktop and web only: hovering with a mouse shows a card with what the type does.
 /// Touch screens never hover, so phones keep the plain behaviour (the description is on the page).
 class HoverInfo extends StatefulWidget {
@@ -70,17 +94,17 @@ class HoverInfo extends StatefulWidget {
 class _HoverInfoState extends State<HoverInfo> {
   final _link = LayerLink();
   OverlayEntry? _entry;
-  List<ServiceItem>? _items;
 
   Future<void> _show() async {
     if (_entry != null) return;
-    _items ??= await widget.repo.servicesFor(widget.category.id);
     if (!mounted || _entry != null) return;
     final ar = i18n.isAr;
-    final items = _items!;
+    final bullets = (_hoverBullets[widget.category.id] ?? const <List<String>>[]);
+    if (bullets.isEmpty) return;
+    final c = widget.category;
     _entry = OverlayEntry(
       builder: (ctx) => Positioned(
-        width: 300,
+        width: 240,
         child: CompositedTransformFollower(
           link: _link,
           showWhenUnlinked: false,
@@ -89,26 +113,43 @@ class _HoverInfoState extends State<HoverInfo> {
           child: IgnorePointer(
             child: Material(
               key: const ValueKey('hover_card'),
-              elevation: 8,
-              shadowColor: Colors.black38,
+              elevation: 10,
+              shadowColor: Colors.black26,
               surfaceTintColor: Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
               color: Theme.of(ctx).cardColor,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(widget.category.name(ar), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                  const SizedBox(height: 6),
-                  if (items.length == 1)
-                    Text(items.first.desc(ar), style: const TextStyle(fontSize: 12.5, height: 1.6))
-                  else
-                    for (final s in items)
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  color: Brand.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(children: [
+                    Icon(c.icon, color: Colors.white, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(c.name(ar),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final b in bullets)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text('• ${s.name(ar)}: ${s.desc(ar)}', style: const TextStyle(fontSize: 12, height: 1.5)),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Icon(Icons.check_circle, size: 15, color: Brand.primary),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(ar ? b[0] : b[1], style: const TextStyle(fontSize: 13, height: 1.35))),
+                        ]),
                       ),
-                ]),
-              ),
+                  ]),
+                ),
+              ]),
             ),
           ),
         ),
