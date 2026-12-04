@@ -30,6 +30,20 @@ cd app
 call flutter pub get
 call flutter build apk --release --dart-define=API_MODE=real --dart-define=API_BASE_URL=%API_URL% !PUSH_ARGS!
 if errorlevel 1 (echo BUILD FAILED & pause & exit /b 1)
-explorer "%CD%\build\app\outputs\flutter-apk"
+
+rem Name the build GA_Tervina_v<N>.apk next to app-release.apk. The counter is the last
+rem number used, kept in %USERPROFILE%\tervina_apk_version.txt (created on first run,
+rem starts at 3 by hand, so the first scripted build is v4).
+set "VER_FILE=%USERPROFILE%\tervina_apk_version.txt"
+set "VER=3"
+if exist "%VER_FILE%" set /p VER=<"%VER_FILE%"
+set /a VER+=1 >nul
+set "OUT_DIR=%CD%\build\app\outputs\flutter-apk"
+set "OUT_NAME=GA_Tervina_v%VER%.apk"
+copy /Y "%OUT_DIR%\app-release.apk" "%OUT_DIR%\%OUT_NAME%" >nul
+if errorlevel 1 (echo COPY FAILED - the APK is still there as app-release.apk & pause & exit /b 1)
+>"%VER_FILE%" echo %VER%
+echo Built %OUT_NAME%
+explorer "%OUT_DIR%"
 echo Done
 pause

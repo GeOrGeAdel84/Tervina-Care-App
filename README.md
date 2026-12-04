@@ -35,6 +35,10 @@ The app is built in one of two modes, chosen when building:
 - Demo mode (default): sample data, no server needed.
 - Real mode: `--dart-define=API_MODE=real --dart-define=API_BASE_URL=<your server address>`
 
+On Windows, `build_tervina_apk.bat` runs the real-mode build and names each APK
+`GA_Tervina_v<N>.apk` next to `app-release.apk`. The number counts up from a small
+counter file (`tervina_apk_version.txt`) in the user folder, starting at v4.
+
 Push notifications (Android, Firebase Cloud Messaging) are off unless the build passes all five values:
 
 ```
