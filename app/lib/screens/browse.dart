@@ -89,6 +89,12 @@ class BrandHeader extends StatelessWidget {
   }
 }
 
+/// Which part of a photo stays visible when a card crops it. Portraits keep the head:
+/// the nursing photo has the nurse's face near the top edge, and a wide card would
+/// otherwise cut it off at the centre.
+Alignment photoAlignment(String? path) =>
+    (path ?? '').endsWith('cat_nursing.jpg') ? const Alignment(0, -1) : Alignment.center;
+
 class HomeScreen extends StatelessWidget {
   final CareRepository repo;
   const HomeScreen({super.key, required this.repo});
@@ -154,7 +160,7 @@ class HomeScreen extends StatelessWidget {
                 else
                   const Expanded(child: SizedBox()),
               ]);
-          Widget wide(int i) => AspectRatio(aspectRatio: 2.1, child: _serviceCard(context, l[i]));
+          Widget wide(int i) => AspectRatio(aspectRatio: 1.5, child: _serviceCard(context, l[i]));
           // Rhythm: two cards, a wide card, two, two, a wide card.
           final rows = <Widget>[];
           if (l.length == 8) {
@@ -213,7 +219,7 @@ class HomeScreen extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: Stack(fit: StackFit.expand, children: [
-          Image.asset(c.imagePath, fit: BoxFit.cover,
+          Image.asset(c.imagePath, fit: BoxFit.cover, alignment: photoAlignment(c.imagePath),
               errorBuilder: (_, __, ___) => Container(
                   color: Brand.softBlue,
                   child: Icon(c.icon, color: Brand.primary, size: 40))),
@@ -284,7 +290,7 @@ class CategoryScreen extends StatelessWidget {
             SizedBox(
               height: 170,
               child: Stack(fit: StackFit.expand, children: [
-                Image.asset(category.imagePath, fit: BoxFit.cover,
+                Image.asset(category.imagePath, fit: BoxFit.cover, alignment: photoAlignment(category.imagePath),
                     errorBuilder: (_, __, ___) => Container(
                         decoration: const BoxDecoration(
                             gradient: LinearGradient(colors: [Brand.primary, Brand.medicalBlue])),
