@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config/api_config.dart';
 import '../session.dart';
@@ -11,6 +12,31 @@ import 'staff.dart';
 /// password or the authenticator code. The token expires on the server (STAFF_TOKEN_HOURS, 48 h).
 const _store = FlutterSecureStorage();
 const _key = 'staff_token';
+
+/// The browser has no OS keystore, so the web build keeps the token in memory only: it survives
+/// navigation inside the app but not a page refresh. Android and iOS keep the keystore path as is.
+String? _webToken;
+
+Future<String?> _readToken() async {
+  if (kIsWeb) return _webToken;
+  return _store.read(key: _key);
+}
+
+Future<void> _writeToken(String value) async {
+  if (kIsWeb) {
+    _webToken = value;
+    return;
+  }
+  await _store.write(key: _key, value: value);
+}
+
+Future<void> _deleteToken() async {
+  if (kIsWeb) {
+    _webToken = null;
+    return;
+  }
+  await _store.delete(key: _key);
+}
 
 /// Seconds since epoch of the token's `exp` claim, or null if it cannot be read.
 int? _expiry(String token) {
@@ -27,13 +53,13 @@ int? _expiry(String token) {
 Future<void> saveStaffSession(String token) async {
   if (!useRealApi) return;
   try {
-    await _store.write(key: _key, value: token);
+    await _writeToken(token);
   } catch (_) {}
 }
 
 Future<void> clearSavedSession() async {
   try {
-    await _store.delete(key: _key);
+    await _deleteToken();
   } catch (_) {}
 }
 
@@ -41,7 +67,7 @@ Future<void> clearSavedSession() async {
 Future<void> restoreStaffSession() async {
   if (!useRealApi) return;
   try {
-    final token = await _store.read(key: _key);
+    final token = await _readToken();
     if (token == null) return;
     final exp = _expiry(token);
     if (exp == null || exp <= DateTime.now().millisecondsSinceEpoch ~/ 1000) {

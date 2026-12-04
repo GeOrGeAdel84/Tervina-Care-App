@@ -24,7 +24,8 @@ const String _appId = String.fromEnvironment('FIREBASE_APP_ID');
 const String _senderId = String.fromEnvironment('FIREBASE_SENDER_ID');
 const String _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
 
-bool get pushConfigured => pushEnabled && _apiKey.isNotEmpty && _appId.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty;
+bool get pushConfigured =>
+    !kIsWeb && pushEnabled && _apiKey.isNotEmpty && _appId.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty;
 
 bool _ready = false;
 String? _token;
