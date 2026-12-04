@@ -19,9 +19,10 @@ from .security import hash_secret, new_totp_secret, totp_uri
 
 def seed_catalog(db) -> None:
     cats = {c.code: c for c in db.scalars(select(Category))}
-    for i, (code, ar, en, dar, den, icon, img) in enumerate(CATEGORIES):
+    for i, (code, ar, en, dar, den, icon, img, *rest) in enumerate(CATEGORIES):
         if code not in cats:
-            c = Category(code=code, name_ar=ar, name_en=en, desc_ar=dar, desc_en=den, icon=icon, image=img, sort_order=i)
+            c = Category(code=code, name_ar=ar, name_en=en, desc_ar=dar, desc_en=den, icon=icon, image=img, sort_order=i,
+                         parent_code=rest[0] if rest else None)
             db.add(c)
             db.flush()
             cats[code] = c

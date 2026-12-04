@@ -139,7 +139,9 @@ void main() {
   testWidgets('expired', (t) async => shot(t, 'expired', const ExpiredScreen()));
   testWidgets('home tall light', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_tall_light', MainShell(repo: repo), h: 1500); });
   testWidgets('home tall dark', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500); });
-  testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: cat('specialists')), h: 1500));
+  testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: MockCareRepository.subcategoriesSeed[0]), h: 1500));
+  testWidgets('consultants', (t) async => shot(t, 'cat_consultants', CategoryScreen(repo: repo, category: MockCareRepository.subcategoriesSeed[1]), h: 2000));
+  testWidgets('doctor visit types', (t) async => shot(t, 'visit_types', SubCategoryScreen(repo: repo, category: cat('visit'))));
   testWidgets('radiology', (t) async => shot(t, 'cat_radiology', CategoryScreen(repo: repo, category: cat('radiology'))));
   testWidgets('homeexams', (t) async => shot(t, 'detail_homeexams',
       ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.firstWhere((x) => x.id == 'x2'), category: cat('homeexams'))));
@@ -175,9 +177,9 @@ void main() {
   testWidgets('home light', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_light', MainShell(repo: repo)); });
   testWidgets('home dark', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_dark', MainShell(repo: repo), dark: true); });
   testWidgets('category', (t) async => shot(t, 'category',
-      CategoryScreen(repo: repo, category: MockCareRepository.categoriesSeed.first)));
+      CategoryScreen(repo: repo, category: cat('nursing'))));
   testWidgets('service detail', (t) async => shot(t, 'service_detail',
-      ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.first, category: MockCareRepository.categoriesSeed.first)));
+      ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.first, category: cat('nursing'))));
   testWidgets('request form', (t) async => shot(t, 'request_form', const RequestFormScreen()));
     testWidgets('my requests', (t) async {
     i18n.setLocale('ar');

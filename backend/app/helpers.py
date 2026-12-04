@@ -37,8 +37,8 @@ def register_success(db: Session, user) -> None:
     db.commit()
 
 
-def category_out(c: Category) -> schemas.CategoryOut:
-    return schemas.CategoryOut(id=c.code, name_ar=c.name_ar, name_en=c.name_en, desc_ar=c.desc_ar,
+def category_out(c: Category, has_children: bool = False) -> schemas.CategoryOut:
+    return schemas.CategoryOut(has_children=has_children, id=c.code, name_ar=c.name_ar, name_en=c.name_en, desc_ar=c.desc_ar,
                                desc_en=c.desc_en, icon=c.icon, image=c.image)
 
 

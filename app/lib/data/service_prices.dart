@@ -21,7 +21,7 @@ Future<List<ServicePrice>> loadServicePrices() async {
             j['name_ar'] as String, j['name_en'] as String, (j['default_price'] as num?)?.toDouble()),
     ];
   }
-  final cats = {for (final c in MockCareRepository.categoriesSeed) c.id: c};
+  final cats = {for (final c in [...MockCareRepository.categoriesSeed, ...MockCareRepository.subcategoriesSeed]) c.id: c};
   return [
     for (final s in MockCareRepository.servicesSeed)
       ServicePrice(s.id, s.categoryId, cats[s.categoryId]?.nameAr ?? '', cats[s.categoryId]?.nameEn ?? '', s.nameAr, s.nameEn, _mockPrices[s.id]),

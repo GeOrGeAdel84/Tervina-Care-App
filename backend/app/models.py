@@ -91,6 +91,7 @@ class Category(Base):
     image: Mapped[str] = mapped_column(String(255), default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    parent_code: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)  # set on a sub-category (e.g. visit_specialist under visit)
     services: Mapped[List["Service"]] = relationship(back_populates="category", order_by="Service.sort_order")
 
 

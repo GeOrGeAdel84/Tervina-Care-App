@@ -12,9 +12,14 @@ def staff_login(client, username, password, code="123456"):
 
 def test_catalog(client):
     cats = client.get("/api/categories").json()
-    assert len(cats) == 9 and cats[0]["id"] == "gp"
-    svcs = client.get("/api/categories/specialists/services").json()
-    assert len(svcs) == 11 and svcs[0]["category_id"] == "specialists"
+    assert len(cats) == 8 and cats[0]["id"] == "visit" and cats[0]["has_children"] is True
+    subs = client.get("/api/categories/visit/children").json()
+    assert [c["id"] for c in subs] == ["visit_specialist", "visit_consultant"]
+    svcs = client.get("/api/categories/visit_specialist/services").json()
+    assert len(svcs) == 11 and svcs[0]["category_id"] == "visit_specialist" and svcs[0]["name_ar"].startswith("أخصائي ")
+    cons = client.get("/api/categories/visit_consultant/services").json()
+    assert len(cons) == 16 and all(x["name_ar"].startswith("استشاري ") for x in cons)
+    assert not {x["id"] for x in svcs} & {x["id"] for x in cons}
     assert client.get("/api/services/n1").json()["name_en"] == "Injections and IV fluids"
 
 
@@ -88,10 +93,10 @@ def test_full_flow(client):
 def test_cancel_and_decline(client):
     c = {"Authorization": "Bearer " + client.post("/api/auth/register", json={"name": "Sara Ali", "phone": "01100000002", "password": "secret2"}).json()["token"]}
     sa = staff_login(client, "root", "Sup3rSecret!")
-    ref = client.post("/api/requests", headers=c, json={"service_id": "g1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
+    ref = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
     client.post(f"/api/admin/requests/{ref}/quote", headers=sa, json={"price": 400, "visit_time": "Today 8 PM"})
     assert client.post(f"/api/requests/{ref}/quote/respond", headers=c, json={"accept": False}).json()["status"] == "declined"
-    ref2 = client.post("/api/requests", headers=c, json={"service_id": "g1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
+    ref2 = client.post("/api/requests", headers=c, json={"service_id": "n1", "patient_name": "Sara", "phone": "01100000002", "address": "Nasr City"}).json()["id"]
     r = client.post(f"/api/admin/requests/{ref2}/cancel", headers=sa, json={"reason": "no nurse available"})
     assert r.json()["status"] == "cancelled" and r.json()["cancel_reason"] == "no nurse available"
     assert client.get("/api/admin/stats", headers=sa).json()["by_status"]["cancelled"] >= 1
@@ -259,7 +264,7 @@ def test_default_price_confirm_rule_and_floor(client):
     sam = staff_login(client, "sam", "sampass12")
     assert client.get("/api/admin/services", headers=sam).status_code == 403
     svcs = client.get("/api/admin/services", headers=sa).json()
-    assert len(svcs) == 27 and svcs[0]["default_price"] is None
+    assert len(svcs) == 42 and svcs[0]["default_price"] is None
     r = client.patch("/api/admin/services/n2", headers=sa, json={"default_price": 250})
     assert r.status_code == 200 and r.json()["default_price"] == 250
     assert client.patch("/api/admin/services/n2", headers=sa, json={"default_price": -5}).status_code == 422
@@ -421,7 +426,7 @@ def test_catalog_is_cached_with_etag_and_cleared_on_price_change(client):
     assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
     etag = r.headers["etag"]
     assert client.get("/api/categories", headers={"If-None-Match": etag}).status_code == 304
-    assert client.get("/api/categories/specialists/services").json() == client.get("/api/categories/specialists/services").json()
+    assert client.get("/api/categories/visit_specialist/services").json() == client.get("/api/categories/visit_specialist/services").json()
     assert client.get("/api/categories/nope/services").status_code == 404
     from app import cache
     sa = staff_login(client, "root", "Sup3rSecret!")

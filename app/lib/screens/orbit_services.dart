@@ -294,12 +294,14 @@ class _CategoryPage extends StatefulWidget {
 }
 
 class _CategoryPageState extends State<_CategoryPage> with AutomaticKeepAliveClientMixin {
-  late final Future<List<ServiceItem>> _items = widget.repo.servicesFor(widget.category.id);
+  late final Future<List<ServiceItem>> _items =
+      widget.category.hasChildren ? Future.value(const <ServiceItem>[]) : widget.repo.servicesFor(widget.category.id);
   @override
   bool get wantKeepAlive => true;
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (widget.category.hasChildren) return SubCategoryScreen(repo: widget.repo, category: widget.category);
     return FutureBuilder<List<ServiceItem>>(
       future: _items,
       builder: (context, snap) {

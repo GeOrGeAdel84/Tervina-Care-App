@@ -67,7 +67,7 @@ class ServicesLayoutScreen extends StatelessWidget {
 }
 
 Widget _photo(int i, {BoxShape shape = BoxShape.rectangle, double radius = 10}) {
-  final c = MockCareRepository.categoriesSeed[i];
+  final c = MockCareRepository.categoriesSeed[i % MockCareRepository.categoriesSeed.length];
   final im = Image.asset(c.imagePath, fit: BoxFit.cover, alignment: photoAlignment(c.imagePath),
       errorBuilder: (_, __, ___) => Container(color: Brand.primary));
   return shape == BoxShape.circle ? ClipOval(child: im) : ClipRRect(borderRadius: BorderRadius.circular(radius), child: im);

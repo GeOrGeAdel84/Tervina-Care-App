@@ -215,6 +215,10 @@ class HomeScreen extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: () async {
+        if (c.hasChildren) {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => SubCategoryScreen(repo: repo, category: c)));
+          return;
+        }
         final items = await repo.servicesFor(c.id);
         if (!context.mounted) return;
         Navigator.push(context, MaterialPageRoute(builder: (_) => items.length == 1
@@ -272,6 +276,63 @@ class _ActionTile extends StatelessWidget {
             Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// The step between a category and its lists, for example Doctor visit: Specialist or Consultant.
+/// Each choice opens the normal list screen of that sub-category.
+class SubCategoryScreen extends StatelessWidget {
+  final CareRepository repo;
+  final ServiceCategory category;
+  const SubCategoryScreen({super.key, required this.repo, required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    return Scaffold(
+      appBar: TAppBar(leading: const BackButton()),
+      body: FutureBuilder<List<ServiceCategory>>(
+        future: repo.subcategories(category.id),
+        builder: (context, snap) {
+          final subs = snap.data ?? const <ServiceCategory>[];
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Text(category.name(ar), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(ar ? 'اختار نوع الطبيب' : 'Choose the doctor type',
+                style: TextStyle(fontSize: 13, color: Brand.subtext(context))),
+            const SizedBox(height: 16),
+            if (!snap.hasData && !snap.hasError) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
+            for (final sc in subs)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: InkWell(
+                  key: ValueKey('sub_${sc.id}'),
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryScreen(repo: repo, category: sc))),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: SizedBox(
+                      height: 190,
+                      child: Stack(fit: StackFit.expand, children: [
+                        Image.asset(sc.imagePath, fit: BoxFit.cover, alignment: photoAlignment(sc.imagePath),
+                            errorBuilder: (_, __, ___) => Container(
+                                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Brand.primary, Brand.medicalBlue])),
+                                child: Icon(sc.icon, color: Colors.white, size: 56))),
+                        _scrim,
+                        Positioned(
+                          bottom: 14, right: 16, left: 16,
+                          child: Text(sc.name(ar),
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 22)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ]);
+        },
       ),
     );
   }

@@ -120,6 +120,7 @@ class CategoryOut(BaseModel):
     desc_en: str
     icon: str
     image: str
+    has_children: bool = False  # true when it opens a list of sub-categories first
 
 
 class ServiceOut(BaseModel):

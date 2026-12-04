@@ -5,8 +5,10 @@ class ServiceCategory {
   final String id, nameAr, nameEn, descAr, descEn;
   final IconData icon;
   final String imagePath;
+  /// True when opening it first shows sub-categories (for example Doctor visit: Specialist, Consultant).
+  final bool hasChildren;
   const ServiceCategory(this.id, this.nameAr, this.nameEn, this.descAr, this.descEn, this.icon,
-      {this.imagePath = ''});
+      {this.imagePath = '', this.hasChildren = false});
   String name(bool ar) => ar ? nameAr : nameEn;
   String desc(bool ar) => ar ? descAr : descEn;
 }
@@ -49,6 +51,8 @@ class ServiceRequest {
 /// for the live API is a one-line change in main.dart.
 abstract class CareRepository {
   Future<List<ServiceCategory>> categories();
+  /// The sub-categories of a category whose [ServiceCategory.hasChildren] is true.
+  Future<List<ServiceCategory>> subcategories(String categoryId);
   Future<List<ServiceItem>> servicesFor(String categoryId);
   Future<ServiceItem> service(String id);
   /// Newest first, one page at a time (20 by default). Ask for the next page with [offset].
@@ -120,6 +124,17 @@ class ApiCareRepository implements CareRepository {
   @override
   Future<List<ServiceCategory>> categories() => _cached('categories', () async {
         final list = await api.get('/api/categories') as List;
+        return [
+          for (final j in list.cast<Map>())
+            ServiceCategory(j['id'] as String, j['name_ar'] as String, j['name_en'] as String, j['desc_ar'] as String,
+                j['desc_en'] as String, _iconByName[j['icon']] ?? Icons.medical_services,
+                imagePath: j['image'] as String, hasChildren: j['has_children'] == true),
+        ];
+      });
+
+  @override
+  Future<List<ServiceCategory>> subcategories(String categoryId) => _cached('children:$categoryId', () async {
+        final list = await api.get('/api/categories/$categoryId/children') as List;
         return [
           for (final j in list.cast<Map>())
             ServiceCategory(j['id'] as String, j['name_ar'] as String, j['name_en'] as String, j['desc_ar'] as String,
@@ -201,8 +216,7 @@ class ApiCareRepository implements CareRepository {
 
 class MockCareRepository implements CareRepository {
   static const categoriesSeed = <ServiceCategory>[
-    ServiceCategory('gp', 'طبيب ممارس عام', 'General practitioner', 'كشف منزلي بطبيب ممارس عام', 'Home visit by a general practitioner', Icons.medical_information, imagePath: 'assets/images/ai/cat_gp.jpg'),
-    ServiceCategory('specialists', 'طبيب أخصائي أو استشاري', 'Specialist or consultant', 'كشف منزلي بطبيب أخصائي أو استشاري', 'Home visit by a specialist or consultant', Icons.local_hospital, imagePath: 'assets/images/ai/cat_specialists.jpg'),
+    ServiceCategory('visit', 'زيارة طبيب', 'Doctor visit', 'كشف منزلي بطبيب أخصائي أو استشاري', 'Home visit by a specialist or consultant', Icons.medical_information, imagePath: 'assets/images/ai/cat_gp.jpg', hasChildren: true),
     ServiceCategory('nursing', 'تمريض منزلي خاص', 'Private home nursing', 'تمريض محترف في البيت، زيارة أو إقامة', 'Professional nursing at home, visits or stays', Icons.medical_services, imagePath: 'assets/images/ai/cat_nursing.jpg'),
     ServiceCategory('elderly', 'رعاية المرضى وكبار السن', 'Patient and elderly care', 'خدمات الرعاية التمريضية للمرضى وكبار السن', 'Nursing care for patients and seniors', Icons.elderly, imagePath: 'assets/images/ai/cat_elderly.jpg'),
     ServiceCategory('radiology', 'الأشعة', 'Radiology', 'X-ray، سونار، إيكو، دوبلر', 'X-ray, ultrasound, echo, Doppler', Icons.radar, imagePath: 'assets/images/ai/cat_radiology.jpg'),
@@ -212,27 +226,47 @@ class MockCareRepository implements CareRepository {
     ServiceCategory('equipment', 'الأجهزة الطبية', 'Medical equipment', 'شراء أو تأجير الأجهزة الطبية', 'Buy or rent medical equipment', Icons.monitor_heart, imagePath: 'assets/images/ai/cat_equipment.jpg'),
   ];
 
+  static const subcategoriesSeed = <ServiceCategory>[
+    ServiceCategory('visit_specialist', 'أخصائي', 'Specialist', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s1.jpg'),
+    ServiceCategory('visit_consultant', 'استشاري', 'Consultant', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s6.jpg'),
+  ];
+
   static const servicesSeed = <ServiceItem>[
     ServiceItem('n1', 'nursing', 'الحقن والمحاليل', 'Injections and IV fluids', 'تركيب كانيولا، محلول وريدي، حقن عضلي ووريدي، اختبار حساسية', 'Cannula placement, IV fluids, intramuscular and intravenous injections, allergy tests', 'assets/images/ai/n1.jpg'),
     ServiceItem('n2', 'nursing', 'الجروح والغرز', 'Wounds and stitches', 'غيار، فك غرز، غيارات القدم السكري، تنظيف بجهاز الفاكيوم', 'Dressings, stitch removal, diabetic foot dressings, vacuum-device cleaning', 'assets/images/ai/n2.jpg'),
     ServiceItem('n3', 'nursing', 'تمريض الأطفال', 'Pediatric nursing', 'تشفيط البلغم، تنظيف الأنف', 'Phlegm suction, nasal cleaning', 'assets/images/ai/n3.jpg'),
     ServiceItem('n4', 'nursing', 'تركيب القسطرة البولية', 'Urinary catheter placement', 'تحت إشراف طبيب متخصص', 'Under the supervision of a specialist doctor', 'assets/images/ai/n4.jpg'),
     ServiceItem('n5', 'nursing', 'خدمات تمريضية أخرى', 'Other nursing services', 'تشفيط، تغيير أنبوبة التغذية، جلسة نيبوليزر، جلسة أكسجين، مساج ليمفاوي', 'Suction, feeding tube change, nebulizer session, oxygen session, lymphatic massage', 'assets/images/ai/n5.jpg'),
-    ServiceItem('g1', 'gp', 'كشف منزلي', 'Home visit', 'طلب كشف منزلي بطبيب ممارس عام', 'Request a home visit by a general practitioner', 'assets/images/ai/g1.jpg'),
     ServiceItem('el1', 'elderly', 'الرعاية التمريضية للمرضى وكبار السن', 'Nursing care for patients and seniors', 'رعاية تمريضية للمرضى وكبار السن في البيت', 'Nursing care for patients and seniors at home', 'assets/images/ai/el1.jpg'),
     ServiceItem('l1', 'lab', 'سحب تحاليل وعينات من المنزل', 'Home lab sampling', 'سحب التحاليل والعينات من المنزل', 'Lab tests and samples collected at home', 'assets/images/ai/l1.jpg'),
     ServiceItem('p1', 'physio', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and rehab sessions', 'جلسات علاج طبيعي وتأهيل حركي في البيت', 'Physiotherapy and mobility rehab sessions at home', 'assets/images/ai/p1.jpg'),
-    ServiceItem('s1', 'specialists', 'باطنة عامة', 'General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s1.jpg'),
-    ServiceItem('s2', 'specialists', 'جراحة عامة', 'General surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s2.jpg'),
-    ServiceItem('s3', 'specialists', 'نساء وتوليد', 'Obstetrics and gynecology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s3.jpg'),
-    ServiceItem('s4', 'specialists', 'أطفال', 'Pediatrics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s4.jpg'),
-    ServiceItem('s5', 'specialists', 'عظام', 'Orthopedics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s5.jpg'),
-    ServiceItem('s6', 'specialists', 'القلب والأوعية الدموية', 'Cardiology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s6.jpg'),
-    ServiceItem('s7', 'specialists', 'صدر', 'Chest', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s7.jpg'),
-    ServiceItem('s8', 'specialists', 'جراحة مخ وأعصاب', 'Neurosurgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s8.jpg'),
-    ServiceItem('s9', 'specialists', 'جراحة المسالك البولية', 'Urology surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s9.jpg'),
-    ServiceItem('s10', 'specialists', 'جلدية', 'Dermatology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s10.jpg'),
-    ServiceItem('s11', 'specialists', 'أنف وأذن وحنجرة', 'Ear, nose and throat', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s11.jpg'),
+    ServiceItem('s1', 'visit_specialist', 'أخصائي باطنة عامة', 'Specialist General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s1.jpg'),
+    ServiceItem('s2', 'visit_specialist', 'أخصائي جراحة عامة', 'Specialist General surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s2.jpg'),
+    ServiceItem('s3', 'visit_specialist', 'أخصائي نساء وتوليد', 'Specialist Obstetrics and gynecology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s3.jpg'),
+    ServiceItem('s4', 'visit_specialist', 'أخصائي أطفال', 'Specialist Pediatrics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s4.jpg'),
+    ServiceItem('s5', 'visit_specialist', 'أخصائي عظام', 'Specialist Orthopedics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s5.jpg'),
+    ServiceItem('s6', 'visit_specialist', 'أخصائي القلب والأوعية الدموية', 'Specialist Cardiology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s6.jpg'),
+    ServiceItem('s7', 'visit_specialist', 'أخصائي صدر', 'Specialist Chest', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s7.jpg'),
+    ServiceItem('s8', 'visit_specialist', 'أخصائي جراحة مخ وأعصاب', 'Specialist Neurosurgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s8.jpg'),
+    ServiceItem('s9', 'visit_specialist', 'أخصائي جراحة المسالك البولية', 'Specialist Urology surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s9.jpg'),
+    ServiceItem('s10', 'visit_specialist', 'أخصائي جلدية', 'Specialist Dermatology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s10.jpg'),
+    ServiceItem('s11', 'visit_specialist', 'أخصائي أنف وأذن وحنجرة', 'Specialist Ear, nose and throat', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s11.jpg'),
+    ServiceItem('cs1', 'visit_consultant', 'استشاري باطنة عامة', 'Consultant General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s1.jpg'),
+    ServiceItem('cs2', 'visit_consultant', 'استشاري جراحة عامة', 'Consultant General surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s2.jpg'),
+    ServiceItem('cs3', 'visit_consultant', 'استشاري نساء وتوليد', 'Consultant Obstetrics and gynecology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s3.jpg'),
+    ServiceItem('cs4', 'visit_consultant', 'استشاري أطفال', 'Consultant Pediatrics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s4.jpg'),
+    ServiceItem('cs5', 'visit_consultant', 'استشاري عظام', 'Consultant Orthopedics', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s5.jpg'),
+    ServiceItem('cs6', 'visit_consultant', 'استشاري القلب والأوعية الدموية', 'Consultant Cardiology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s6.jpg'),
+    ServiceItem('cs7', 'visit_consultant', 'استشاري صدر', 'Consultant Chest', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s7.jpg'),
+    ServiceItem('cs8', 'visit_consultant', 'استشاري جراحة مخ وأعصاب', 'Consultant Neurosurgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s8.jpg'),
+    ServiceItem('cs9', 'visit_consultant', 'استشاري جراحة المسالك البولية', 'Consultant Urology surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s9.jpg'),
+    ServiceItem('cs10', 'visit_consultant', 'استشاري جلدية', 'Consultant Dermatology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s10.jpg'),
+    ServiceItem('cs11', 'visit_consultant', 'استشاري أنف وأذن وحنجرة', 'Consultant Ear, nose and throat', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s11.jpg'),
+    ServiceItem('c1', 'visit_consultant', 'استشاري جراحة القلب والصدر', 'Consultant Cardiothoracic surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
+    ServiceItem('c2', 'visit_consultant', 'استشاري جراحة الأوعية الدموية', 'Consultant Vascular surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
+    ServiceItem('c3', 'visit_consultant', 'استشاري الأورام', 'Consultant Oncology', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
+    ServiceItem('c4', 'visit_consultant', 'استشاري جراحة التجميل والحروق', 'Consultant Plastic and burns surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
+    ServiceItem('c5', 'visit_consultant', 'استشاري أمراض الدم', 'Consultant Hematology', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
     ServiceItem('r1', 'radiology', 'X-ray', 'X-ray', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r1.jpg'),
     ServiceItem('r2', 'radiology', 'سونار', 'Ultrasound', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r2.jpg'),
     ServiceItem('r3', 'radiology', 'دوبلر', 'Doppler', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r3.jpg'),
@@ -265,6 +299,8 @@ class MockCareRepository implements CareRepository {
 
   @override
   Future<List<ServiceCategory>> categories() async => categoriesSeed;
+  @override
+  Future<List<ServiceCategory>> subcategories(String categoryId) async => categoryId == 'visit' ? subcategoriesSeed : const [];
   @override
   Future<List<ServiceItem>> servicesFor(String categoryId) async =>
       servicesSeed.where((s) => s.categoryId == categoryId).toList();
