@@ -112,6 +112,10 @@ def create_request(body: schemas.RequestIn, c: Customer = Depends(current_custom
     needs_gender = svc.category.parent_code == "careteam"
     if needs_gender and body.caregiver_gender is None:
         raise HTTPException(422, "اختار نوع مقدم الرعاية: ذكر أو أنثى")
+    # Shared care-home rooms (double, triple, quad) need the patient's gender: same-gender rooms only.
+    shared_room = svc.code in ("ch2", "ch3", "ch4")
+    if shared_room and body.patient_gender is None:
+        raise HTTPException(422, "اختار نوع المريض: ذكر أو أنثى")
     # The order always carries its own copy of the address (later edits of the saved address do not change it).
     addr = dict(address=body.address.strip(), landmark=body.landmark.strip(), floor=body.floor.strip(),
                 apartment=body.apartment.strip(), lat=body.lat, lng=body.lng)
@@ -131,6 +135,7 @@ def create_request(body: schemas.RequestIn, c: Customer = Depends(current_custom
         apartment=addr["apartment"], symptoms=body.symptoms.strip(),
         notes=body.notes.strip(), preferred_time=body.preferred_time.strip(), lat=addr["lat"], lng=addr["lng"],
         caregiver_gender=body.caregiver_gender if needs_gender else None,
+        patient_gender=body.patient_gender if svc.category.code == "carehome" else None,
         status="new",
     )
     db.add(r)

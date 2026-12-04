@@ -36,6 +36,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   final notes = TextEditingController();
   bool sending = false;
   late String? gender = careGender.value;
+  String? patientGender; // shared care-home rooms
   bool locating = false;
   double? lat, lng;
   final List<PickedAttachment> files = [];
@@ -95,6 +96,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     if (digits.length < 10) return ar ? 'اكتب رقم موبايل صحيح' : 'Enter a valid phone number';
     if (chosen == null && address.text.trim().length < 3) return ar ? 'اكتب العنوان (٣ حروف على الأقل)' : 'Enter the address (at least 3 characters)';
     if (isCareService(widget.serviceId) && gender == null) return ar ? 'اختار نوع مقدم الرعاية: ذكر أو أنثى' : 'Choose the caregiver gender';
+    if (isSharedRoom(widget.serviceId) && patientGender == null) return ar ? 'اختار نوع المريض: ذكر أو أنثى' : 'Choose the patient gender';
     return null;
   }
 
@@ -178,6 +180,24 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                 ]),
         ),
         field('patient_name', Icons.person, c: name),
+        if (isSharedRoom(widget.serviceId)) Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(ar ? 'نوع المريض * (الغرف المشتركة لنفس النوع)' : 'Patient gender * (shared rooms are same-gender)',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              key: const ValueKey('patient_gender'),
+              emptySelectionAllowed: true,
+              segments: [
+                ButtonSegment(value: 'male', icon: const Icon(Icons.man), label: Text(careGenderLabel('male', ar))),
+                ButtonSegment(value: 'female', icon: const Icon(Icons.woman), label: Text(careGenderLabel('female', ar))),
+              ],
+              selected: {if (patientGender != null) patientGender!},
+              onSelectionChanged: (v) => setState(() => patientGender = v.isEmpty ? null : v.first),
+            ),
+          ]),
+        ),
         field('phone_number', Icons.phone, c: phone, kt: TextInputType.phone),
         if (chosen != null) ...[
           AddressCard(a: chosen!, selected: true),
@@ -308,6 +328,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
               try {
                 final ref = await appRepo.submitRequest({
                   'service_id': widget.serviceId,
+                  if (isSharedRoom(widget.serviceId) && patientGender != null) 'patient_gender': patientGender!,
                   if (isCareService(widget.serviceId) && gender != null) 'caregiver_gender': gender!,
                   'patient_name': name.text.trim(),
                   'phone': phone.text.trim(),
@@ -638,6 +659,7 @@ class RequestDetailScreen extends StatelessWidget {
                 (ar ? 'الدور' : 'Floor', request.floor),
                 (ar ? 'رقم الشقة' : 'Apartment', request.apartment),
                 (ar ? 'علامة مميزة' : 'Landmark', request.landmark),
+                if (request.patientGender.isNotEmpty) (ar ? 'نوع المريض' : 'Patient gender', careGenderLabel(request.patientGender, ar)),
                 if (request.caregiverGender.isNotEmpty) (ar ? 'مقدم الرعاية' : 'Caregiver', careGenderLabel(request.caregiverGender, ar)),
                 (ar ? 'الأعراض' : 'Symptoms', request.symptoms),
                 (ar ? 'ملاحظات' : 'Notes', request.notes),

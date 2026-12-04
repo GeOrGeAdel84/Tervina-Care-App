@@ -405,6 +405,7 @@ class CategoryScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: !snap.hasData && !snap.hasError ? const SkeletonCards() : Column(children: [
+                if (category.id == 'carehome') const _CareHomeMedical(),
                 for (final s in items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
@@ -514,6 +515,46 @@ class ServiceDetailScreen extends StatelessWidget {
           ]),
         ),
       ]),
+    );
+  }
+}
+
+/// Care home: the medical service is the same in every room type, so it is shown once, above the room cards.
+class _CareHomeMedical extends StatelessWidget {
+  const _CareHomeMedical();
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    final points = ar
+        ? const ['متابعة تمريضية على مدار الساعة', 'زيارة الطبيب ومتابعة الأدوية', 'قياس العلامات الحيوية وتسجيلها']
+        : const ['Round-the-clock nursing follow-up', 'Doctor visits and medication follow-up', 'Vital signs checked and recorded'];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Container(
+        key: const ValueKey('carehome_medical'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.medical_services, color: Brand.primary, size: 20),
+            const SizedBox(width: 8),
+            Text(ar ? 'الخدمة الطبية (في كل الغرف)' : 'Medical service (all rooms)',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Brand.primary)),
+          ]),
+          const SizedBox(height: 8),
+          for (final p in points)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                const Icon(Icons.check_circle, size: 16, color: Brand.primary),
+                const SizedBox(width: 8),
+                Expanded(child: Text(p, style: const TextStyle(fontSize: 13.5))),
+              ]),
+            ),
+          const SizedBox(height: 10),
+          Text(ar ? 'اختار نوع الغرفة:' : 'Choose a room type:', style: TextStyle(fontSize: 12.5, color: Brand.subtext(context))),
+        ]),
+      ),
     );
   }
 }

@@ -145,6 +145,7 @@ class RequestIn(BaseModel):
     symptoms: str = Field(default="", max_length=2000)
     notes: str = Field(default="", max_length=2000)
     preferred_time: str = Field(default="", max_length=120)
+    patient_gender: Optional[Literal["male", "female"]] = None  # required for shared care-home rooms
     caregiver_gender: Optional[Literal["male", "female"]] = None  # required for care-team services
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
@@ -192,6 +193,7 @@ class RequestOut(BaseModel):
     symptoms: str
     notes: str
     preferred_time: str
+    patient_gender: Optional[str] = None
     caregiver_gender: Optional[str] = None
     status: str
     price: Optional[float]

@@ -39,13 +39,15 @@ class ServiceRequest {
   final String cancelledBy;
   /// For care-team orders: 'male' or 'female'. Empty otherwise.
   final String caregiverGender;
+  /// For shared care-home rooms: the patient's gender, 'male' or 'female'.
+  final String patientGender;
   const ServiceRequest({
     required this.id, required this.serviceNameAr, required this.serviceNameEn,
     required this.patientName, required this.phone, required this.address,
     required this.status, required this.createdLabel,
     this.price, this.visitTimeAr, this.visitTimeEn,
     this.landmark = '', this.floor = '', this.apartment = '', this.preferredTime = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
-    this.stage = '', this.refundState = 'none', this.cancelReason = '', this.cancelledBy = '', this.caregiverGender = '',
+    this.stage = '', this.refundState = 'none', this.cancelReason = '', this.cancelledBy = '', this.caregiverGender = '', this.patientGender = '',
   });
 }
 
@@ -174,6 +176,7 @@ class ApiCareRepository implements CareRepository {
       apartment: (j['apartment'] ?? '') as String,
       symptoms: (j['symptoms'] ?? '') as String,
       caregiverGender: (j['caregiver_gender'] ?? '') as String,
+      patientGender: (j['patient_gender'] ?? '') as String,
       notes: (j['notes'] ?? '') as String,
       hasLocation: j['lat'] != null && j['lng'] != null,
       fileNames: [for (final f in (j['files'] as List? ?? const [])) ((f as Map)['name'] ?? '') as String],
@@ -220,8 +223,9 @@ class ApiCareRepository implements CareRepository {
 class MockCareRepository implements CareRepository {
   static const categoriesSeed = <ServiceCategory>[
     ServiceCategory('visit', 'زيارة طبيب', 'Doctor visit', 'كشف منزلي بطبيب أخصائي أو استشاري', 'Home visit by a specialist or consultant', Icons.medical_information, imagePath: 'assets/images/ai/cat_gp.jpg', hasChildren: true),
-    ServiceCategory('radiology', 'الأشعة', 'Radiology', 'X-ray، سونار، إيكو، دوبلر', 'X-ray, ultrasound, echo, Doppler', Icons.radar, imagePath: 'assets/images/ai/cat_radiology.jpg'),
     ServiceCategory('careteam', 'فريق رعاية طبية', 'Medical care team', 'مرافق، مساعد تمريض، تمريض، أو تمريض رعاية مركزة في البيت', 'Companion, nursing assistant, nurse or intensive-care nurse at home', Icons.medical_services, imagePath: 'assets/images/ai/cat_nursing.jpg', hasChildren: true),
+    ServiceCategory('carehome', 'دار مسنين تيرفينا', 'Tervina Care Home', 'إقامة كاملة برعاية طبية وتمريضية على مدار الساعة', 'Full stay with round-the-clock medical and nursing care', Icons.elderly, imagePath: 'assets/images/ai/cat_carehome.jpg'),
+    ServiceCategory('radiology', 'الأشعة', 'Radiology', 'X-ray، سونار، إيكو، دوبلر', 'X-ray, ultrasound, echo, Doppler', Icons.radar, imagePath: 'assets/images/ai/cat_radiology.jpg'),
     ServiceCategory('homeexams', 'الفحوصات المنزلية', 'Home examinations', 'رسم قلب في المنزل', 'ECG at home', Icons.home_work, imagePath: 'assets/images/ai/cat_homeexams.jpg'),
     ServiceCategory('lab', 'المعمل والتحاليل', 'Lab and tests', 'سحب تحاليل وعينات من المنزل', 'Lab tests and samples collected at home', Icons.science, imagePath: 'assets/images/ai/cat_lab.jpg'),
     ServiceCategory('physio', 'العلاج الطبيعي', 'Physiotherapy', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and mobility rehabilitation sessions', Icons.accessibility_new, imagePath: 'assets/images/ai/cat_physio.jpg'),
@@ -246,6 +250,10 @@ class MockCareRepository implements CareRepository {
     ServiceItem('cc1', 'care_companion', 'مرافق أو جليس', 'Companion or sitter', 'يرافق المريض أو كبير السن ويفضل جنبه:\n• الجلوس والمؤانسة ومتابعة حالته\n• مساعدته في الأكل والشرب والحركة داخل البيت\n• تذكيره بمواعيد الدواء\n• مرافقته للمستشفى أو العيادة أو الفحوصات\n• لا يقوم بإجراءات تمريضية', 'Keeps the patient or senior company: sitting and follow-up, help with eating, drinking and moving around, medicine reminders, going with them to hospital or clinic. No nursing procedures.', 'assets/images/ai/el1.jpg'),
     ServiceItem('ca1', 'care_assistant', 'مساعد تمريض', 'Nursing assistant', 'رعاية شخصية ومتابعة بسيطة تحت إشراف الطبيب:\n• المساعدة في الاستحمام والنظافة الشخصية وتغيير الملابس\n• تغيير وضع المريض للوقاية من قرح الفراش\n• قياس الضغط والنبض والحرارة والسكر وتسجيلها\n• إعطاء الأدوية بالفم حسب الجدول\n• مساعدة التمريض في الرعاية اليومية', 'Personal care and simple follow-up under the doctor: bathing and hygiene, repositioning to prevent bed sores, blood pressure, pulse, temperature and sugar readings, oral medicine on schedule.', 'assets/images/ai/cat_elderly.jpg'),
     ServiceItem('ci1', 'care_icu', 'تمريض رعاية مركزة', 'Intensive-care nursing', 'رعاية الحالات الحرجة في البيت:\n• متابعة جهاز التنفس والأكسجين وتغيير الأجهزة\n• الشفط والتغذية بالأنبوبة والقسطرة\n• مراقبة مستمرة للعلامات الحيوية والمحاليل والحقن الوريدية\n• التعامل مع الطوارئ بالتنسيق مع الطبيب المعالج\n• رعاية ما بعد العمليات والمرضى المتصلين بأجهزة', 'Care for critical patients at home: ventilator and oxygen follow-up, suction, tube feeding and catheters, continuous monitoring of vitals and IV therapy, emergencies with the treating doctor.', 'assets/images/ai/n5.jpg'),
+    ServiceItem('ch1', 'carehome', 'غرفة فردي VIP', 'VIP single room', 'غرفة خاصة لشخص واحد:\n• تلفزيون وتحكم في الإضاءة\n• راحة وخصوصية كاملة', 'A private room for one person: TV, own light control, full comfort and privacy.', 'assets/images/ai/ch1.jpg'),
+    ServiceItem('ch2', 'carehome', 'سرير في غرفة زوجي', 'Bed in a double room', 'شخصين في الغرفة، ولازم يكونوا نفس النوع (رجال مع رجال، سيدات مع سيدات)', 'Two people in the room, same gender (men with men, women with women).', 'assets/images/ai/ch2.jpg'),
+    ServiceItem('ch3', 'carehome', 'سرير في غرفة ثلاثي', 'Bed in a triple room', 'سرير في غرفة من ٣ أسرّة، لنفس النوع', 'One bed in a 3-bed room, same gender.', 'assets/images/ai/ch3.jpg'),
+    ServiceItem('ch4', 'carehome', 'سرير في غرفة رباعي', 'Bed in a quad room', 'سرير في غرفة من ٤ أسرّة، لنفس النوع', 'One bed in a 4-bed room, same gender.', 'assets/images/ai/ch4.jpg'),
     ServiceItem('l1', 'lab', 'سحب تحاليل وعينات من المنزل', 'Home lab sampling', 'سحب التحاليل والعينات من المنزل', 'Lab tests and samples collected at home', 'assets/images/ai/l1.jpg'),
     ServiceItem('p1', 'physio', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and rehab sessions', 'جلسات علاج طبيعي وتأهيل حركي في البيت', 'Physiotherapy and mobility rehab sessions at home', 'assets/images/ai/p1.jpg'),
     ServiceItem('s1', 'visit_specialist', 'أخصائي باطنة عامة', 'Specialist General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s1.jpg'),

@@ -12,7 +12,7 @@ def staff_login(client, username, password, code="123456"):
 
 def test_catalog(client):
     cats = client.get("/api/categories").json()
-    assert len(cats) == 7 and cats[0]["id"] == "visit" and cats[0]["has_children"] is True
+    assert len(cats) == 8 and cats[0]["id"] == "visit" and cats[0]["has_children"] is True
     subs = client.get("/api/categories/visit/children").json()
     assert [c["id"] for c in subs] == ["visit_specialist", "visit_consultant"]
     svcs = client.get("/api/categories/visit_specialist/services").json()
@@ -264,7 +264,7 @@ def test_default_price_confirm_rule_and_floor(client):
     sam = staff_login(client, "sam", "sampass12")
     assert client.get("/api/admin/services", headers=sam).status_code == 403
     svcs = client.get("/api/admin/services", headers=sa).json()
-    assert len(svcs) == 42 and svcs[0]["default_price"] is None
+    assert len(svcs) == 46 and svcs[0]["default_price"] is None
     r = client.patch("/api/admin/services/x2", headers=sa, json={"default_price": 250})
     assert r.status_code == 200 and r.json()["default_price"] == 250
     assert client.patch("/api/admin/services/x2", headers=sa, json={"default_price": -5}).status_code == 422
