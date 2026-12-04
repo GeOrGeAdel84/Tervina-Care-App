@@ -35,7 +35,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   final symptoms = TextEditingController();
   final notes = TextEditingController();
   bool sending = false;
-  String? gender = careGender.value;
+  late String? gender = careGender.value;
   bool locating = false;
   double? lat, lng;
   final List<PickedAttachment> files = [];
@@ -147,20 +147,35 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
           ),
         if (isCareService(widget.serviceId)) Padding(
           padding: const EdgeInsets.only(bottom: 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(ar ? 'مقدم الرعاية *' : 'Caregiver *', style: const TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              key: const ValueKey('care_gender'),
-              emptySelectionAllowed: true,
-              segments: [
-                ButtonSegment(value: 'male', icon: const Icon(Icons.man), label: Text(careGenderLabel('male', ar))),
-                ButtonSegment(value: 'female', icon: const Icon(Icons.woman), label: Text(careGenderLabel('female', ar))),
-              ],
-              selected: {if (gender != null) gender!},
-              onSelectionChanged: (v) => setState(() => gender = v.isEmpty ? null : v.first),
-            ),
-          ]),
+          child: careGender.value != null
+              // Chosen before the order started: shown, never editable.
+              ? Container(
+                  key: const ValueKey('care_gender_locked'),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    Icon(careGender.value == 'male' ? Icons.man : Icons.woman, color: Brand.primary),
+                    const SizedBox(width: 8),
+                    Text(ar ? 'مقدم الرعاية: ${careGenderLabel(careGender.value!, ar)}' : 'Caregiver: ${careGenderLabel(careGender.value!, ar)}',
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.primary)),
+                    const Spacer(),
+                    const Icon(Icons.lock_outline, size: 18, color: Brand.primary),
+                  ]),
+                )
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(ar ? 'مقدم الرعاية *' : 'Caregiver *', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  SegmentedButton<String>(
+                    key: const ValueKey('care_gender'),
+                    emptySelectionAllowed: true,
+                    segments: [
+                      ButtonSegment(value: 'male', icon: const Icon(Icons.man), label: Text(careGenderLabel('male', ar))),
+                      ButtonSegment(value: 'female', icon: const Icon(Icons.woman), label: Text(careGenderLabel('female', ar))),
+                    ],
+                    selected: {if (gender != null) gender!},
+                    onSelectionChanged: (v) => setState(() => gender = v.isEmpty ? null : v.first),
+                  ),
+                ]),
         ),
         field('patient_name', Icons.person, c: name),
         field('phone_number', Icons.phone, c: phone, kt: TextInputType.phone),
