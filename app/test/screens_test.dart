@@ -61,8 +61,10 @@ Future<void> shot(WidgetTester tester, String name, Widget child, {bool dark = f
     await Future.delayed(const Duration(milliseconds: 100));
     final ctx = tester.element(find.byType(Scaffold).first);
     await precacheImage(const AssetImage('assets/images/logo_mark.png'), ctx);
-    for (final f in Directory('assets/images/ai').listSync().whereType<File>().where((f) => f.path.endsWith('.jpg'))) {
-      await precacheImage(AssetImage(f.path), ctx);
+    for (final dir in ['assets/images/ai', 'assets/images/carehome']) {
+      for (final f in Directory(dir).listSync().whereType<File>().where((f) => f.path.endsWith('.jpg'))) {
+        await precacheImage(AssetImage(f.path), ctx);
+      }
     }
     await tester.pump();
   });
@@ -141,6 +143,30 @@ void main() {
   testWidgets('home tall dark', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500); });
   testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: MockCareRepository.subcategoriesSeed[0]), h: 1500));
   testWidgets('consultants', (t) async => shot(t, 'cat_consultants', CategoryScreen(repo: repo, category: MockCareRepository.subcategoriesSeed[1]), h: 2000));
+  testWidgets('carehome gallery', (t) async => shot(t, 'cat_carehome', CategoryScreen(repo: repo, category: cat('carehome')), h: 2300));
+  testWidgets('carehome gallery viewer', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+    await t.runAsync(() async {
+      await t.pumpWidget(wrap(CategoryScreen(repo: repo, category: cat('carehome'))));
+      await Future.delayed(const Duration(milliseconds: 100));
+      final ctx = t.element(find.byType(Scaffold).first);
+      for (final dir in ['assets/images/ai', 'assets/images/carehome']) {
+        for (final f in Directory(dir).listSync().whereType<File>().where((f) => f.path.endsWith('.jpg'))) {
+          await precacheImage(AssetImage(f.path), ctx);
+        }
+      }
+      await t.pump();
+      final hero = find.byWidgetPredicate((w) =>
+          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/images/carehome/g1.jpg');
+      await t.ensureVisible(hero.first);
+      await t.pump();
+      await t.tap(hero.first);
+      await t.pumpAndSettle();
+    });
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/cat_carehome_viewer.png'));
+  });
   testWidgets('doctor visit types', (t) async => shot(t, 'visit_types', SubCategoryScreen(repo: repo, category: cat('visit'))));
   testWidgets('radiology', (t) async => shot(t, 'cat_radiology', CategoryScreen(repo: repo, category: cat('radiology'))));
   testWidgets('homeexams', (t) async => shot(t, 'detail_homeexams',

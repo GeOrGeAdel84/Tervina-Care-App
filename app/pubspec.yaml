@@ -34,6 +34,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/ai/
+    - assets/images/carehome/
   fonts:
     - family: Tajawal
       fonts:

@@ -25,6 +25,151 @@ const _scrim = DecoratedBox(
   ),
 );
 
+/// Room photos that are AI-generated or AI-enhanced: they must carry the
+/// "illustration" tag wherever they are shown large.
+const _illustrationAssets = {
+  'assets/images/ai/ch1.jpg',
+  'assets/images/ai/ch2.jpg',
+  'assets/images/ai/ch3.jpg',
+  'assets/images/ai/ch4.jpg',
+};
+
+class _IllustrationTag extends StatelessWidget {
+  const _IllustrationTag();
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.auto_awesome, size: 11, color: Colors.white),
+        const SizedBox(width: 4),
+        Text(ar ? 'صورة توضيحية' : 'Illustration',
+            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+      ]),
+    );
+  }
+}
+
+/// Real photos of the care home shown in the gallery below the room cards.
+const _careHomeGallery = [
+  'assets/images/carehome/g1.jpg',
+  'assets/images/carehome/g2.jpg',
+  'assets/images/carehome/g3.jpg',
+  'assets/images/carehome/g4.jpg',
+  'assets/images/carehome/g5.jpg',
+  'assets/images/carehome/g6.jpg',
+];
+
+class _CareHomeGallery extends StatelessWidget {
+  const _CareHomeGallery();
+
+  Widget _tile(BuildContext context, int i, double h) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => showDialog(
+            context: context,
+            builder: (_) => _GalleryViewer(initial: i)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            height: h,
+            width: double.infinity,
+            child: Image.asset(_careHomeGallery[i], fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(color: Brand.softBlue)),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = i18n.isAr;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 4),
+      Row(children: [
+        const Icon(Icons.photo_library_outlined, size: 18, color: Brand.primary),
+        const SizedBox(width: 8),
+        Text(ar ? 'معرض صور الدار' : 'Home photo gallery',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Brand.heading(context))),
+      ]),
+      const SizedBox(height: 12),
+      // Mosaic: one hero photo on top, mixed tiles below (phone-gallery style).
+      _tile(context, 0, 200),
+      const SizedBox(height: 8),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _tile(context, 1, 296)),
+        const SizedBox(width: 8),
+        Expanded(child: Column(children: [
+          _tile(context, 2, 144),
+          const SizedBox(height: 8),
+          _tile(context, 3, 144),
+        ])),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: _tile(context, 4, 144)),
+        const SizedBox(width: 8),
+        Expanded(child: _tile(context, 5, 144)),
+      ]),
+    ]);
+  }
+}
+
+/// Full-screen swipeable photo viewer for the care-home gallery.
+class _GalleryViewer extends StatefulWidget {
+  final int initial;
+  const _GalleryViewer({required this.initial});
+  @override
+  State<_GalleryViewer> createState() => _GalleryViewerState();
+}
+
+class _GalleryViewerState extends State<_GalleryViewer> {
+  late final PageController _controller = PageController(initialPage: widget.initial);
+  late int _index = widget.initial;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.black,
+      insetPadding: EdgeInsets.zero,
+      child: Stack(children: [
+        PageView.builder(
+          controller: _controller,
+          itemCount: _careHomeGallery.length,
+          onPageChanged: (i) => setState(() => _index = i),
+          itemBuilder: (_, i) => InteractiveViewer(
+            panEnabled: false,
+            child: Center(child: Image.asset(_careHomeGallery[i], fit: BoxFit.contain)),
+          ),
+        ),
+        Positioned(
+          top: 12, left: 12,
+          child: IconButton(
+            icon: const Icon(Icons.close, color: Colors.white, size: 26),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+        Positioned(
+          top: 24, right: 20,
+          child: Text('${_index + 1} / ${_careHomeGallery.length}',
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
+        ),
+      ]),
+    );
+  }
+}
+
 Widget _step(String n, String text) => Builder(builder: (context) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(children: [
@@ -425,6 +570,8 @@ class CategoryScreen extends StatelessWidget {
                                   errorBuilder: (_, __, ___) => Container(color: Brand.softBlue,
                                       child: Icon(category.icon, color: Brand.primary, size: 40))),
                               _scrim,
+                              if (_illustrationAssets.contains(s.imagePath))
+                                const Positioned(top: 10, right: 10, child: _IllustrationTag()),
                               Positioned(
                                 bottom: 10, right: 14, left: 14,
                                 child: Text(s.name(ar),
@@ -441,6 +588,7 @@ class CategoryScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (category.id == 'carehome') const _CareHomeGallery(),
               ]),
             ),
           ]);
@@ -473,6 +621,8 @@ class ServiceDetailScreen extends StatelessWidget {
                         gradient: LinearGradient(colors: [Brand.primary, Brand.medicalBlue])),
                     child: Icon(category.icon, color: Colors.white, size: 56))),
             _scrim,
+            if (_illustrationAssets.contains(service.imagePath))
+              const Positioned(top: 12, right: 12, child: _IllustrationTag()),
             Positioned(
               bottom: 14, right: 16, left: 16,
               child: Text(service.name(ar),
