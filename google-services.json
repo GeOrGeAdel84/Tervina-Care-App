@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "559087622933",
+    "project_id": "tervina-care",
+    "storage_bucket": "tervina-care.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:559087622933:android:cb39a8af90cbfe4ec4e71c",
+        "android_client_info": {
+          "package_name": "net.tervena.tervena_care"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfJoI4DYkJzp5gbfDN8mGgLIBBOXy6O90"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
