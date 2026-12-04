@@ -547,3 +547,8 @@ INSERT IGNORE INTO schema_migrations (version) VALUES ('015_care_home');
 UPDATE services SET desc_ar = 'شخصين في الغرفة، والغرفة بحمام، ولازم يكونوا نفس النوع (رجال مع رجال، سيدات مع سيدات)',
                     desc_en = 'Two people in the room, with its own bathroom, same gender (men with men, women with women).'
 WHERE code = 'ch2';
+
+
+-- 017: the Nursing card gets its own photo (nurse placing an IV cannula); the
+-- care team card keeps the team photo.
+UPDATE categories SET image = 'assets/images/ai/nurse_iv.jpg' WHERE code = 'care_nurse';

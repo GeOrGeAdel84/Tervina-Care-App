@@ -56,15 +56,26 @@ class _IllustrationTag extends StatelessWidget {
   }
 }
 
-/// Real photos of the care home shown in the gallery below the room cards.
+/// Care-home gallery: the best edited room shots first (tagged), then the real
+/// photos of the home. Order: hero reception, single, double, triple, quad,
+/// then reception seating, cherry single, panda room, triple, bathroom.
 const _careHomeGallery = [
   'assets/images/carehome/g1.jpg',
+  'assets/images/carehome/e1.jpg',
+  'assets/images/carehome/e2.jpg',
+  'assets/images/carehome/e3.jpg',
+  'assets/images/carehome/e4.jpg',
   'assets/images/carehome/g2.jpg',
-  'assets/images/carehome/g3.jpg',
-  'assets/images/carehome/g4.jpg',
-  'assets/images/carehome/g5.jpg',
   'assets/images/carehome/g6.jpg',
 ];
+
+/// Edited room shots inside the gallery: they carry the illustration tag.
+const _editedGalleryAssets = {
+  'assets/images/carehome/e1.jpg',
+  'assets/images/carehome/e2.jpg',
+  'assets/images/carehome/e3.jpg',
+  'assets/images/carehome/e4.jpg',
+};
 
 class _CareHomeGallery extends StatelessWidget {
   const _CareHomeGallery();
@@ -79,8 +90,12 @@ class _CareHomeGallery extends StatelessWidget {
           child: SizedBox(
             height: h,
             width: double.infinity,
-            child: Image.asset(_careHomeGallery[i], fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(color: Brand.softBlue)),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(_careHomeGallery[i], fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(color: Brand.softBlue)),
+              if (_editedGalleryAssets.contains(_careHomeGallery[i]))
+                const Positioned(top: 8, left: 8, child: _IllustrationTag()),
+            ]),
           ),
         ),
       );
@@ -115,6 +130,8 @@ class _CareHomeGallery extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(child: _tile(context, 5, 144)),
       ]),
+      const SizedBox(height: 8),
+      _tile(context, 6, 144),
     ]);
   }
 }

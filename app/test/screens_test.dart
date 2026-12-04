@@ -143,7 +143,7 @@ void main() {
   testWidgets('home tall dark', (t) async { session.logout(); shellTab.value = 0; await shot(t, 'home_tall_dark', MainShell(repo: repo), dark: true, h: 1500); });
   testWidgets('specialists', (t) async => shot(t, 'cat_specialists', CategoryScreen(repo: repo, category: MockCareRepository.subcategoriesSeed[0]), h: 1500));
   testWidgets('consultants', (t) async => shot(t, 'cat_consultants', CategoryScreen(repo: repo, category: MockCareRepository.subcategoriesSeed[1]), h: 2000));
-  testWidgets('carehome gallery', (t) async => shot(t, 'cat_carehome', CategoryScreen(repo: repo, category: cat('carehome')), h: 2300));
+  testWidgets('carehome gallery', (t) async => shot(t, 'cat_carehome', CategoryScreen(repo: repo, category: cat('carehome')), h: 2450));
   testWidgets('carehome gallery viewer', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1.0;
@@ -168,6 +168,7 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/cat_carehome_viewer.png'));
   });
   testWidgets('doctor visit types', (t) async => shot(t, 'visit_types', SubCategoryScreen(repo: repo, category: cat('visit'))));
+  testWidgets('careteam cards', (t) async => shot(t, 'cat_careteam', SubCategoryScreen(repo: repo, category: cat('careteam')), h: 1500));
   testWidgets('radiology', (t) async => shot(t, 'cat_radiology', CategoryScreen(repo: repo, category: cat('radiology'))));
   testWidgets('homeexams', (t) async => shot(t, 'detail_homeexams',
       ServiceDetailScreen(repo: repo, service: MockCareRepository.servicesSeed.firstWhere((x) => x.id == 'x2'), category: cat('homeexams'))));

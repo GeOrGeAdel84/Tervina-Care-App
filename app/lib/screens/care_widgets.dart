@@ -59,24 +59,34 @@ Future<String?> askCaregiverGender(BuildContext context) {
 /// Three short points per care type for the hover card: [Arabic, English].
 const _hoverBullets = <String, List<List<String>>>{
   'care_companion': [
-    ['جلوس ومؤانسة ومتابعة', 'Company and follow-up'],
-    ['مساعدة في الأكل والحركة', 'Help eating and moving'],
-    ['مرافقة للمستشفى والعيادة', 'Goes with them to clinic'],
+    ['الجلوس والمؤانسة ومتابعة حالة المريض', 'Sitting, company and follow-up'],
+    ['العناية بالنظافة الشخصية للمريض بالكامل (الاستحمام والعناية بالفم والشعر وتغيير الملابس)', 'Full personal hygiene: bathing, mouth and hair care, changing clothes'],
+    ['المساعدة في الأكل والشرب والحركة داخل البيت', 'Help with eating, drinking and moving at home'],
+    ['تذكير المريض بمواعيد الدواء', 'Reminding medicine times'],
+    ['مرافقة المريض للمستشفى أو العيادة أو الفحوصات', 'Going with them to hospital, clinic or tests'],
+    ['لا يقوم بأي إجراء تمريضي', 'No nursing procedures'],
   ],
   'care_assistant': [
-    ['نظافة شخصية واستحمام', 'Bathing and hygiene'],
-    ['قياس الضغط والسكر والحرارة', 'Vitals and blood sugar'],
-    ['إعطاء الدواء بالفم', 'Oral medication'],
+    ['المساعدة في الاستحمام والنظافة الشخصية وتغيير الملابس', 'Bathing, hygiene and changing clothes'],
+    ['تغيير وضع المريض للوقاية من قرح الفراش', 'Repositioning to prevent bed sores'],
+    ['قياس الضغط والنبض والحرارة والسكر وتسجيلها', 'Blood pressure, pulse, temperature and sugar readings'],
+    ['إعطاء الأدوية بالفم حسب الجدول', 'Oral medicine on schedule'],
+    ['المساعدة في الرعاية اليومية تحت إشراف التمريض', 'Daily care support under nursing supervision'],
   ],
   'care_nurse': [
-    ['حقن ومحاليل', 'Injections and IV'],
-    ['جروح وغرز وقسطرة', 'Wounds, stitches, catheter'],
-    ['تمريض أطفال وخدمات أخرى', 'Pediatric and more'],
+    ['حقن عضلي ووريدي وتركيب كانيولا ومحاليل', 'IM and IV injections, cannula and IV fluids'],
+    ['غيار الجروح وفك الغرز والقدم السكري', 'Dressings, stitch removal, diabetic foot care'],
+    ['تركيب قسطرة بولية تحت إشراف الطبيب', 'Urinary catheter under a doctor supervision'],
+    ['تركيب رايل (أنبوب التغذية)', 'Feeding tube (Ryle) placement'],
+    ['تمريض الأطفال وتشفيط البلغم', 'Pediatric nursing and phlegm suction'],
+    ['متابعة العلامات الحيوية وتسجيلها', 'Vitals monitoring and recording'],
   ],
   'care_icu': [
-    ['متابعة جهاز التنفس والأكسجين', 'Ventilator and oxygen'],
-    ['شفط وتغذية بالأنبوبة', 'Suction and tube feeding'],
-    ['مراقبة مستمرة للحالة', 'Continuous monitoring'],
+    ['متابعة جهاز التنفس والأكسجين وتغيير الأجهزة', 'Ventilator and oxygen follow-up, device changes'],
+    ['الشفط والتغذية بالأنبوبة والقسطرة', 'Suction, tube feeding and catheters'],
+    ['مراقبة مستمرة للعلامات الحيوية والمحاليل والحقن الوريدية', 'Continuous vitals, fluids and IV monitoring'],
+    ['التعامل مع الطوارئ بالتنسيق مع الطبيب المعالج', 'Emergencies with the treating doctor'],
+    ['رعاية ما بعد العمليات والمرضى المتصلين بأجهزة', 'Post-operation and device-dependent care'],
   ],
 };
 
@@ -172,6 +182,16 @@ class _HoverInfoState extends State<HoverInfo> {
   @override
   Widget build(BuildContext context) => CompositedTransformTarget(
         link: _link,
-        child: MouseRegion(onEnter: (_) => _show(), onExit: (_) => _hide(), child: widget.child),
+        child: MouseRegion(
+          onEnter: (_) => _show(),
+          onExit: (_) => _hide(),
+          // Phones have no hover: a long press shows the same card.
+          child: GestureDetector(
+            onLongPressStart: (_) => _show(),
+            onLongPressEnd: (_) => _hide(),
+            onLongPressCancel: _hide,
+            child: widget.child,
+          ),
+        ),
       );
 }
