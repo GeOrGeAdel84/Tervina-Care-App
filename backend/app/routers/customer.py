@@ -165,6 +165,30 @@ def my_request(ref: str, c: Customer = Depends(current_customer), db: Session = 
     return request_out(_own_request(db, c, ref))
 
 
+@router.post("/requests/{ref}/cancel", response_model=schemas.RequestOut)
+def cancel_request(ref: str, body: schemas.CustomerCancelIn, c: Customer = Depends(current_customer),
+                   db: Session = Depends(get_db)):
+    """The customer cancels their own request while it is still waiting for approval.
+
+    Once the team has quoted a price the customer answers the quote instead (accept or decline),
+    so a quoted or confirmed visit is not cancelled from here.
+    """
+    r = _own_request(db, c, ref)
+    if r.status != "new":
+        raise HTTPException(409, "Only a request that is still waiting for approval can be cancelled here")
+    r.status = "cancelled"
+    r.cancelled_by = "customer"
+    r.cancel_reason = body.reason.strip() or "ألغى العميل الطلب"
+    for q in r.quotes:
+        if q.state == "offered":
+            q.state = "superseded"
+    log_event(db, r, "customer", c.id, "cancelled_by_customer", {"reason": r.cancel_reason})
+    notify_staff(db, r, "orders", "cancelled_by_customer", f"العميل ألغى الطلب {r.ref}", r.cancel_reason)
+    db.commit()
+    db.refresh(r)
+    return request_out(r)
+
+
 @router.post("/requests/{ref}/quote/respond", response_model=schemas.RequestOut)
 def respond_to_quote(ref: str, body: schemas.QuoteRespondIn, c: Customer = Depends(current_customer),
                      db: Session = Depends(get_db)):

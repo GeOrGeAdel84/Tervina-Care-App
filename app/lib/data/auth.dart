@@ -28,6 +28,7 @@ class ApiAuth {
     api.token = r['token'] as String;
     final c = r['customer'] as Map;
     session.loginPatient(phoneNumber: c['phone'] as String, fullName: c['name'] as String);
+    saveCustomerSession(api.token!); // stay signed in on this phone until the token expires
   }
 
   /// Step 1 of staff sign-in: username + password. The OTP is step 2.

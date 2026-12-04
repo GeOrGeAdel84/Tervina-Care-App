@@ -4,9 +4,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'config/api_config.dart';
 import 'data/repository.dart';
 import 'data/saved_session.dart';
+import 'data/biometric_auth.dart';
 import 'data/push.dart';
 import 'i18n.dart';
 import 'session.dart';
+import 'screens/lock_screen.dart';
 import 'screens/browse.dart';
 import 'screens/account.dart';
 import 'screens/flow.dart';
@@ -19,7 +21,8 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   appRepo = useRealApi ? ApiCareRepository(apiBaseUrl) : MockCareRepository();
-  await restoreStaffSession(); // real mode: back in without retyping if the saved 48 h session is still valid
+  await restoreSavedSessions(); // staff or customer: back in without retyping if the saved session is still valid
+  lockOnStart = restoredFromStorage && await biometricLockEnabled() && await biometricAvailable();
   await initPush(); // Android system notifications; no-op unless the Firebase values are passed at build time
   runApp(TervenaApp(repo: appRepo));
 }
@@ -45,7 +48,7 @@ class TervenaApp extends StatelessWidget {
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: i18n.themeMode,
-        home: PreviewGate(child: MainShell(repo: repo ?? MockCareRepository())),
+        home: LockGate(child: PreviewGate(child: MainShell(repo: repo ?? MockCareRepository()))),
       ),
     );
   }

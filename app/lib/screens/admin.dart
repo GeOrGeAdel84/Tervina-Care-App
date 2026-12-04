@@ -7,6 +7,7 @@ import '../session.dart';
 import 'avatar.dart';
 import '../config/api_config.dart';
 import '../data/admin_sync.dart';
+import '../data/contact.dart';
 import '../data/api_client.dart';
 import 'admin_customers.dart';
 import 'location_map.dart';
@@ -56,6 +57,8 @@ class AdminOrder {
       [this.price, this.paidOnline = false, this.cancelled = false, this.refund = RefundState.none,
       this.refundAmount, this.refundReason]);
   String? cancelReason;
+  /// 'staff' or 'customer': who cancelled the request.
+  String cancelledBy = '';
   String? mapAddress, mapAddressSource; // address looked up from the pin (real data)
   double? defaultPrice; // the service's default price, prefilled when the order has none
   String floor = '', apartment = '';
@@ -437,6 +440,16 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             const SizedBox(height: 6),
             Text(ar ? 'تم رد المبلغ المدفوع أونلاين (${(o.price ?? 0).toStringAsFixed(0)} ج.م) مع الإلغاء' : 'The online payment (${(o.price ?? 0).toStringAsFixed(0)} EGP) is returned with the cancellation', style: TextStyle(color: Brand.subtext(context))),
           ],
+          if (o.cancelled && o.cancelledBy == 'customer') ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: Brand.heartRed.withValues(alpha: .12), borderRadius: BorderRadius.circular(8)),
+              child: Text(ar ? 'ألغى العميل الطلب' : 'Cancelled by the customer',
+                  key: const ValueKey('cancelledByCustomerBadge'),
+                  style: const TextStyle(color: Brand.heartRed, fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
+          ],
           if (o.cancelled && o.cancelReason != null) ...[
             const SizedBox(height: 6),
             Text('${ar ? 'سبب الإلغاء' : 'Cancel reason'}: ${o.cancelReason}', style: const TextStyle(color: Brand.heartRed, fontWeight: FontWeight.w700)),
@@ -445,7 +458,8 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
         section(ar ? 'بيانات المريض' : 'Patient details', Icons.person, [
           TextFormField(initialValue: o.patient, decoration: _dec(ar ? 'الاسم' : 'Name', Icons.badge)),
           const SizedBox(height: 10),
-          TextFormField(initialValue: o.phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: _dec(ar ? 'رقم الموبايل' : 'Phone', Icons.phone)),
+          TextFormField(initialValue: o.phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
+              decoration: _dec(ar ? 'رقم الموبايل' : 'Phone', Icons.phone).copyWith(suffixIcon: WhatsAppButton(phone: o.phone))),
           const SizedBox(height: 10),
           TextFormField(decoration: _dec(ar ? 'السن' : 'Age', Icons.cake)),
           const SizedBox(height: 10),

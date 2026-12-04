@@ -136,6 +136,8 @@ class ServiceRequest(Base):
     visit_time: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     paid_online: Mapped[bool] = mapped_column(Boolean, default=False)
     cancel_reason: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # Who cancelled: "staff" or "customer". NULL on requests nobody cancelled.
+    cancelled_by: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     refund_state: Mapped[str] = mapped_column(
         Enum(*REFUND_STATES, name="refund_state", native_enum=False, length=20), default="none"
     )

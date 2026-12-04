@@ -195,6 +195,7 @@ class RequestOut(BaseModel):
     visit_time: Optional[str]
     paid_online: bool
     cancel_reason: Optional[str]
+    cancelled_by: Optional[str] = None  # "staff" or "customer"
     refund_state: str
     refund_amount: Optional[float]
     refund_reason: Optional[str]
@@ -241,6 +242,11 @@ class StatusIn(BaseModel):
 
 class CancelIn(BaseModel):
     reason: str = Field(min_length=2, max_length=255)
+
+
+class CustomerCancelIn(BaseModel):
+    """The customer may cancel while the request is still waiting for approval; the reason is optional."""
+    reason: str = Field(default="", max_length=255)
 
 
 class RefundIn(BaseModel):

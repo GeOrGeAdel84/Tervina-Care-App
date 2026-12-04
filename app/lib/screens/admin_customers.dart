@@ -4,6 +4,7 @@ import '../widgets/skeleton.dart';
 import '../config/brand.dart';
 import '../data/api_client.dart';
 import '../data/customers.dart';
+import '../data/contact.dart';
 import '../i18n.dart';
 import 'admin.dart';
 
@@ -230,7 +231,10 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                             leading: CircleAvatar(backgroundColor: Brand.softBlue, child: Text(c.name.isEmpty ? '?' : c.name.characters.first, style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.primary))),
                             title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w800)),
                             subtitle: Directionality(textDirection: TextDirection.ltr, child: Align(alignment: AlignmentDirectional.centerStart, child: Text('${c.phone}   ·   ${c.orders} ${ar ? 'طلب' : 'orders'}'))),
-                            trailing: Text(_egp(c.spent, ar), style: const TextStyle(fontWeight: FontWeight.w800)),
+                            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                              WhatsAppButton(phone: c.phone),
+                              Text(_egp(c.spent, ar), style: const TextStyle(fontWeight: FontWeight.w800)),
+                            ]),
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerDetailScreen(customer: c))),
                           ),
                         );
@@ -288,7 +292,11 @@ class CustomerDetailScreen extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(c.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                        Directionality(textDirection: TextDirection.ltr, child: Text(c.phone, style: TextStyle(color: Brand.subtext(context), fontSize: 14))),
+                        Row(children: [
+                          Directionality(textDirection: TextDirection.ltr, child: Text(c.phone, style: TextStyle(color: Brand.subtext(context), fontSize: 14))),
+                          WhatsAppButton(phone: c.phone),
+                          CallButton(phone: c.phone),
+                        ]),
                       ]),
                     ),
                   ]),

@@ -7,6 +7,7 @@ import '../widgets/skeleton.dart';
 import '../config/brand.dart';
 import '../config/api_config.dart';
 import '../data/api_client.dart';
+import '../data/contact.dart';
 import '../data/addresses.dart';
 import '../data/attachments.dart';
 import '../data/location.dart';
@@ -477,6 +478,65 @@ class RequestDetailScreen extends StatelessWidget {
     if (context.mounted) Navigator.pop(context);
   }
 
+  /// Cancelling is only offered while the request is still waiting for approval.
+  Widget _cancelButton(BuildContext context, bool ar) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: OutlinedButton.icon(
+          key: const ValueKey('cancelRequestButton'),
+          onPressed: () => _cancel(context),
+          icon: const Icon(Icons.close_rounded),
+          label: Text(ar ? 'إلغاء الطلب' : 'Cancel request'),
+        ),
+      );
+
+  Future<void> _cancel(BuildContext context) async {
+    final ar = i18n.isAr;
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(ar ? 'تلغي الطلب؟' : 'Cancel the request?'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(ar ? 'الطلب لسه مستني موافقة الإدارة، فتقدر تلغيه من هنا.' : 'The request is still waiting for approval, so you can cancel it here.',
+              style: const TextStyle(fontSize: 13, height: 1.6)),
+          const SizedBox(height: 10),
+          TextField(
+            controller: reason,
+            decoration: InputDecoration(labelText: ar ? 'السبب (اختياري)' : 'Reason (optional)'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(ar ? 'رجوع' : 'Back')),
+          ElevatedButton(
+              key: const ValueKey('confirmCancelRequest'),
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(ar ? 'إلغاء الطلب' : 'Cancel request')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await appRepo.cancelRequest(request.id, reason.text.trim());
+    } on ApiException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    if (context.mounted) Navigator.pop(context);
+  }
+
+  Widget _contactCard(BuildContext context, bool ar) => Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: ListTile(
+          leading: const Icon(Icons.support_agent, color: Brand.medicalBlue),
+          title: Text(ar ? 'محتاج مساعدة في الطلب؟' : 'Need help with this request?'),
+          subtitle: Text(Brand.businessPhoneDisplay, textDirection: TextDirection.ltr),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            WhatsAppButton(phone: Brand.businessPhone, text: '${ar ? 'استفسار عن الطلب' : 'About request'} ${request.id}'),
+            CallButton(phone: Brand.businessPhone),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final ar = i18n.isAr;
@@ -486,6 +546,8 @@ class RequestDetailScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         OrderTracker(request: request),
         const SizedBox(height: 12),
+        if (request.stage == 'new') _cancelButton(context, ar),
+        _contactCard(context, ar),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -605,9 +667,20 @@ class ContactScreen extends StatelessWidget {
     return Scaffold(
       appBar: TAppBar(title: Text(i18n.t('contact_us'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
-        ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phoneSecondary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call'))),
-        ListTile(leading: const Icon(Icons.chat, color: Brand.medicalBlue), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('whatsapp'))),
+        ListTile(
+            leading: const Icon(Icons.chat, color: Color(0xFF25D366)),
+            title: Text(Brand.businessPhoneDisplay, textDirection: TextDirection.ltr),
+            subtitle: Text(i18n.t('whatsapp')),
+            trailing: const Icon(Icons.arrow_back_ios_new, size: 14),
+            onTap: () => openWa(context, Brand.businessPhone)),
+        ListTile(
+            leading: Icon(Icons.phone, color: Brand.accent(context)),
+            title: Text(Brand.businessPhoneDisplay, textDirection: TextDirection.ltr),
+            subtitle: Text(i18n.t('call')),
+            trailing: const Icon(Icons.arrow_back_ios_new, size: 14),
+            onTap: () => openTel(context, Brand.businessPhone)),
+        ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phonePrimary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call')), onTap: () => openTel(context, Brand.phonePrimary)),
+        ListTile(leading: Icon(Icons.phone, color: Brand.accent(context)), title: Text(Brand.phoneSecondary, textDirection: TextDirection.ltr), subtitle: Text(i18n.t('call')), onTap: () => openTel(context, Brand.phoneSecondary)),
         ListTile(leading: const Icon(Icons.location_on, color: Brand.heartRed), title: Text(ar ? Brand.addressAr : Brand.addressEn), subtitle: Text(ar ? Brand.coverageAr : Brand.coverageEn)),
       ]),
     );

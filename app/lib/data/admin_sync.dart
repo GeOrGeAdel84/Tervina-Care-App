@@ -53,6 +53,7 @@ AdminOrder orderFromJson(Map j) {
   o.files = [for (final f in (j['files'] as List? ?? const [])) AttachmentInfo.fromJson(f as Map)];
   o.created = ((j['created_at'] ?? '') as String).split('T').first;
   o.cancelReason = (j['cancel_reason'] as String?) ?? (status == 'declined' ? 'العميل رفض السعر' : null);
+  o.cancelledBy = (j['cancelled_by'] as String?) ?? '';
   return o;
 }
 

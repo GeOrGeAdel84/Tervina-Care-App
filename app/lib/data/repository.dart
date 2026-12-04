@@ -33,13 +33,15 @@ class ServiceRequest {
   /// Exact server status (new, quoted, confirmed, on_way, done, declined, cancelled); '' = derive from [status].
   final String stage;
   final String refundState, cancelReason; // refundState: none | requested | refunded
+  /// Who cancelled: 'staff' or 'customer'. Empty when nobody cancelled.
+  final String cancelledBy;
   const ServiceRequest({
     required this.id, required this.serviceNameAr, required this.serviceNameEn,
     required this.patientName, required this.phone, required this.address,
     required this.status, required this.createdLabel,
     this.price, this.visitTimeAr, this.visitTimeEn,
     this.landmark = '', this.floor = '', this.apartment = '', this.preferredTime = '', this.symptoms = '', this.notes = '', this.hasLocation = false, this.fileNames = const [],
-    this.stage = '', this.refundState = 'none', this.cancelReason = '',
+    this.stage = '', this.refundState = 'none', this.cancelReason = '', this.cancelledBy = '',
   });
 }
 
@@ -54,6 +56,9 @@ abstract class CareRepository {
   Future<ServiceRequest> request(String id);
   Future<String> submitRequest(Map<String, String> fields);
   Future<void> respondToQuote(String requestId, bool accept);
+
+  /// The customer cancels their own request while it is still waiting for approval.
+  Future<void> cancelRequest(String requestId, String reason);
   Future<String> requestLoginCode(String phone);
   Future<bool> verifyLoginCode(String phone, String code);
 }
@@ -157,6 +162,7 @@ class ApiCareRepository implements CareRepository {
       stage: j['status'] as String,
       refundState: (j['refund_state'] ?? 'none') as String,
       cancelReason: (j['cancel_reason'] ?? '') as String,
+      cancelledBy: (j['cancelled_by'] ?? '') as String,
     );
   }
 
@@ -180,6 +186,11 @@ class ApiCareRepository implements CareRepository {
   @override
   Future<void> respondToQuote(String requestId, bool accept) async {
     await api.post('/api/requests/$requestId/quote/respond', {'accept': accept});
+  }
+
+  @override
+  Future<void> cancelRequest(String requestId, String reason) async {
+    await api.post('/api/requests/$requestId/cancel', {'reason': reason});
   }
 
   @override
@@ -268,6 +279,8 @@ class MockCareRepository implements CareRepository {
   Future<String> submitRequest(Map<String, String> fields) async => 'new-request-id';
   @override
   Future<void> respondToQuote(String requestId, bool accept) async {}
+  @override
+  Future<void> cancelRequest(String requestId, String reason) async {}
   @override
   Future<String> requestLoginCode(String phone) async => '1234';
   @override

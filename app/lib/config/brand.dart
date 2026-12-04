@@ -12,6 +12,11 @@ class Brand {
   static const String phonePrimary = '01022599023';
   static const String phoneSecondary = '01221374657';
 
+  /// The business line the customer-side WhatsApp and call buttons use. One place to change it.
+  /// (This is the company number, not a personal one.)
+  static const String businessPhone = '+201221372457';
+  static const String businessPhoneDisplay = '01221372457';
+
   static const String addressAr = '١٠ شارع المعسكر، ميدان ابن الحكم، الزيتون';
   static const String addressEn = '10 El-Maaskar St., Ibn El-Hakam Sq., El-Zeitoun, Cairo';
 

@@ -243,6 +243,7 @@ def cancel(ref: str, body: schemas.CancelIn, u: StaffUser = Depends(require_perm
         raise HTTPException(409, f"A {r.status} request cannot be cancelled")
     old = r.status
     r.status = "cancelled"
+    r.cancelled_by = "staff"
     r.cancel_reason = body.reason.strip()
     for q in r.quotes:
         if q.state == "offered":

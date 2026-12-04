@@ -12,6 +12,8 @@ import 'avatar.dart';
 import 'flow.dart';
 import 'addresses.dart';
 import 'password_reset.dart';
+import '../data/biometric_auth.dart';
+import '../data/saved_session.dart';
 
 /// Order entry point: guests register (mock) first, members go straight to the form.
 void startOrder(BuildContext context, String serviceName, {String serviceId = ''}) {
@@ -158,6 +160,7 @@ class MoreScreen extends StatelessWidget {
             ]),
           ),
         ]),
+        if (!session.isGuest) const _SecurityRows(),
         if (session.role == Role.patient)
           group([row(Icons.location_on_rounded, ar ? 'عناويني' : 'My addresses', key: const ValueKey('myAddressesRow'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyAddressesScreen())))]),
         if (session.isAdmin && (session.can(Perm.customers) || session.can(Perm.users)))
@@ -205,6 +208,124 @@ class MoreScreen extends StatelessWidget {
         Center(child: Text('${ar ? Brand.addressAr : Brand.addressEn} · ${Brand.phonePrimary}',
             style: TextStyle(fontSize: 11, color: Brand.subtext(context)))),
       ],
+    );
+  }
+}
+
+/// Security block in the More tab: the fingerprint lock and the remembered sign-in.
+/// Hidden completely when the phone has no fingerprint reader and nothing is saved, so the
+/// screen looks exactly as before on a device that cannot use it.
+class _SecurityRows extends StatefulWidget {
+  const _SecurityRows();
+  @override
+  State<_SecurityRows> createState() => _SecurityRowsState();
+}
+
+class _SecurityRowsState extends State<_SecurityRows> {
+  bool _loaded = false;
+  bool _available = false;
+  bool _lock = false;
+  bool _hasLogin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final available = await biometricAvailable();
+    final lock = await biometricLockEnabled();
+    final saved = await readSavedLogin();
+    if (!mounted) return;
+    setState(() {
+      _available = available;
+      _lock = lock;
+      _hasLogin = saved != null;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _toggleLock(bool on) async {
+    final ar = i18n.isAr;
+    if (on) {
+      final ok = await askBiometric(ar ? 'أكد البصمة عشان نقفل التطبيق بيها' : 'Confirm your fingerprint to lock the app with it');
+      if (!ok) {
+        if (mounted) {
+          _toast(context, ar ? 'مقدرناش نتأكد من البصمة، القفل فضل مقفول' : 'We could not confirm it, the lock stays off');
+        }
+        return;
+      }
+    }
+    await setBiometricLock(on);
+    if (mounted) setState(() => _lock = on);
+  }
+
+  Future<void> _forgetLogin() async {
+    final ar = i18n.isAr;
+    await clearSavedLogin();
+    if (!mounted) return;
+    setState(() => _hasLogin = false);
+    _toast(context, ar ? 'مسحنا بيانات الدخول المحفوظة' : 'Saved sign-in cleared');
+  }
+
+  Widget _line(BuildContext context, IconData icon, String title,
+      {String? sub, Widget? trailing, VoidCallback? onTap, Key? key}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+                color: Brand.primary.withValues(alpha: dark ? .22 : .10), borderRadius: BorderRadius.circular(11)),
+            child: Icon(icon, size: 20, color: dark ? Brand.medicalBlue : Brand.primary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              if (sub != null)
+                Text(sub, style: TextStyle(fontSize: 11.5, color: Brand.subtext(context), height: 1.4)),
+            ]),
+          ),
+          if (trailing != null) trailing,
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded || (!_available && !_hasLogin)) return const SizedBox.shrink();
+    final ar = i18n.isAr;
+    final line = Theme.of(context).dividerColor.withValues(alpha: .5);
+    final rows = <Widget>[
+      if (_available)
+        _line(context, Icons.fingerprint, ar ? 'فتح التطبيق بالبصمة' : 'Unlock with fingerprint',
+            key: const ValueKey('biometricRow'),
+            sub: ar
+                ? 'بصمة أو باسورد الموبايل بدل ما تكتب كلمة المرور كل مرة'
+                : 'Fingerprint or phone passcode instead of typing the password',
+            trailing: Switch(value: _lock, onChanged: _toggleLock)),
+      if (_hasLogin)
+        _line(context, Icons.key_off_rounded, ar ? 'مسح بيانات الدخول المحفوظة' : 'Clear saved sign-in',
+            key: const ValueKey('clearSavedLoginRow'),
+            onTap: _forgetLogin,
+            trailing: Icon(Icons.arrow_back_ios_new, size: 14, color: Brand.subtext(context))),
+    ];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Column(children: [
+        for (int i = 0; i < rows.length; i++) ...[
+          if (i > 0) Divider(height: 1, indent: 14, endIndent: 14, color: line),
+          rows[i],
+        ],
+      ]),
     );
   }
 }
@@ -320,6 +441,32 @@ class _SignInScreenState extends State<SignInScreen> {
   final id = TextEditingController(text: devPrefill(devUser));
   final pass = TextEditingController(text: devPrefill(devPass));
   bool hide = true;
+  bool remember = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemembered();
+  }
+
+  /// Fills the form again if the user asked us to remember it last time.
+  Future<void> _loadRemembered() async {
+    final saved = await readSavedLogin();
+    if (saved == null || !mounted) return;
+    setState(() {
+      if (id.text.isEmpty) id.text = saved.id;
+      if (pass.text.isEmpty) pass.text = saved.pass;
+      remember = true;
+    });
+  }
+
+  Future<void> _rememberLogin() async {
+    if (remember) {
+      await saveLogin(id.text.trim(), pass.text);
+    } else {
+      await clearSavedLogin();
+    }
+  }
 
   bool get isPhone => RegExp(r'^[0-9٠-٩+\s]+$').hasMatch(id.text.trim());
   bool get isStaff => id.text.trim().isNotEmpty && !isPhone;
@@ -329,6 +476,7 @@ class _SignInScreenState extends State<SignInScreen> {
     try {
       if (isStaff) {
         final ch = await apiAuth.startStaffLogin(id.text.trim(), pass.text);
+        await _rememberLogin();
         if (!mounted) return;
         Navigator.push(
           context,
@@ -352,6 +500,7 @@ class _SignInScreenState extends State<SignInScreen> {
         );
       } else {
         final mustChange = await apiAuth.loginCustomer(phone: id.text.trim(), password: pass.text);
+        await _rememberLogin();
         if (!mounted) return;
         session.mustChangePassword = mustChange;
         shellTab.value = 0;
@@ -406,7 +555,20 @@ class _SignInScreenState extends State<SignInScreen> {
               suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => hide = !hide)),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 6),
+          CheckboxListTile(
+            key: const ValueKey('rememberLogin'),
+            value: remember,
+            onChanged: (v) => setState(() => remember = v ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(ar ? 'تذكر بيانات الدخول على الجهاز' : 'Remember my sign-in on this device',
+                style: const TextStyle(fontSize: 13)),
+            subtitle: Text(ar ? 'بتتحفظ مشفرة على الموبايل بس، وبتمسحها من الإعدادات في أي وقت' : 'Stored encrypted on this phone only, and you can clear it from settings',
+                style: TextStyle(fontSize: 11, color: Brand.subtext(context))),
+          ),
+          const SizedBox(height: 14),
           ElevatedButton(
             onPressed: id.text.trim().isEmpty || pass.text.isEmpty
                 ? null
