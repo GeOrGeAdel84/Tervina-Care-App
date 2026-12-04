@@ -141,7 +141,7 @@ class HomeScreen extends StatelessWidget {
             height: 72,
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
             padding: const EdgeInsets.all(5),
-            child: Image.asset(Brand.bannerIconAsset, fit: BoxFit.contain,
+            child: Image.asset(Brand.logoAsset, fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => Icon(Icons.home_work, color: Brand.accent(context), size: 44)),
           ),
         ]),
