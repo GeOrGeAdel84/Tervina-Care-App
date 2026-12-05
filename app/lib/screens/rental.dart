@@ -18,19 +18,19 @@ const _items = <_Item>[
   _Item('bipap', 'جهاز BiPAP', 'BiPAP machine', 'ضغط هواء موجب ثنائي المستوى — للحالات اللي محتاجة مساعدة تنفس أكبر',
       'Bilevel positive airway pressure, when breathing needs more support', image: 'assets/images/ai/bipap.jpg'),
   _Item('o2_5', 'مولد أكسجين ٥ لتر', 'Oxygen generator, 5 litres', 'جهاز تركيز أكسجين ٥ لتر/دقيقة',
-      'Oxygen concentrator, 5 litres per minute'),
+      'Oxygen concentrator, 5 litres per minute', image: 'assets/images/ai/o2_5.jpg'),
   _Item('o2_10', 'مولد أكسجين ١٠ لتر', 'Oxygen generator, 10 litres', 'جهاز تركيز أكسجين ١٠ لتر/دقيقة',
-      'Oxygen concentrator, 10 litres per minute'),
+      'Oxygen concentrator, 10 litres per minute', image: 'assets/images/ai/o2_10.jpg'),
   _Item('cylinder', 'أسطوانة أكسجين', 'Oxygen cylinder', 'أسطوانة أكسجين طبية بالمنظم',
-      'A medical oxygen cylinder with its regulator'),
+      'A medical oxygen cylinder with its regulator', image: 'assets/images/ai/cylinder.jpg'),
   _Item('chair', 'كرسي متحرك طبي', 'Wheelchair', 'كرسي متحرك للمريض داخل البيت وخارجه',
-      'A wheelchair for the patient at home and outside'),
+      'A wheelchair for the patient at home and outside', image: 'assets/images/ai/wheelchair.jpg'),
   _Item('mattress', 'مرتبة هوائية', 'Air mattress', 'مرتبة هوائية مضادة لقرح الفراش',
-      'An alternating-pressure air mattress to prevent bed sores'),
+      'An alternating-pressure air mattress to prevent bed sores', image: 'assets/images/ai/mattress.jpg'),
   _Item('suction', 'جهاز شفط بلغم', 'Suction machine', 'شفاط بلغم كهربائي للاستخدام في البيت',
-      'An electric phlegm suction device for home use'),
+      'An electric phlegm suction device for home use', image: 'assets/images/ai/suction.jpg'),
   _Item('vac', 'جهاز فاكيوم', 'Vacuum (VAC) device', 'جهاز فاكيوم لشفط إفرازات الجروح',
-      'A vacuum device for wound secretions'),
+      'A vacuum device for wound secretions', image: 'assets/images/ai/vac.jpg'),
 ];
 
 /// الأجهزة الطبية — إيجار: the customer picks as many items as the case needs in one request.
@@ -99,7 +99,10 @@ class _RentalScreenState extends State<RentalScreen> {
           ]),
         ),
         const SizedBox(height: 10),
-        Text(ar ? 'صور CPAP وBiPAP: Wikimedia Commons (CC BY-SA)' : 'CPAP and BiPAP photos: Wikimedia Commons (CC BY-SA)',
+        Text(
+            ar
+                ? 'صور الأجهزة: Wikimedia Commons — CC BY-SA وCC BY وملكية عامة'
+                : 'Equipment photos: Wikimedia Commons — CC BY-SA, CC BY and public domain',
             style: TextStyle(fontSize: 10.5, color: Brand.subtext(context))),
       ]),
       bottomNavigationBar: SafeArea(
