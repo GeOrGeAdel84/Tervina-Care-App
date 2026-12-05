@@ -11,6 +11,8 @@ import '../data/services_layout.dart';
 import '../data/care_gender.dart';
 import 'care_widgets.dart';
 import 'orbit_services.dart';
+import 'rental.dart';
+import 'showroom.dart';
 import '../session.dart';
 
 /// One scrim for every photo surface, so white text always has the same contrast.
@@ -321,41 +323,21 @@ class HomeScreen extends StatelessWidget {
           if (!snap.hasData && !snap.hasError) return const SkeletonGrid();
           final l = snap.data ?? const <ServiceCategory>[];
           if (layout == ServicesLayout.orbit && l.isNotEmpty) return OrbitServices(repo: repo, cats: l);
+          Widget tile(int i) => Expanded(
+              child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i])));
           Widget pair(int i) => Row(children: [
-                Expanded(child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i]))),
+                tile(i),
                 const SizedBox(width: 12),
-                if (i + 1 < l.length)
-                  Expanded(child: AspectRatio(aspectRatio: 1.05, child: _serviceCard(context, l[i + 1])))
-                else
-                  const Expanded(child: SizedBox()),
+                if (i + 1 < l.length) tile(i + 1) else const Expanded(child: SizedBox()),
               ]);
-          Widget wide(int i) => AspectRatio(aspectRatio: 1.5, child: _serviceCard(context, l[i]));
-          // Rhythm: two cards, a wide card, two, two, a wide card.
+          // Two cards per row; an odd last card runs full width so the grid never ends on a gap.
           final rows = <Widget>[];
-          if (l.length == 8) {
-            final seq = <Widget>[pair(0), wide(2), pair(3), pair(5), wide(7)];
-            // card 1 (index 1) is in pair(0); index 2 wide; 3,4 pair; 5,6 pair; 7 wide
-            for (var i = 0; i < seq.length; i++) {
-              if (i > 0) rows.add(const SizedBox(height: 12));
-              rows.add(seq[i]);
-            }
-          } else if (l.length == 7) {
-            final seq = <Widget>[pair(0), wide(2), pair(3), pair(5)];
-            for (var i = 0; i < seq.length; i++) {
-              if (i > 0) rows.add(const SizedBox(height: 12));
-              rows.add(seq[i]);
-            }
-          } else if (l.length == 9) {
-            final seq = <Widget>[pair(0), wide(2), pair(3), pair(5), pair(7)];
-            for (var i = 0; i < seq.length; i++) {
-              if (i > 0) rows.add(const SizedBox(height: 12));
-              rows.add(seq[i]);
-            }
-          } else {
-            for (var i = 0; i < l.length; i += 2) {
-              if (i > 0) rows.add(const SizedBox(height: 12));
-              rows.add(pair(i));
-            }
+          for (var i = 0; i < l.length; i += 2) {
+            if (i > 0) rows.add(const SizedBox(height: 12));
+            final last = i == l.length - 1;
+            rows.add(last
+                ? AspectRatio(aspectRatio: 1.05 * 2 + 0.16, child: _serviceCard(context, l[i]))
+                : pair(i));
           }
           return Column(children: rows);
         },
@@ -461,6 +443,10 @@ class SubCategoryScreen extends StatelessWidget {
   /// A care type with one service opens that service; the rest open their list.
   /// The caregiver gender is asked later, when the customer taps order.
   Future<void> _open(BuildContext context, ServiceCategory sc) async {
+    if (category.id == 'careteam') {
+      final ok = await startCareTeamChoices(context, repo, sc);
+      if (!ok || !context.mounted) return;
+    }
     final items = await repo.servicesFor(sc.id);
     if (!context.mounted) return;
     Navigator.push(context, MaterialPageRoute(
@@ -573,8 +559,18 @@ class CategoryScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 16),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => ServiceDetailScreen(repo: repo, service: s, category: category))),
+                      onTap: () {
+                        if (category.id == 'equipment' && s.id == 'q1') {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => const ShowroomScreen()));
+                          return;
+                        }
+                        if (category.id == 'equipment' && s.id == 'q2') {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => const RentalScreen()));
+                          return;
+                        }
+                        Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => ServiceDetailScreen(repo: repo, service: s, category: category)));
+                      },
                       child: Card(
                         margin: EdgeInsets.zero,
                         clipBehavior: Clip.antiAlias,
@@ -651,7 +647,7 @@ class ServiceDetailScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(service.desc(ar), style: TextStyle(color: Colors.grey.shade700, height: 1.6, fontSize: 14.5)),
+            Text(service.desc(ar), style: TextStyle(color: Brand.subtext(context), height: 1.6, fontSize: 14.5)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () async {
@@ -695,31 +691,44 @@ class _CareHomeMedical extends StatelessWidget {
     final points = ar
         ? const ['متابعة تمريضية على مدار الساعة', 'زيارة الطبيب ومتابعة الأدوية', 'قياس العلامات الحيوية وتسجيلها']
         : const ['Round-the-clock nursing follow-up', 'Doctor visits and medication follow-up', 'Vital signs checked and recorded'];
+    // The card is light in light mode and a deep navy in dark mode, and every line gets an
+    // explicit colour: the theme's default white text on the pale card was unreadable.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = dark ? const Color(0xFF152B45) : Brand.softBlue;
+    final bodyColor = dark ? Colors.white : const Color(0xFF12263F);
+    final headColor = dark ? const Color(0xFF8CC4FF) : Brand.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Container(
         key: const ValueKey('carehome_medical'),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Brand.softBlue, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: dark ? const Color(0xFF2B4A70) : const Color(0xFFCFE3FA)),
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.medical_services, color: Brand.primary, size: 20),
+            Icon(Icons.medical_services, color: headColor, size: 20),
             const SizedBox(width: 8),
-            Text(ar ? 'الخدمة الطبية (في كل الغرف)' : 'Medical service (all rooms)',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Brand.primary)),
+            Expanded(
+              child: Text(ar ? 'الخدمة الطبية (في كل الغرف)' : 'Medical service (all rooms)',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: headColor)),
+            ),
           ]),
           const SizedBox(height: 8),
           for (final p in points)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(children: [
-                const Icon(Icons.check_circle, size: 16, color: Brand.primary),
+                Icon(Icons.check_circle, size: 16, color: headColor),
                 const SizedBox(width: 8),
-                Expanded(child: Text(p, style: const TextStyle(fontSize: 13.5))),
+                Expanded(child: Text(p, style: TextStyle(fontSize: 13.5, color: bodyColor, height: 1.4))),
               ]),
             ),
           const SizedBox(height: 10),
-          Text(ar ? 'اختار نوع الغرفة:' : 'Choose a room type:', style: TextStyle(fontSize: 12.5, color: Brand.subtext(context))),
+          Text(ar ? 'اختار نوع الغرفة:' : 'Choose a room type:',
+              style: TextStyle(fontSize: 12.5, color: dark ? Colors.white70 : Brand.subtext(context))),
         ]),
       ),
     );

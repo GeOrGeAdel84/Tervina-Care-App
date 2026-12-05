@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     customer_token_hours: int = 24 * 30
     staff_token_hours: int = 720  # 30 days: the admin signs in once per device and stays signed in until they log out
     otp_mode: str = "dev"  # dev (fixed code, for testing) | totp (authenticator app)
+    # Admin sign-in step 2. False (the testing-period setting) = username + password only, no
+    # authenticator code. Set ADMIN_OTP_REQUIRED=true before launch to bring the token step back:
+    # that is the one value, no code change. Accounts that already enrolled a secret keep working.
+    admin_otp_required: bool = False
     dev_otp: str = "123456"
     otp_ttl_minutes: int = 5
     max_failed_logins: int = 5

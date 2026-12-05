@@ -17,13 +17,13 @@ import '../data/saved_session.dart';
 import 'services_layout_screen.dart';
 
 /// Order entry point: guests register (mock) first, members go straight to the form.
-void startOrder(BuildContext context, String serviceName, {String serviceId = ''}) {
+void startOrder(BuildContext context, String serviceName, {String serviceId = '', String prefillNotes = ''}) {
   Navigator.push(
     context,
     MaterialPageRoute(
       builder: (_) => session.isGuest
-          ? RegisterToOrderScreen(serviceName: serviceName, serviceId: serviceId)
-          : RequestFormScreen(serviceName: serviceName, serviceId: serviceId),
+          ? RegisterToOrderScreen(serviceName: serviceName, serviceId: serviceId, prefillNotes: prefillNotes)
+          : RequestFormScreen(serviceName: serviceName, serviceId: serviceId, prefillNotes: prefillNotes),
     ),
   );
 }
@@ -481,6 +481,18 @@ class _SignInScreenState extends State<SignInScreen> {
         final ch = await apiAuth.startStaffLogin(id.text.trim(), pass.text);
         await _rememberLogin();
         if (!mounted) return;
+        if (ch.signedIn) {
+          // Admin authenticator step is off for the testing period: the password was enough.
+          shellTab.value = 0;
+          Navigator.popUntil(context, (r) => r.isFirst);
+          if (session.mustChangePassword) {
+            Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+              builder: (_) => SetPasswordScreen(staff: true, currentPassword: pass.text),
+              fullscreenDialog: true,
+            ));
+          }
+          return;
+        }
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -710,7 +722,8 @@ class _OtpScreenState extends State<OtpScreen> {
 class RegisterToOrderScreen extends StatefulWidget {
   final String serviceName;
   final String serviceId;
-  const RegisterToOrderScreen({super.key, this.serviceName = '', this.serviceId = ''});
+  final String prefillNotes;
+  const RegisterToOrderScreen({super.key, this.serviceName = '', this.serviceId = '', this.prefillNotes = ''});
   @override
   State<RegisterToOrderScreen> createState() => _RegisterToOrderScreenState();
 }
@@ -790,7 +803,7 @@ class _RegisterToOrderScreenState extends State<RegisterToOrderScreen> {
                     if (ordering) {
                       Navigator.pushAndRemoveUntil(
                         context,
-                        MaterialPageRoute(builder: (_) => RequestFormScreen(serviceName: widget.serviceName, serviceId: widget.serviceId)),
+                        MaterialPageRoute(builder: (_) => RequestFormScreen(serviceName: widget.serviceName, serviceId: widget.serviceId, prefillNotes: widget.prefillNotes)),
                         (r) => r.isFirst,
                       );
                     } else {

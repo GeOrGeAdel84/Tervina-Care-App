@@ -6,7 +6,11 @@ import 'saved_session.dart';
 
 class StaffChallenge {
   final String id;
-  StaffChallenge(this.id);
+
+  /// True when the server signed the admin in with the password alone (ADMIN_OTP_REQUIRED is off
+  /// during the testing period), so the app has no authenticator code to ask for.
+  final bool signedIn;
+  StaffChallenge(this.id, {this.signedIn = false});
 }
 
 /// Real sign-in against the backend (only used when API_MODE=real).
@@ -31,14 +35,24 @@ class ApiAuth {
     saveCustomerSession(api.token!); // stay signed in on this phone until the token expires
   }
 
-  /// Step 1 of staff sign-in: username + password. The OTP is step 2.
+  /// Step 1 of staff sign-in: username + password. Normally the OTP is step 2; while the
+  /// admin authenticator step is switched off the server returns the session token here instead.
   Future<StaffChallenge> startStaffLogin(String username, String password) async {
     final r = await api.post('/api/admin/login', {'username': username, 'password': password});
+    final token = r['token'] as String?;
+    if (token != null && token.isNotEmpty) {
+      await _staffSignedIn(r);
+      return StaffChallenge('', signedIn: true);
+    }
     return StaffChallenge(r['challenge_id'] as String);
   }
 
   Future<void> verifyStaffOtp(StaffChallenge ch, String code) async {
     final r = await api.post('/api/admin/verify-otp', {'challenge_id': ch.id, 'code': code});
+    await _staffSignedIn(r);
+  }
+
+  Future<void> _staffSignedIn(dynamic r) async {
     api.token = r['token'] as String;
     await saveStaffSession(api.token!);
     final u = staffFromJson(r['staff'] as Map);

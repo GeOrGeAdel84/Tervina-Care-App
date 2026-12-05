@@ -88,6 +88,11 @@ class StaffChallengeOut(BaseModel):
     otp_mode: str
     expires_in_seconds: int
     dev_hint: Optional[str] = None
+    # False while ADMIN_OTP_REQUIRED is off: the password alone signed the admin in and
+    # [token] carries the session, so the app has no code to ask for.
+    otp_required: bool = True
+    token: Optional[str] = None
+    staff: Optional["StaffOut"] = None
 
 
 class OtpVerifyIn(BaseModel):

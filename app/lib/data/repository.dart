@@ -228,17 +228,20 @@ class MockCareRepository implements CareRepository {
     ServiceCategory('radiology', 'الأشعة', 'Radiology', 'X-ray، سونار، إيكو، دوبلر', 'X-ray, ultrasound, echo, Doppler', Icons.radar, imagePath: 'assets/images/ai/cat_radiology.jpg'),
     ServiceCategory('homeexams', 'الفحوصات المنزلية', 'Home examinations', 'رسم قلب في المنزل', 'ECG at home', Icons.home_work, imagePath: 'assets/images/ai/cat_homeexams.jpg'),
     ServiceCategory('lab', 'المعمل والتحاليل', 'Lab and tests', 'سحب تحاليل وعينات من المنزل', 'Lab tests and samples collected at home', Icons.science, imagePath: 'assets/images/ai/cat_lab.jpg'),
-    ServiceCategory('physio', 'العلاج الطبيعي', 'Physiotherapy', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and mobility rehabilitation sessions', Icons.accessibility_new, imagePath: 'assets/images/ai/cat_physio.jpg'),
+    ServiceCategory('physio', 'العلاج الطبيعي', 'Physiotherapy', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and mobility rehabilitation sessions', Icons.accessibility_new, imagePath: 'assets/images/ai/cat_physio.jpg', hasChildren: true),
     ServiceCategory('equipment', 'الأجهزة الطبية', 'Medical equipment', 'شراء أو تأجير الأجهزة الطبية', 'Buy or rent medical equipment', Icons.monitor_heart, imagePath: 'assets/images/ai/cat_equipment.jpg'),
+    ServiceCategory('ambulance', 'اطلب إسعاف', 'Ambulance', 'سيارة إسعاف في أسرع وقت', 'An ambulance as fast as possible', Icons.emergency, imagePath: 'assets/images/ai/amb.jpg'),
   ];
 
   static const subcategoriesSeed = <ServiceCategory>[
     ServiceCategory('visit_specialist', 'أخصائي', 'Specialist', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s1.jpg'),
     ServiceCategory('visit_consultant', 'استشاري', 'Consultant', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s6.jpg'),
-    ServiceCategory('care_companion', 'مرافق أو جليس', 'Companion or sitter', 'مرافقة ومتابعة ومساعدة يومية، من غير إجراءات تمريضية', 'Company, follow-up and daily help, no nursing procedures', Icons.elderly, imagePath: 'assets/images/ai/el1.jpg'),
-    ServiceCategory('care_assistant', 'مساعد تمريض', 'Nursing assistant', 'رعاية شخصية ومتابعة العلامات الحيوية وإعطاء الدواء بالفم', 'Personal care, vital signs and oral medication', Icons.medical_services, imagePath: 'assets/images/ai/cat_elderly.jpg'),
     ServiceCategory('care_nurse', 'تمريض', 'Nursing', 'الحقن والمحاليل، الجروح والغرز، تمريض الأطفال، القسطرة وغيرها', 'Injections, IV, wounds, pediatric nursing, catheters and more', Icons.medical_services, imagePath: 'assets/images/ai/nurse_iv.jpg'),
     ServiceCategory('care_icu', 'تمريض رعاية مركزة', 'Intensive-care nursing', 'رعاية الحالات الحرجة والمتصلين بأجهزة في البيت', 'Care for critical patients and those on devices at home', Icons.monitor_heart, imagePath: 'assets/images/ai/n5.jpg'),
+    ServiceCategory('care_assistant', 'مساعد تمريض', 'Nursing assistant', 'رعاية شخصية ومتابعة العلامات الحيوية وإعطاء الدواء بالفم', 'Personal care, vital signs and oral medication', Icons.medical_services, imagePath: 'assets/images/ai/cat_elderly.jpg'),
+    ServiceCategory('care_companion', 'مرافق أو جليس', 'Companion or sitter', 'مرافقة ومتابعة ومساعدة يومية، من غير إجراءات تمريضية', 'Company, follow-up and daily help, no nursing procedures', Icons.elderly, imagePath: 'assets/images/ai/el1.jpg'),
+    ServiceCategory('physio_specialist', 'أخصائي علاج طبيعي', 'Physiotherapy specialist', 'جلسات تأهيل حركي مع أخصائي', 'Rehabilitation sessions with a specialist', Icons.accessibility_new, imagePath: 'assets/images/ai/p1.jpg'),
+    ServiceCategory('physio_consultant', 'استشاري علاج طبيعي', 'Physiotherapy consultant', 'تقييم وخطة علاج مع استشاري', 'Assessment and a treatment plan with a consultant', Icons.accessibility_new, imagePath: 'assets/images/ai/p2.jpg'),
   ];
 
   static const servicesSeed = <ServiceItem>[
@@ -254,8 +257,10 @@ class MockCareRepository implements CareRepository {
     ServiceItem('ch2', 'carehome', 'سرير في غرفة زوجي', 'Bed in a double room', 'شخصين في الغرفة، والغرفة بحمام، ولازم يكونوا نفس النوع (رجال مع رجال، سيدات مع سيدات)', 'Two people in the room, with its own bathroom, same gender (men with men, women with women).', 'assets/images/ai/ch2.jpg'),
     ServiceItem('ch3', 'carehome', 'سرير في غرفة ثلاثي', 'Bed in a triple room', 'سرير في غرفة من ٣ أسرّة، لنفس النوع', 'One bed in a 3-bed room, same gender.', 'assets/images/ai/ch3.jpg'),
     ServiceItem('ch4', 'carehome', 'سرير في غرفة رباعي', 'Bed in a quad room', 'سرير في غرفة من ٤ أسرّة، لنفس النوع', 'One bed in a 4-bed room, same gender.', 'assets/images/ai/ch4.jpg'),
-    ServiceItem('l1', 'lab', 'سحب تحاليل وعينات من المنزل', 'Home lab sampling', 'سحب التحاليل والعينات من المنزل', 'Lab tests and samples collected at home', 'assets/images/ai/l1.jpg'),
-    ServiceItem('p1', 'physio', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and rehab sessions', 'جلسات علاج طبيعي وتأهيل حركي في البيت', 'Physiotherapy and mobility rehab sessions at home', 'assets/images/ai/p1.jpg'),
+    ServiceItem('l1', 'lab', 'عينة وريدية', 'Venous sample', 'جميع العينات الطبية', 'All medical samples', 'assets/images/ai/l1.jpg'),
+    ServiceItem('l2', 'lab', 'عينة شريانية', 'Arterial sample', 'غازات بالدم (ABG)', 'Blood gases (ABG)', 'assets/images/ai/l2.jpg'),
+    ServiceItem('p1', 'physio_specialist', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and rehab sessions', 'جلسات علاج طبيعي وتأهيل حركي في البيت مع أخصائي', 'Physiotherapy and mobility rehab sessions at home with a specialist', 'assets/images/ai/p1.jpg'),
+    ServiceItem('p2', 'physio_consultant', 'جلسات علاج طبيعي وتأهيل حركي', 'Physiotherapy and rehab sessions', 'تقييم وخطة علاج وجلسات مع استشاري علاج طبيعي', 'Assessment, treatment plan and sessions with a physiotherapy consultant', 'assets/images/ai/p2.jpg'),
     ServiceItem('s1', 'visit_specialist', 'أخصائي باطنة عامة', 'Specialist General internal medicine', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s1.jpg'),
     ServiceItem('s2', 'visit_specialist', 'أخصائي جراحة عامة', 'Specialist General surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s2.jpg'),
     ServiceItem('s3', 'visit_specialist', 'أخصائي نساء وتوليد', 'Specialist Obstetrics and gynecology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s3.jpg'),
@@ -276,18 +281,20 @@ class MockCareRepository implements CareRepository {
     ServiceItem('cs8', 'visit_consultant', 'استشاري جراحة مخ وأعصاب', 'Consultant Neurosurgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s8.jpg'),
     ServiceItem('cs9', 'visit_consultant', 'استشاري جراحة المسالك البولية', 'Consultant Urology surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s9.jpg'),
     ServiceItem('cs11', 'visit_consultant', 'استشاري أنف وأذن وحنجرة', 'Consultant Ear, nose and throat', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/s11.jpg'),
-    ServiceItem('c1', 'visit_consultant', 'استشاري جراحة القلب والصدر', 'Consultant Cardiothoracic surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
-    ServiceItem('c2', 'visit_consultant', 'استشاري جراحة الأوعية الدموية', 'Consultant Vascular surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
-    ServiceItem('c3', 'visit_consultant', 'استشاري الأورام', 'Consultant Oncology', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
-    ServiceItem('c4', 'visit_consultant', 'استشاري جراحة التجميل والحروق', 'Consultant Plastic and burns surgery', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
-    ServiceItem('c5', 'visit_consultant', 'استشاري أمراض الدم', 'Consultant Hematology', 'استشاري فقط', 'Consultant only', 'assets/images/ai/cat_specialists.jpg'),
-    ServiceItem('r1', 'radiology', 'X-ray', 'X-ray', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r1.jpg'),
-    ServiceItem('r2', 'radiology', 'سونار', 'Ultrasound', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r2.jpg'),
-    ServiceItem('r3', 'radiology', 'دوبلر', 'Doppler', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r3.jpg'),
-    ServiceItem('r4', 'radiology', 'إيكو', 'Echo', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r4.jpg'),
-    ServiceItem('x2', 'homeexams', 'رسم قلب منزلي', 'Home ECG', 'طلب الفحص في المنزل', 'Request this exam at home', 'assets/images/ai/x2.jpg'),
-    ServiceItem('q1', 'equipment', 'شراء', 'Buy', 'الأصناف والأسعار تُضاف قريبًا', 'Items and prices coming soon', 'assets/images/ai/q1.jpg'),
-    ServiceItem('q2', 'equipment', 'تأجير', 'Rent', 'الأصناف والأسعار تُضاف قريبًا', 'Items and prices coming soon', 'assets/images/ai/q2.jpg'),
+    ServiceItem('c1', 'visit_consultant', 'استشاري جراحة القلب والصدر', 'Consultant Cardiothoracic surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/c1.jpg'),
+    ServiceItem('c2', 'visit_consultant', 'استشاري جراحة الأوعية الدموية', 'Consultant Vascular surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/c2.jpg'),
+    ServiceItem('c3', 'visit_consultant', 'استشاري الأورام', 'Consultant Oncology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/c3.jpg'),
+    ServiceItem('c4', 'visit_consultant', 'استشاري جراحة التجميل والحروق', 'Consultant Plastic and burns surgery', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/c4.jpg'),
+    ServiceItem('c5', 'visit_consultant', 'استشاري أمراض الدم', 'Consultant Hematology', 'طلب كشف منزلي', 'Request a home visit', 'assets/images/ai/c5.jpg'),
+    ServiceItem('r1', 'radiology', 'أشعة عادية (أشعة سينية)', 'X-ray', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r1.jpg'),
+    ServiceItem('r2', 'radiology', 'سونار (موجات فوق صوتية)', 'Ultrasound (sonography)', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r2.jpg'),
+    ServiceItem('r3', 'radiology', 'دوبلر (موجات صوتية على الأوعية الدموية)', 'Doppler (vascular ultrasound)', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r3.jpg'),
+    ServiceItem('r4', 'radiology', 'إيكو (موجات صوتية على القلب)', 'Echo (echocardiography)', 'طلب الخدمة في المنزل', 'Request this service at home', 'assets/images/ai/r4.jpg'),
+    ServiceItem('x2', 'homeexams', 'عمل رسم قلب منزلي', 'ECG at home', 'فني بيجي البيت ويعمل الرسم وتسليمه للطبيب', 'A technician comes to the home, does the ECG and hands it to the doctor', 'assets/images/ai/x2.jpg'),
+    ServiceItem('x3', 'homeexams', 'إيجار رسم القلب', 'Rent an ECG device', 'جهاز رسم قلب للإيجار مع شرح طريقة الاستخدام', 'An ECG device for rent, with instructions on how to use it', 'assets/images/ai/ecg_rent.jpg'),
+    ServiceItem('q1', 'equipment', 'شراء', 'Buy', 'معرض البتول للمستلزمات والأجهزة الطبية', 'El-Batoul medical supplies showroom', 'assets/images/ai/q1.jpg'),
+    ServiceItem('q2', 'equipment', 'تأجير', 'Rent', 'أجهزة تنفس وأكسجين ومستلزمات طبية للإيجار', 'Breathing and oxygen equipment and medical supplies for rent', 'assets/images/ai/q2.jpg'),
+    ServiceItem('amb1', 'ambulance', 'طلب سيارة إسعاف', 'Request an ambulance', 'اطلب سيارة إسعاف في أسرع وقت، وبنحدد معاك التفاصيل: الحالة، المكان، والمستشفى', 'Request an ambulance as fast as possible; we agree the details with you: the case, the place and the hospital', 'assets/images/ai/amb.jpg'),
   ];
 
   static final requestsSeed = <ServiceRequest>[
@@ -313,8 +320,12 @@ class MockCareRepository implements CareRepository {
 
   @override
   Future<List<ServiceCategory>> categories() async => categoriesSeed;
+  static const _childPrefixes = {'visit': 'visit_', 'careteam': 'care_', 'physio': 'physio_'};
   @override
-  Future<List<ServiceCategory>> subcategories(String categoryId) async => subcategoriesSeed.where((c) => categoryId == 'visit' ? c.id.startsWith('visit_') : categoryId == 'careteam' ? c.id.startsWith('care_') : false).toList();
+  Future<List<ServiceCategory>> subcategories(String categoryId) async {
+    final p = _childPrefixes[categoryId];
+    return p == null ? const <ServiceCategory>[] : subcategoriesSeed.where((c) => c.id.startsWith(p)).toList();
+  }
   @override
   Future<List<ServiceItem>> servicesFor(String categoryId) async =>
       servicesSeed.where((s) => s.categoryId == categoryId).toList();

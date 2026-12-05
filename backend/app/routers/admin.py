@@ -38,6 +38,14 @@ def login(body: schemas.StaffLoginIn, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, _BAD_LOGIN)
     if not u.active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "الحساب موقوف / Account disabled")
+    # ADMIN_OTP_REQUIRED=false (the testing-period setting): the password alone signs the admin in,
+    # exactly like a customer. Flip the setting to true and the challenge + TOTP step below returns;
+    # an account that already has a secret enrolled is unaffected by the switch being off.
+    if not s.admin_otp_required:
+        register_success(db, u)
+        return schemas.StaffChallengeOut(
+            challenge_id="", otp_mode=s.otp_mode, expires_in_seconds=0, otp_required=False,
+            token=create_token(u.id, "staff", s.staff_token_hours), staff=staff_out(u))
     if s.otp_mode == "totp" and not u.otp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT,
                             "OTP is not set up for this account. Ask the super admin to reset it.")
@@ -47,6 +55,7 @@ def login(body: schemas.StaffLoginIn, db: Session = Depends(get_db)):
     db.commit()
     return schemas.StaffChallengeOut(
         challenge_id=ch.id, otp_mode=s.otp_mode, expires_in_seconds=s.otp_ttl_minutes * 60,
+        otp_required=True,
         dev_hint="Dev mode: the code is DEV_OTP from your .env" if s.otp_mode == "dev" else None)
 
 

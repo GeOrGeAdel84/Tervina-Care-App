@@ -94,6 +94,6 @@ const Map<String, List<String>> _s = {
     'دار تمريض ورعاية صحية منزلية في الزيتون. بنوصلك التمريض والرعاية لحد بيتك، وبتحسب حسابك على السعر والميعاد قبل ما نوافق.',
     'A home nursing and healthcare house in El-Zeitoun. We bring nursing and care to your door, with a clear price and appointment before you agree.'
   ],
-  'mock_banner': ['اطلب ممرض أو رعاية لحد بيتك', 'Request a nurse or care at your door'],
+  'mock_banner': ['رعاية طبية متكاملة', 'Complete medical care'],
   'photos_added': ['صورة مرفوعة', 'photo attached'],
 };

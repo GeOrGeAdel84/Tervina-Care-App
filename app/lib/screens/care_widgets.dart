@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/brand.dart';
 import '../data/repository.dart';
+import '../data/care_gender.dart';
 import '../i18n.dart';
 
 /// Before a care order starts: two picture choices, a male nurse and a female nurse.
@@ -54,6 +55,138 @@ Future<String?> askCaregiverGender(BuildContext context) {
       ),
     ),
   );
+}
+
+/// After the caregiver: how long the nurse stays — 8, 12, 24 hours, or a one-off home visit.
+/// Returns '8h', '12h', '24h', 'visit', or null when the customer closes it.
+Future<String?> askCareShift(BuildContext context) {
+  final ar = i18n.isAr;
+  Widget option(BuildContext ctx, String id, IconData icon) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: Theme.of(ctx).brightness == Brightness.dark ? const Color(0xFF16233A) : Brand.softBlue,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: ValueKey('shift_$id'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => Navigator.pop(ctx, id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(children: [
+                Icon(icon, size: 19, color: Brand.accent(ctx)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(careShiftLabel(id, ar),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+                Icon(Icons.chevron_left, size: 18, color: Brand.subtext(ctx)),
+              ]),
+            ),
+          ),
+        ),
+      );
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(ar ? 'نظام التشغيل' : 'How long do you need the nurse?',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(ar ? 'اختار مدة البقاء أو خدمة زيارة منزلية' : 'Choose the shift, or a one-off home visit',
+              style: TextStyle(fontSize: 12.5, color: Brand.subtext(ctx))),
+          const SizedBox(height: 14),
+          option(ctx, '8h', Icons.schedule),
+          option(ctx, '12h', Icons.schedule),
+          option(ctx, '24h', Icons.nightlight_round),
+          option(ctx, 'visit', Icons.home_outlined),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// The home services to pick from when the shift is a home visit.
+/// Returns the picked service ids, or null when the customer closes it.
+Future<List<String>?> askHomeVisitServices(BuildContext context, List<ServiceItem> services) {
+  final ar = i18n.isAr;
+  final picked = <String>{};
+  return showDialog<List<String>>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(ar ? 'خدمات الزيارة المنزلية' : 'Home visit services',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(ar ? 'اختار اللي محتاجه' : 'Pick what the patient needs',
+                style: TextStyle(fontSize: 12.5, color: Brand.subtext(ctx))),
+            const SizedBox(height: 10),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(children: [
+                  for (final s in services)
+                    CheckboxListTile(
+                      key: ValueKey('hvs_${s.id}'),
+                      dense: true,
+                      value: picked.contains(s.id),
+                      title: Text(s.name(ar), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      onChanged: (v) => setState(() => v == true ? picked.add(s.id) : picked.remove(s.id)),
+                    ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(ar ? 'إلغاء' : 'Cancel'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton(
+                  key: const ValueKey('hvs_done'),
+                  onPressed: picked.isEmpty ? null : () => Navigator.pop(ctx, picked.toList()),
+                  child: Text(ar ? 'تم' : 'Done'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The whole care-team path, in the order he asked for: the caregiver first (male shown first),
+/// then the shift, then — for a home visit — the services.
+Future<bool> startCareTeamChoices(BuildContext context, CareRepository repo, ServiceCategory sc) async {
+  clearCareChoices();
+  final g = await askCaregiverGender(context);
+  if (g == null || !context.mounted) return false;
+  careGender.value = g;
+  final shift = await askCareShift(context);
+  if (shift == null || !context.mounted) return false;
+  careShift.value = shift;
+  if (shift == 'visit') {
+    final items = <ServiceItem>[];
+    items.addAll(await repo.servicesFor(sc.id));
+    if (sc.id != 'care_nurse') items.addAll(await repo.servicesFor('care_nurse'));
+    if (!context.mounted) return false;
+    final picked = await askHomeVisitServices(context, items);
+    if (picked == null || !context.mounted) return false;
+    careVisitServices.value = picked;
+  }
+  return true;
 }
 
 /// Three short points per care type for the hover card: [Arabic, English].

@@ -19,7 +19,9 @@ import '../session.dart';
 class RequestFormScreen extends StatefulWidget {
   final String serviceName;
   final String serviceId;
-  const RequestFormScreen({super.key, this.serviceName = '', this.serviceId = ''});
+  /// Notes the previous screen already knows (a rental list, a care shift): editable, not locked.
+  final String prefillNotes;
+  const RequestFormScreen({super.key, this.serviceName = '', this.serviceId = '', this.prefillNotes = ''});
   @override
   State<RequestFormScreen> createState() => _RequestFormScreenState();
 }
@@ -49,6 +51,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.prefillNotes.isNotEmpty) notes.text = widget.prefillNotes;
     _loadAddresses();
   }
 
