@@ -15,7 +15,8 @@ class Batoul {
   static const String mottoEn = 'Choose El-Batoul for comfort and peace of mind';
 
   /// The shop's four numbers. Each one opens a WhatsApp chat, and can be called.
-  static const List<String> phones = ['01221372457', '01274947575', '01010463216', '01022599023'];
+  /// Order matters: the owner wants 01274947575 shown first, the rest keep their order.
+  static const List<String> phones = ['01274947575', '01221372457', '01010463216', '01022599023'];
 
   static const String deliveryAr = 'التوصيل مجاني في نطاق الزيتون، وفي أسرع وقت';
   static const String deliveryEn = 'Free delivery within El-Zeitoun, as fast as possible';
