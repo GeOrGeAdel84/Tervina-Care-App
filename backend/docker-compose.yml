@@ -31,6 +31,11 @@ services:
     environment:
       DB_HOST: ${DOCKER_DB_HOST:-db}
       DB_PORT: ${DOCKER_DB_PORT:-3306}
+      # Uploads live in the named volume below, never inside the container: rebuilding the image must not
+      # delete customer prescriptions. Back the volume and the database up with scripts/backup.py.
+      UPLOAD_DIR: /home/api/tervina_uploads
+    volumes:
+      - uploads:/home/api/tervina_uploads
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -41,3 +46,4 @@ services:
 
 volumes:
   dbdata:
+  uploads:

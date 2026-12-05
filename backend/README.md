@@ -50,6 +50,22 @@ Order counts by status, revenue and response-time figures for a day, week or mon
 - A built-in self-check command produces a graded report (A to F); see `SECURITY.md` for incident guidance.
 - Dependencies are pinned with hashes, scanned in CI, and kept current by Dependabot.
 
+## Backups
+
+`scripts/backup.py` writes one archive holding the database dump, the uploads and `FILES_KEY`, checks every
+checksum in it, and can copy it off the box with rsync. `FILES_KEY` travels with the archive because without
+it the uploads inside cannot be opened.
+
+```
+# nightly at 2:30, with a copy that leaves the box
+30 2 * * * cd /opt/tervina/app/backend && .venv/bin/python scripts/backup.py backup \
+    --out /var/backups/tervina --offsite backup@other-host:/srv/tervina-backups --require-offsite
+```
+
+`python scripts/backup.py verify --from ARCHIVE` recomputes the checksums, and `restore` puts the database,
+the uploads and the key back (see `--help`). Restore one archive somewhere harmless every few months: a
+backup nobody has restored is only a guess.
+
 ## Folders
 
 ```
