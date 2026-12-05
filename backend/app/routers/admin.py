@@ -15,7 +15,7 @@ from ..deps import current_staff, require_perm
 from ..helpers import (admin_request_out, check_locked, log_event, notify_customer, notify_staff, register_failure, register_success,
                        staff_out)
 from ..models import OtpChallenge, ServiceRequest, StaffUser, Quote
-from ..security import (check_totp, create_token, hash_secret, new_challenge_id, now_utc, verify_secret)
+from ..security import (create_token, hash_secret, new_challenge_id, now_utc, totp_match_step, verify_secret)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -38,9 +38,10 @@ def login(body: schemas.StaffLoginIn, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, _BAD_LOGIN)
     if not u.active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "الحساب موقوف / Account disabled")
-    # ADMIN_OTP_REQUIRED=false (the testing-period setting): the password alone signs the admin in,
-    # exactly like a customer. Flip the setting to true and the challenge + TOTP step below returns;
-    # an account that already has a secret enrolled is unaffected by the switch being off.
+    # ADMIN_OTP_REQUIRED=true (the default) is the full sign-in: password, then a challenge and a code.
+    # With it false the password alone signs the admin in. An account that already enrolled a secret is
+    # NOT exempt: this branch runs before the secret is ever looked at. In production the flag can only
+    # be false when ALLOW_PASSWORD_ONLY_ADMIN=true is set on purpose (see config.Settings.check).
     if not s.admin_otp_required:
         register_success(db, u)
         return schemas.StaffChallengeOut(
@@ -49,7 +50,14 @@ def login(body: schemas.StaffLoginIn, db: Session = Depends(get_db)):
     if s.otp_mode == "totp" and not u.otp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT,
                             "OTP is not set up for this account. Ask the super admin to reset it.")
-    ch = OtpChallenge(id=new_challenge_id(), staff_id=u.id,
+    # One challenge is 5 code tries, so the per-challenge cap alone is no cap at all: limit how many
+    # challenges one account can mint per hour.
+    hour_ago = now_utc() - timedelta(hours=1)
+    recent = db.scalar(select(func.count()).select_from(OtpChallenge).where(
+        OtpChallenge.staff_id == u.id, OtpChallenge.created_at >= hour_ago)) or 0
+    if recent >= s.otp_challenges_per_hour:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many sign-in attempts. Try again later.")
+    ch = OtpChallenge(id=new_challenge_id(), staff_id=u.id, created_at=now_utc(),
                       expires_at=now_utc() + timedelta(minutes=s.otp_ttl_minutes))
     db.add(ch)
     db.commit()
@@ -72,14 +80,21 @@ def verify_otp(body: schemas.OtpVerifyIn, db: Session = Depends(get_db)):
         raise bad
     check_locked(u)
     code = body.code.strip()
-    ok = (hmac.compare_digest(code, s.dev_otp) if s.otp_mode == "dev"
-          else bool(u.otp_secret) and check_totp(u.otp_secret, code))
+    step = None
+    if s.otp_mode == "dev":
+        ok = hmac.compare_digest(code, s.dev_otp)
+    else:
+        step = totp_match_step(u.otp_secret, code) if u.otp_secret else None
+        # A code that already signed someone in cannot be used again inside its window.
+        ok = step is not None and (u.otp_last_step is None or step > u.otp_last_step)
     if not ok:
         ch.attempts += 1
         db.commit()
         register_failure(db, u)
         raise bad
     ch.used = True
+    if step is not None:
+        u.otp_last_step = step
     register_success(db, u)
     token = create_token(u.id, "staff", s.staff_token_hours)
     return schemas.StaffTokenOut(token=token, staff=staff_out(u))

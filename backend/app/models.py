@@ -45,6 +45,8 @@ class StaffUser(Base):
     # True after an admin issued a temporary password: the user must pick a new one first.
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     otp_secret: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    # The TOTP 30 second step of the last accepted code, so one code cannot sign in twice.
+    otp_last_step: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

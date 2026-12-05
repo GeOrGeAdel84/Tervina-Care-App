@@ -33,6 +33,7 @@ CREATE TABLE staff_users (
   female         TINYINT(1)   NOT NULL DEFAULT 0,
   active         TINYINT(1)   NOT NULL DEFAULT 1,
   otp_secret     VARCHAR(64) NULL,
+  otp_last_step  INT NULL,
   failed_logins  INT          NOT NULL DEFAULT 0,
   locked_until   DATETIME NULL,
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

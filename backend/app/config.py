@@ -13,7 +13,9 @@ from sqlalchemy.engine import URL
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_env: str = "dev"  # dev | production
+    # production is the safe default: a server that forgets to set APP_ENV must not silently run with the
+    # dev switches (fixed OTP code, wildcard CORS, public docs). Local work sets APP_ENV=dev in .env.
+    app_env: str = "production"  # production | dev
 
     # Database. Either one full URL, or the separate DB_* parts (easier when the
     # password has special characters, no URL-encoding needed).
@@ -30,10 +32,15 @@ class Settings(BaseSettings):
     customer_token_hours: int = 24 * 30
     staff_token_hours: int = 720  # 30 days: the admin signs in once per device and stays signed in until they log out
     otp_mode: str = "dev"  # dev (fixed code, for testing) | totp (authenticator app)
-    # Admin sign-in step 2. False (the testing-period setting) = username + password only, no
-    # authenticator code. Set ADMIN_OTP_REQUIRED=true before launch to bring the token step back:
-    # that is the one value, no code change. Accounts that already enrolled a secret keep working.
-    admin_otp_required: bool = False
+    # Admin sign-in step 2. True by default: username + password + authenticator code. False lets a
+    # password alone sign in, even for an account that already enrolled a secret, so turning it off while
+    # APP_ENV=production also needs ALLOW_PASSWORD_ONLY_ADMIN=true.
+    admin_otp_required: bool = True
+    # Deliberate, temporary opt-out for the testing period: production keeps accepting password-only admin
+    # sign-in. Every start logs a warning while this is on. Remove it to get the safe behaviour back.
+    allow_password_only_admin: bool = False
+    # Cap on sign-in challenges minted for one staff account per hour (each challenge is 5 code tries).
+    otp_challenges_per_hour: int = 20
     dev_otp: str = "123456"
     otp_ttl_minutes: int = 5
     max_failed_logins: int = 5
@@ -112,6 +119,12 @@ class Settings(BaseSettings):
             raise RuntimeError("OTP_MODE=dev is not allowed when APP_ENV=production. Use totp.")
         if self.is_production and self.cors_origins.strip() == "*":
             raise RuntimeError("Set CORS_ORIGINS to your real app origins when APP_ENV=production.")
+        if self.is_production and not self.admin_otp_required and not self.allow_password_only_admin:
+            raise RuntimeError(
+                "ADMIN_OTP_REQUIRED=false is not allowed when APP_ENV=production: admin sign-in would be one "
+                "password guess away from every customer record. Set ADMIN_OTP_REQUIRED=true, or set "
+                "ALLOW_PASSWORD_ONLY_ADMIN=true to opt out on purpose while you are still testing."
+            )
 
 
 @lru_cache

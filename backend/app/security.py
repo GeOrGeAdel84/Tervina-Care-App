@@ -1,5 +1,7 @@
+import hmac
 import re
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -80,5 +82,20 @@ def totp_uri(secret: str, username: str) -> str:
     return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name="Tervina Care")
 
 
-def check_totp(secret: str, code: str) -> bool:
-    return pyotp.TOTP(secret).verify(code.strip(), valid_window=1)
+def totp_match_step(secret: str, code: str, valid_window: int = 1) -> Optional[int]:
+    """The 30 second step a TOTP code belongs to, or None when the code does not match.
+
+    Returning the step lets the caller refuse a code that was already used: a TOTP code stays valid for
+    its whole window (and here for one step either side), so without this a code seen on a shoulder or in
+    a screenshot can simply be replayed.
+    """
+    code = (code or "").strip()
+    if not secret or not code:
+        return None
+    t = pyotp.TOTP(secret)
+    current = int(time.time() // 30)
+    for offset in range(-valid_window, valid_window + 1):
+        step = current + offset
+        if hmac.compare_digest(t.at(step * 30), code):
+            return step
+    return None

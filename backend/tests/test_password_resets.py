@@ -133,14 +133,15 @@ def test_push_is_off_without_firebase(client):
     assert client.get("/api/notifications", headers=c).status_code == 200
 
 
-def test_staff_is_never_locked_out_but_customers_are(client):
+def test_staff_and_customers_are_both_locked_out(client):
+    # Staff used to be exempt from the lockout, so a staff password could be guessed forever (review C1).
     sa = staff_login(client, "root", "Sup3rSecret!")
     r = client.post("/api/admin/staff", headers=sa, json={
         "username": "nour", "name": "Nour", "password": "nourpass1", "permissions": ["orders"]})
     assert r.status_code == 201, r.text
-    for _ in range(10):
+    for _ in range(5):
         assert client.post("/api/admin/login", json={"username": "nour", "password": "wrong"}).status_code == 401
-    assert client.post("/api/admin/login", json={"username": "nour", "password": "nourpass1"}).status_code == 200
+    assert client.post("/api/admin/login", json={"username": "nour", "password": "nourpass1"}).status_code == 429
 
     _register(client, phone="01200000033", password="1234")
     for _ in range(5):

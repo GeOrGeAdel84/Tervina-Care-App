@@ -1,4 +1,5 @@
 """Tervina Care API (Phase 2). Run: uvicorn app.main:app --reload"""
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -19,6 +20,10 @@ from .routers import (admin, admin_customers, addresses, admin_services, custome
 async def lifespan(_: FastAPI):
     if settings.auto_create_tables:
         Base.metadata.create_all(engine)
+    if settings.is_production and not settings.admin_otp_required:
+        logging.getLogger("tervina").warning(
+            "Admin sign-in is password only in production (ADMIN_OTP_REQUIRED=false, allowed by "
+            "ALLOW_PASSWORD_ONLY_ADMIN=true). Set ADMIN_OTP_REQUIRED=true and drop the opt-out to require the code.")
     yield
 
 

@@ -13,15 +13,12 @@ from .security import now_utc
 
 
 def check_locked(user) -> None:
-    if isinstance(user, StaffUser):
-        return  # staff and admins are never locked out: they would be stuck with no way back in
+    """Lockout applies to staff too: an admin account is the keys to every customer record."""
     if user.locked_until and user.locked_until > now_utc():
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many failed attempts. Try again later.")
 
 
 def register_failure(db: Session, user) -> None:
-    if isinstance(user, StaffUser):
-        return  # no lockout for staff; the per-IP rate limit and the OTP still apply
     s = get_settings()
     user.failed_logins = (user.failed_logins or 0) + 1
     if user.failed_logins >= s.max_failed_logins:
