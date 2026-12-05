@@ -236,7 +236,7 @@ class MockCareRepository implements CareRepository {
   static const subcategoriesSeed = <ServiceCategory>[
     ServiceCategory('visit_specialist', 'أخصائي', 'Specialist', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s1.jpg'),
     ServiceCategory('visit_consultant', 'استشاري', 'Consultant', 'اختار التخصص', 'Pick a specialty', Icons.local_hospital, imagePath: 'assets/images/ai/s6.jpg'),
-    ServiceCategory('care_nurse', 'تمريض', 'Nursing', 'الحقن والمحاليل، الجروح والغرز، تمريض الأطفال، القسطرة وغيرها', 'Injections, IV, wounds, pediatric nursing, catheters and more', Icons.medical_services, imagePath: 'assets/images/ai/nurse_iv.jpg'),
+    ServiceCategory('care_nurse', 'تمريض', 'Nursing', 'الحقن والمحاليل، الجروح والغرز، تمريض الأطفال، القسطرة وغيرها', 'Injections, IV, wounds, pediatric nursing, catheters and more', Icons.medical_services, imagePath: 'assets/images/ai/care_nurse_male.jpg'),
     ServiceCategory('care_icu', 'تمريض رعاية مركزة', 'Intensive-care nursing', 'رعاية الحالات الحرجة والمتصلين بأجهزة في البيت', 'Care for critical patients and those on devices at home', Icons.monitor_heart, imagePath: 'assets/images/ai/n5.jpg'),
     ServiceCategory('care_assistant', 'مساعد تمريض', 'Nursing assistant', 'رعاية شخصية ومتابعة العلامات الحيوية وإعطاء الدواء بالفم', 'Personal care, vital signs and oral medication', Icons.medical_services, imagePath: 'assets/images/ai/cat_elderly.jpg'),
     ServiceCategory('care_companion', 'مرافق أو جليس', 'Companion or sitter', 'مرافقة ومتابعة ومساعدة يومية، من غير إجراءات تمريضية', 'Company, follow-up and daily help, no nursing procedures', Icons.elderly, imagePath: 'assets/images/ai/el1.jpg'),

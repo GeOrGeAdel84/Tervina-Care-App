@@ -260,8 +260,12 @@ class BrandHeader extends StatelessWidget {
 /// Which part of a photo stays visible when a card crops it. Portraits keep the head:
 /// the nursing photo has the nurse's face near the top edge, and a wide card would
 /// otherwise cut it off at the centre.
-Alignment photoAlignment(String? path) =>
-    (path ?? '').endsWith('cat_nursing.jpg') ? const Alignment(0, -1) : Alignment.center;
+Alignment photoAlignment(String? path) {
+  final p = path ?? '';
+  if (p.endsWith('cat_nursing.jpg')) return const Alignment(0, -1);
+  if (p.endsWith('care_nurse_male.jpg')) return const Alignment(0, -0.6);
+  return Alignment.center;
+}
 
 class HomeScreen extends StatelessWidget {
   final CareRepository repo;
