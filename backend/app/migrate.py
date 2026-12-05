@@ -22,7 +22,8 @@ VERIFY = {"003_customers": ("customers", "address"), "004_request_files": ("requ
           "013_doctor_visit": ("categories", "parent_code"),
           "014_care_team": ("requests", "caregiver_gender"),
           "015_care_home": ("requests", "patient_gender"),
-          "019_admin_login_hardening": ("staff_users", "otp_last_step")}
+          "019_admin_login_hardening": ("staff_users", "otp_last_step"),
+          "020_password_version": ("customers", "pwd_ver")}
 MIGRATIONS = Path(__file__).resolve().parent.parent / "sql" / "migrations"
 
 

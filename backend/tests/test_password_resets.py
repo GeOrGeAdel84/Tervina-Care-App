@@ -42,7 +42,9 @@ def test_customer_forgot_password_flow(client):
     # Nothing else works until a real password is set.
     assert client.get("/api/requests", headers=temp_h).status_code == 403
     assert client.post("/api/auth/password", headers=temp_h, json={"new_password": "abc"}).status_code == 422
-    assert client.post("/api/auth/password", headers=temp_h, json={"new_password": "1234"}).status_code == 204
+    r = client.post("/api/auth/password", headers=temp_h, json={"new_password": "1234"})
+    assert r.status_code == 200, r.text
+    temp_h = {"Authorization": "Bearer " + r.json()["token"]}
     assert client.get("/api/requests", headers=temp_h).status_code == 200
 
     # The request is closed, and the new password signs in without the flag.
@@ -55,8 +57,9 @@ def test_customer_forgot_password_flow(client):
 def test_customer_change_password_needs_the_current_one(client):
     _, c = _register(client, phone="01200000077", password="secret2")
     assert client.post("/api/auth/password", headers=c, json={"new_password": "another1"}).status_code == 403
-    assert client.post("/api/auth/password", headers=c,
-                       json={"current_password": "secret2", "new_password": "another1"}).status_code == 204
+    r = client.post("/api/auth/password", headers=c,
+                    json={"current_password": "secret2", "new_password": "another1"})
+    assert r.status_code == 200, r.text
     assert client.post("/api/auth/login", json={"phone": "01200000077", "password": "another1"}).status_code == 200
 
 
@@ -87,12 +90,16 @@ def test_staff_temp_password_and_permissions(client):
 
     assert client.get("/api/admin/requests", headers=temp_staff).status_code == 403
     assert client.get("/api/admin/me", headers=temp_staff).status_code == 200
-    assert client.post("/api/admin/me/password", headers=temp_staff,
-                       json={"current_password": temp, "new_password": "halapass2"}).status_code == 204
+    r = client.post("/api/admin/me/password", headers=temp_staff,
+                    json={"current_password": temp, "new_password": "halapass2"})
+    assert r.status_code == 200, r.text
+    temp_staff = {"Authorization": "Bearer " + r.json()["token"]}
     assert client.get("/api/admin/requests", headers=temp_staff).status_code == 200
     assert staff_login(client, "hala", "halapass2")
 
-    # A staff user without the users permission cannot reset another staff password.
+    # A staff user without the users permission cannot reset another staff password. (The session from
+    # before the temp password is dead now, so sign in again with the password that was just set.)
+    hala = staff_login(client, "hala", "halapass2")
     assert client.post(f"/api/admin/staff/{sid}/temp-password", headers=hala).status_code == 403
 
 

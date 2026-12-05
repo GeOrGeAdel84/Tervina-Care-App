@@ -73,6 +73,8 @@ def customer_temp_password(customer_id: int, u: StaffUser = Depends(require_perm
     pw = _temp_password()
     c.password_hash = hash_secret(pw)
     c.must_change_password = True
+    # Any session opened before this reset dies now, so a stolen token cannot keep the account (H1).
+    c.pwd_ver = int(c.pwd_ver or 0) + 1
     c.failed_logins = 0
     c.locked_until = None
     _close_requests(db, "customer", c.id, u.id)
@@ -93,6 +95,7 @@ def staff_temp_password(staff_id: int, u: StaffUser = Depends(require_perm("user
     pw = _temp_password()
     s.password_hash = hash_secret(pw)
     s.must_change_password = True
+    s.pwd_ver = int(s.pwd_ver or 0) + 1
     s.failed_logins = 0
     s.locked_until = None
     _close_requests(db, "staff", s.id, u.id)

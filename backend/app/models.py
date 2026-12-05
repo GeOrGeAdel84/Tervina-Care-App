@@ -19,6 +19,9 @@ class Customer(Base):
     phone: Mapped[str] = mapped_column(String(20), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(160), default="")
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Bumped on every password change or reset; a token carries the version it was issued for, so every
+    # older token for this account stops working the moment the password changes (review H1).
+    pwd_ver: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     # True after an admin issued a temporary password: the user must pick a new one first.
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -39,6 +42,8 @@ class StaffUser(Base):
     username: Mapped[str] = mapped_column(String(60), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(160), default="")
     password_hash: Mapped[str] = mapped_column(String(255))
+    # See Customer.pwd_ver: tokens issued before a password change or reset stop working.
+    pwd_ver: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     is_super: Mapped[bool] = mapped_column(Boolean, default=False)
     female: Mapped[bool] = mapped_column(Boolean, default=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True)

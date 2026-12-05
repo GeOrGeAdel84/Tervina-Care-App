@@ -1,5 +1,6 @@
 import '../config/api_config.dart';
 import 'api_client.dart';
+import 'saved_session.dart';
 
 /// One forgotten-password request as the dashboard sees it.
 class PasswordRequest {
@@ -56,15 +57,23 @@ class ApiPasswordReset {
   }
 
   /// Customer sets a real password. A temporary one needs no current password.
+  ///
+  /// The server bumps the account's password version and every older token dies, so the new token it
+  /// returns has to be stored here or the very next request signs the customer out.
   Future<void> setCustomerPassword(String newPassword, {String? currentPassword}) async {
     if (!useRealApi) return;
-    await api.post('/api/auth/password',
+    final r = await api.post('/api/auth/password',
         {'new_password': newPassword, if (currentPassword != null) 'current_password': currentPassword});
+    final token = (r as Map)['token'] as String?;
+    if (token != null && token.isNotEmpty) await saveCustomerSession(token);
   }
 
   Future<void> setStaffPassword(String currentPassword, String newPassword) async {
     if (!useRealApi) return;
-    await api.post('/api/admin/me/password', {'current_password': currentPassword, 'new_password': newPassword});
+    final r = await api.post('/api/admin/me/password',
+        {'current_password': currentPassword, 'new_password': newPassword});
+    final token = (r as Map)['token'] as String?;
+    if (token != null && token.isNotEmpty) await saveStaffSession(token);
   }
 }
 

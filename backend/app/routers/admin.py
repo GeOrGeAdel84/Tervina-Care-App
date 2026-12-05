@@ -3,7 +3,7 @@ import hmac
 from datetime import timedelta
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -46,7 +46,8 @@ def login(body: schemas.StaffLoginIn, db: Session = Depends(get_db)):
         register_success(db, u)
         return schemas.StaffChallengeOut(
             challenge_id="", otp_mode=s.otp_mode, expires_in_seconds=0, otp_required=False,
-            token=create_token(u.id, "staff", s.staff_token_hours), staff=staff_out(u))
+            token=create_token(u.id, "staff", s.staff_token_hours, pwd_ver=u.pwd_ver,
+                                tmp=u.must_change_password), staff=staff_out(u))
     if s.otp_mode == "totp" and not u.otp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT,
                             "OTP is not set up for this account. Ask the super admin to reset it.")
@@ -96,7 +97,7 @@ def verify_otp(body: schemas.OtpVerifyIn, db: Session = Depends(get_db)):
     if step is not None:
         u.otp_last_step = step
     register_success(db, u)
-    token = create_token(u.id, "staff", s.staff_token_hours)
+    token = create_token(u.id, "staff", s.staff_token_hours, pwd_ver=u.pwd_ver, tmp=u.must_change_password)
     return schemas.StaffTokenOut(token=token, staff=staff_out(u))
 
 
@@ -105,16 +106,27 @@ def me(u: StaffUser = Depends(current_staff)):
     return staff_out(u)
 
 
-@router.post("/me/password", status_code=204)
-def change_password(body: schemas.PasswordChangeIn, u: StaffUser = Depends(current_staff),
-                    db: Session = Depends(get_db)):
-    if not verify_secret(body.current_password, u.password_hash):
+@router.post("/me/password", response_model=schemas.StaffTokenOut)
+def change_password(body: schemas.PasswordChangeIn, request: Request,
+                    u: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    """Set a new password. A temporary password needs no current one, but only the session that signed in
+    with it may set the real one. Every older token for this account stops working, and this session gets
+    a fresh one back."""
+    claims = getattr(request.state, "token_claims", {}) or {}
+    if u.must_change_password:
+        if not int(claims.get("tmp", 0)):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Sign in with the temporary password first")
+    elif not verify_secret(body.current_password, u.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Current password is wrong")
     u.password_hash = hash_secret(body.new_password)
     u.must_change_password = False
+    u.pwd_ver = int(u.pwd_ver or 0) + 1
     u.failed_logins = 0
     u.locked_until = None
     db.commit()
+    s = get_settings()
+    return schemas.StaffTokenOut(token=create_token(u.id, "staff", s.staff_token_hours, pwd_ver=u.pwd_ver),
+                                 staff=staff_out(u))
 
 
 # --------------------------------------------------------------- requests

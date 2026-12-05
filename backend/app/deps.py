@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from .db import get_db
 from .models import Customer, StaffUser
-from .security import decode_token
+from .security import decode_claims
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -29,10 +29,14 @@ def _token(creds: HTTPAuthorizationCredentials | None) -> str:
 def current_customer(
     request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
 ) -> Customer:
-    uid = decode_token(_token(creds), "customer")
-    user = db.get(Customer, uid) if uid else None
+    claims = decode_claims(_token(creds), "customer")
+    user = db.get(Customer, int(claims["sub"])) if claims else None
     if user is None or not user.active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired session")
+    # A token issued before the last password change or reset is dead, even if it was stolen.
+    if int(claims.get("pv", 0)) != int(user.pwd_ver or 0):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expired / الجلسة انتهت. Sign in again.")
+    request.state.token_claims = claims
     _force_password_change(user, request)
     return user
 
@@ -40,10 +44,13 @@ def current_customer(
 def current_staff(
     request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
 ) -> StaffUser:
-    uid = decode_token(_token(creds), "staff")
-    user = db.get(StaffUser, uid) if uid else None
+    claims = decode_claims(_token(creds), "staff")
+    user = db.get(StaffUser, int(claims["sub"])) if claims else None
     if user is None or not user.active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired session")
+    if int(claims.get("pv", 0)) != int(user.pwd_ver or 0):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expired / الجلسة انتهت. Sign in again.")
+    request.state.token_claims = claims
     _force_password_change(user, request)
     return user
 

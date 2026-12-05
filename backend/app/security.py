@@ -49,14 +49,18 @@ def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def create_token(subject_id: int, kind: str, hours: int) -> str:
+def create_token(subject_id: int, kind: str, hours: int, pwd_ver: int = 0, tmp: bool = False) -> str:
+    """pv = the password version this token was issued for; tmp = 1 when the sign-in used a temporary
+    password, so only that session may replace it."""
     s = get_settings()
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(subject_id), "typ": kind, "iat": now, "exp": now + timedelta(hours=hours)}
+    payload = {"sub": str(subject_id), "typ": kind, "pv": int(pwd_ver or 0), "tmp": 1 if tmp else 0,
+               "iat": now, "exp": now + timedelta(hours=hours)}
     return jwt.encode(payload, s.jwt_secret, algorithm="HS256")
 
 
-def decode_token(token: str, kind: str) -> Optional[int]:
+def decode_claims(token: str, kind: str) -> Optional[dict]:
+    """The token's claims, or None when it is not a valid token of this kind."""
     s = get_settings()
     try:
         data = jwt.decode(token, s.jwt_secret, algorithms=["HS256"])
@@ -65,9 +69,15 @@ def decode_token(token: str, kind: str) -> Optional[int]:
     if data.get("typ") != kind:
         return None
     try:
-        return int(data["sub"])
-    except (KeyError, ValueError):
+        int(data["sub"])
+    except (KeyError, ValueError, TypeError):
         return None
+    return data
+
+
+def decode_token(token: str, kind: str) -> Optional[int]:
+    data = decode_claims(token, kind)
+    return int(data["sub"]) if data else None
 
 
 def new_challenge_id() -> str:

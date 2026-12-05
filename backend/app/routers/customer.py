@@ -2,7 +2,7 @@
 from datetime import timedelta
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -50,7 +50,8 @@ def login(body: schemas.LoginIn, db: Session = Depends(get_db)):
     if not c.active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "الحساب موقوف / Account disabled")
     register_success(db, c)
-    token = create_token(c.id, "customer", get_settings().customer_token_hours)
+    token = create_token(c.id, "customer", get_settings().customer_token_hours, pwd_ver=c.pwd_ver,
+                         tmp=c.must_change_password)
     return schemas.TokenOut(token=token, customer=schemas.CustomerOut.model_validate(c))
 
 
@@ -74,18 +75,28 @@ def forgot_password(body: schemas.ForgotPasswordIn, db: Session = Depends(get_db
     return {"ok": True}
 
 
-@router.post("/auth/password", status_code=204)
-def change_password(body: schemas.CustomerPasswordIn, c: Customer = Depends(current_customer),
-                    db: Session = Depends(get_db)):
-    """Set a new password. A temporary password from an admin needs no current password (the
-    session proves it was just used); a normal change does."""
-    if not c.must_change_password and not verify_secret(body.current_password or "", c.password_hash):
+@router.post("/auth/password", response_model=schemas.TokenOut)
+def change_password(body: schemas.CustomerPasswordIn, request: Request,
+                    c: Customer = Depends(current_customer), db: Session = Depends(get_db)):
+    """Set a new password. A temporary password from an admin needs no current password, but only the
+    session created by signing in with that temporary password may replace it: a token that was stolen
+    before the reset cannot take the account over. Every older token dies here, and the caller gets a new
+    one back."""
+    claims = getattr(request.state, "token_claims", {}) or {}
+    if c.must_change_password:
+        if not int(claims.get("tmp", 0)):
+            raise HTTPException(status.HTTP_403_FORBIDDEN,
+                                "سجّل الدخول بكلمة المرور المؤقتة الأول / Sign in with the temporary password first")
+    elif not verify_secret(body.current_password or "", c.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Current password is wrong")
     c.password_hash = hash_secret(body.new_password)
     c.must_change_password = False
+    c.pwd_ver = int(c.pwd_ver or 0) + 1
     c.failed_logins = 0
     c.locked_until = None
     db.commit()
+    token = create_token(c.id, "customer", get_settings().customer_token_hours, pwd_ver=c.pwd_ver)
+    return schemas.TokenOut(token=token, customer=schemas.CustomerOut.model_validate(c))
 
 
 @router.get("/me", response_model=schemas.CustomerOut)
